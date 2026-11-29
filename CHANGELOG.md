@@ -8,10 +8,6 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
-## v1.39.13 (2026-11-29)
-
-- Bergen Ranking (27 November 2026): Keveen Kumar Balasingam's singles win over Johan Zang is scored 15-10, 15-10, as it was played; the first set was entered as 15-1 on badmintonportalen.
-
 ## v1.39.12 (2026-11-28)
 
 - On phones, a player's match table no longer has its rating column cut off at the right edge. A long tournament name ("Vestlandsmesterskapet") or a doubles match's "mot single" line made the table wider than the screen; long names now break onto the next line ("Vestlands-mesterskapet"), and the "mot single" line wraps.
@@ -194,7 +190,7 @@ Every change merged into `main` gets an entry here, newest first.
 
 - EloStonk's leaderboards are updated once a week (Monday mornings, with the weekend's results) and its statistics every morning, and say so; a leaderboard shows the top 100 and your own place below them.
 - The players to pick from load faster: a smaller file, read straight from the data bucket.
-- Nicknames are now usernames: one word of 3–20 letters, digits, _ . or -, unique, and changeable once every 30 days (the first change after signing up is free, and capitals can change any time).
+- Nicknames are now usernames: one word of 3–20 letters, digits, \_ . or -, unique, and changeable once every 30 days (the first change after signing up is free, and capitals can change any time).
 - A rude username can be hidden from the leaderboards and ideas, and names with blocked words are refused for leagues too.
 
 ## v1.35.0 (2026-11-18)
@@ -615,7 +611,7 @@ Every change merged into `main` gets an entry here, newest first.
 
 ## v1.17.3 (2026-10-27)
 
-- A player whose name in a tournament's draw differs from the one on badmintonportalen can now be identified by hand (`pipeline/identities.txt`, which keeps names out of the repository by storing a hash). A player listed under another name in Sandefjord Ranking U17*AB and ÅlesundCupen 2026 now shows with her rating there instead of an estimate.
+- A player whose name in a tournament's draw differs from the one on badmintonportalen can now be identified by hand (`pipeline/identities.txt`, which keeps names out of the repository by storing a hash). A player listed under another name in Sandefjord Ranking U17\*AB and ÅlesundCupen 2026 now shows with her rating there instead of an estimate.
 
 ## v1.17.2 (2026-10-27)
 
