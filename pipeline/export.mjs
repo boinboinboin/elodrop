@@ -45,7 +45,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { achievements, achievementStats } from "./achievements.mjs";
 import { osloToday, stonkFiles } from "./elostonk.mjs";
 import { rankedIn } from "./rules.mjs";
-import { mergedIds } from "./same-players.mjs";
+import { fillFromMerged, mergedIds } from "./same-players.mjs";
 
 const DIR = new URL(".", import.meta.url).pathname;
 const DATA = `${DIR}data`;
@@ -121,8 +121,9 @@ for (const [pool, players] of Object.entries(ratings.pools)) {
   }
 }
 const optional = (file) => (existsSync(`${DATA}/${file}`) ? read(file) : {});
-// From the players' profiles on badmintonportalen (fetch-birth-years.mjs); null if not shown
-const birthYears = optional("birth-years.json");
+// From the players' profiles on badmintonportalen (fetch-birth-years.mjs); null if not shown. A merged
+// player's is the id kept's, else their other ids'
+const birthYears = fillFromMerged(optional("birth-years.json"));
 // A player page shows this many matches per pool; the rest are loaded when asked for
 const RECENT_MATCHES = 20;
 // The badges each player has earned, newest first (achievements.mjs)

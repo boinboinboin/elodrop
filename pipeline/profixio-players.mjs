@@ -29,7 +29,7 @@
 // names not identified anywhere, by club, to fill in by hand (into profixio-identities.txt).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { normalize, knownAs, nameHash } from "./cup2000-results.mjs";
-import { samePlayer } from "./same-players.mjs";
+import { fillFromMerged, samePlayer } from "./same-players.mjs";
 
 const DIR = new URL(".", import.meta.url).pathname;
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -118,7 +118,10 @@ function knownPlayers(displayNames) {
     const q = player(p.id);
     if (p.id === q.id || !q.name) q.name = p.name;
     q.names.add(normalize(p.name));
-    q.gender ??= p.gender ?? null;
+    // the id kept's gender; another id's only if the events say nothing (below), as an id registered
+    // again is sometimes under the wrong gender (Mali Elise Eriksen as a man)
+    if (p.id === q.id) q.gender = p.gender ?? null;
+    else q.otherGender ??= p.gender ?? null;
     if (p.club) q.clubs.add(normalize(p.club));
   }
   const addSides = (m) => {
@@ -136,12 +139,13 @@ function knownPlayers(displayNames) {
   };
   for (const f of readdirSync(`${DIR}data/portalen`).filter((f) => f.endsWith(".json"))) for (const m of readJson(`${DIR}data/portalen/${f}`).matches) addSides(m);
   for (const f of readdirSync(`${DIR}data/league`).filter((f) => f.endsWith(".json"))) for (const t of readJson(`${DIR}data/league/${f}`).ties ?? []) for (const g of t.games ?? []) addSides(g);
-  const born = existsSync(`${DIR}data/birth-years.json`) ? readJson(`${DIR}data/birth-years.json`) : {};
+  const born = fillFromMerged(existsSync(`${DIR}data/birth-years.json`) ? readJson(`${DIR}data/birth-years.json`) : {});
   for (const q of players.values()) {
     q.born = born[q.id] ?? null;
     q.name ??= q.latestName;
     // Without a registered gender, the one of the events they played, if only one
     if (!q.gender && q.genders.size === 1) q.gender = [...q.genders][0];
+    if (!q.gender && !q.genders.size) q.gender = q.otherGender ?? null;
   }
   return players;
 }
