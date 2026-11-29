@@ -8,13 +8,9 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
-## v1.39.14 (2026-11-29)
-
-- Two players merged by mistake in v1.39.13 are separate again, each with their own rating and page: Morten Hansen (Trondheim, 2010–2011) is no longer merged with Morten Hanssen, and Jacob Kaspersen (NTNUI, 2012) no longer with Svein Jacob Kaspersen.
-
 ## v1.39.13 (2026-11-29)
 
-- 86 more players who were registered twice on badmintonportalen are now one player each, with one rating and one page; the other ids' pages lead there. Among them are players registered again as the other gender (Emilie Haugland Lauvik as "Emile"), without a birth year or with a wrong one, and players of the 2008–2014 tournaments who later played under another id.
+- 84 more players who were registered twice on badmintonportalen are now one player each, with one rating and one page; the other ids' pages lead there. Among them are players registered again as the other gender (Emilie Haugland Lauvik as "Emile"), without a birth year or with a wrong one, and players of the 2008–2014 tournaments who later played under another id.
 - A merged player whose kept id has no gender or birth year registered now gets them from their other ids, so they show up in the right rankings and junior lists.
 - The list of possible duplicates for checking by hand (`find-duplicates.mjs`) now also includes ids registered as different genders, ids without a birth year at the same club, and birth years a year apart.
 
