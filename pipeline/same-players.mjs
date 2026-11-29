@@ -41,6 +41,22 @@ export function notSame(a, b) {
   return different.has([a, b].sort((x, y) => x - y).join("|"));
 }
 
+/**
+ * Values per id (a Map, or an object: genders, birth years) with each id kept that has none given its
+ * other ids' (the first in same-players.txt that has one), as a player registered again without a
+ * birth year has one under the old id. Changes and returns `values`.
+ */
+export function fillFromMerged(values) {
+  const map = values instanceof Map;
+  const get = (id) => (map ? values.get(id) : values[id]);
+  for (const [other, kept] of mergedIds()) {
+    if (get(kept) != null || get(other) == null) continue;
+    if (map) values.set(kept, get(other));
+    else values[kept] = get(other);
+  }
+  return values;
+}
+
 /** The id a player is rated under: the id kept for a merged one, else their own */
 export const samePlayer = (id) => mergedIds().get(id) ?? id;
 

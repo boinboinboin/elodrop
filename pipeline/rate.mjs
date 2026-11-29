@@ -16,7 +16,7 @@ import * as R from "./rules.mjs";
 import { createHash } from "node:crypto";
 import { provisionalTournaments, normalize } from "./cup2000-results.mjs";
 import { identifyAll } from "./profixio-players.mjs";
-import { samePlayer, withSamePlayers } from "./same-players.mjs";
+import { fillFromMerged, samePlayer, withSamePlayers } from "./same-players.mjs";
 import { withTidyNames } from "./names.mjs";
 
 const DIR = new URL(".", import.meta.url).pathname;
@@ -969,7 +969,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const pool of ["women", "womensDoubles"]) {
     for (const id of players[pool].keys()) if (!genders.has(id) && !inferred.has(id)) inferred.set(id, "K");
   }
-  const genderOf = (id) => genders.get(id) ?? inferred.get(id) ?? null;
+  // Last, a merged player's other ids' (same-players.mjs): after what their matches say, as an id
+  // registered again is sometimes under the wrong gender (Mali Elise Eriksen as a man)
+  const otherIds = fillFromMerged(new Map(genders));
+  const genderOf = (id) => genders.get(id) ?? inferred.get(id) ?? otherIds.get(id) ?? null;
   // Fields only used while rating
   const INTERNAL = new Set(["weekly", "weeklyExact", "weeklyMatches", "log", "clubs", "nextWeek", "penalizedUntil", "returning", "returnInfo", "rdDay", "tournamentClub", "tournamentDay", "leagueClub", "leagueDay", "leagueMove", "ranks", "pool", "peakSettled"]);
 
@@ -1286,7 +1289,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // season starting in year S everyone born in S - 18 or later, as on badmintonportalen. Active and
   // gender as in the rankings (mixed doubles ranks men and women separately). "Since last week" as
   // there: the ratings and ranks from the junior matches up to the end of baseWeek.
-  const birthYears = existsSync(`${DIR}data/birth-years.json`) ? JSON.parse(readFileSync(`${DIR}data/birth-years.json`, "utf8")) : {};
+  const birthYears = fillFromMerged(existsSync(`${DIR}data/birth-years.json`) ? JSON.parse(readFileSync(`${DIR}data/birth-years.json`, "utf8")) : {});
   const season = +today.slice(5, 7) >= 7 ? +today.slice(0, 4) : +today.slice(0, 4) - 1;
   const bornFrom = season - (JUNIOR_AGE - 1);
   const juniorGames = games.filter((g) => g.level.junior);
