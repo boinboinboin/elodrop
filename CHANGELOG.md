@@ -190,7 +190,7 @@ Every change merged into `main` gets an entry here, newest first.
 
 - EloStonk's leaderboards are updated once a week (Monday mornings, with the weekend's results) and its statistics every morning, and say so; a leaderboard shows the top 100 and your own place below them.
 - The players to pick from load faster: a smaller file, read straight from the data bucket.
-- Nicknames are now usernames: one word of 3–20 letters, digits, _ . or -, unique, and changeable once every 30 days (the first change after signing up is free, and capitals can change any time).
+- Nicknames are now usernames: one word of 3–20 letters, digits, \_ . or -, unique, and changeable once every 30 days (the first change after signing up is free, and capitals can change any time).
 - A rude username can be hidden from the leaderboards and ideas, and names with blocked words are refused for leagues too.
 
 ## v1.35.0 (2026-11-18)
@@ -611,7 +611,7 @@ Every change merged into `main` gets an entry here, newest first.
 
 ## v1.17.3 (2026-10-27)
 
-- A player whose name in a tournament's draw differs from the one on badmintonportalen can now be identified by hand (`pipeline/identities.txt`, which keeps names out of the repository by storing a hash). A player listed under another name in Sandefjord Ranking U17*AB and ÅlesundCupen 2026 now shows with her rating there instead of an estimate.
+- A player whose name in a tournament's draw differs from the one on badmintonportalen can now be identified by hand (`pipeline/identities.txt`, which keeps names out of the repository by storing a hash). A player listed under another name in Sandefjord Ranking U17\*AB and ÅlesundCupen 2026 now shows with her rating there instead of an estimate.
 
 ## v1.17.2 (2026-10-27)
 
