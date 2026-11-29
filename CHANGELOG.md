@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.13 (2026-11-29)
+
+- Bergen Ranking (27 November 2026): Keveen Kumar Balasingam's singles win over Johan Zang is scored 15-10, 15-10, as it was played; the first set was entered as 15-1 on badmintonportalen.
+
 ## v1.39.12 (2026-11-28)
 
 - On phones, a player's match table no longer has its rating column cut off at the right edge. A long tournament name ("Vestlandsmesterskapet") or a doubles match's "mot single" line made the table wider than the screen; long names now break onto the next line ("Vestlands-mesterskapet"), and the "mot single" line wraps.

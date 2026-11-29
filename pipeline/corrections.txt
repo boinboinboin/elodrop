@@ -17,6 +17,7 @@
 
 T7143 47570 vs 24320  walkover  # Mossetreffen 2026: 21-1 21-1 is impossible with sets to 15
 L13279 24320+29866 vs 48778+46511  remove  # OSI–Klemetsrud 2026-03-22, 1. DD: never played, 21-19 21-19 was entered as a fake result
+T7078 43324 vs 23619  score 10/15,10/15  # Bergen Ranking U17* + Sen 2026-11-27: the first set was 10-15, entered as 1-15 (told by the owner)
 
 
 # ################################################################################################
