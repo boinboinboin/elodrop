@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.17 (2026-11-30)
+
+- The nightly update now runs at night (01:15 UTC, 02:15 Norwegian time) instead of mid-morning: GitHub started it 7 to 9 hours late, so it's now started from Supabase, with GitHub's schedule as the fallback. Ratings, draws and EloStonk's points (imported at 04:00 UTC) are ready by morning.
+
 ## v1.39.16 (2026-11-30)
 
 - A tournament whose organiser moves its draw to another Cup2000 tournament no longer shows up twice: only the new draw is kept, its matches are rated once, and the old page redirects to the new one (Stavanger Open 2026 was listed as both 8307 and 10984).
