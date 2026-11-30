@@ -102,6 +102,7 @@ jobs:
             pipeline/data/clubs.json
             pipeline/data/birth-years.json
             pipeline/data/tournaments.json
+            pipeline/data/upcoming-moved.json
             pipeline/data/eliteserien.json
             pipeline/data/eliteserien-*.json
             pipeline/data/build-fingerprint.txt
@@ -219,7 +220,11 @@ jobs:
 
       - name: Upload raw data
         if: steps.build.outputs.mode != 'none'
-        run: rclone copy data "$RAW" --filter-from ../.github/raw-data.filter --checksum --transfers 32 --checkers 32 --fast-list
+        run: |
+          rclone copy data "$RAW" --filter-from ../.github/raw-data.filter --checksum --transfers 32 --checkers 32 --fast-list
+          # The draws synced, not copied: a moved draw's old files, deleted by upcoming.mjs, would else come back with the
+          # next run's download (data/upcoming holds everything downloaded, so only those are deleted)
+          rclone sync data/upcoming "$RAW/upcoming" --include "/raw/**" --include "/*.json" --checksum --transfers 32 --checkers 32 --fast-list
 
       # --checksum: only files whose content changed are uploaded (R2 counts every write). A draws
       # rebuild uploads only the tournaments, so the day's small changes in every player's rating

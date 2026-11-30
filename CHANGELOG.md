@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.16 (2026-11-30)
+
+- A tournament whose organiser moves its draw to another Cup2000 tournament no longer shows up twice: only the new draw is kept, its matches are rated once, and the old page redirects to the new one (Stavanger Open 2026 was listed as both 8307 and 10984).
+
 ## v1.39.15 (2026-11-30)
 
 - The "Three-set thriller" badge (matches won in three sets) is now "Three-set warrior": won a tournament class with every match in three sets, at least three of them. 205 players have earned it so far.
