@@ -3,7 +3,7 @@
 // /<class>/<pool>/<order> in another table order, /<class>/<pool>/bracket its knockout as a bracket) and the summary
 // (/tournaments/<id>/summary). Each is a static page, rendered on its first visit and cached until the next data update.
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
 import SignInPrompt from "@/components/account/SignInPrompt";
 import PoolName from "@/components/format/PoolName";
@@ -26,7 +26,7 @@ import { Stat } from "@/components/ui/StatCard";
 import Tabs from "@/components/ui/Tabs";
 import { ROW } from "@/components/ui/styles";
 import { getApprovedTournament, getClubHomeVenues, getClubMap } from "@/data/sanity";
-import { getTournament, getTournamentsIndex } from "@/data/tournaments";
+import { getMovedTournaments, getTournament, getTournamentsIndex } from "@/data/tournaments";
 import type { I18n } from "@/messages/i18n";
 import { getI18n } from "@/messages/server";
 import type { ClubEntry, Entry, Tournament, TournamentEvent } from "@/types";
@@ -96,7 +96,13 @@ export default async function TournamentPage({ params }: PageProps<"/[lang]/tour
   const id = parseId(param);
   if (id === null) notFound();
   const [tour, clubs, checked] = await Promise.all([getTournament(id), getClubMap(), getApprovedTournament(id)]);
-  if (!tour) notFound();
+  if (!tour) {
+    // A draw its organiser moved to another Cup2000 tournament: its old page is the new one (only a missing
+    // tournament reads the list of moves, so the others don't change with it)
+    const movedTo = (await getMovedTournaments())?.[id];
+    if (movedTo) permanentRedirect(href([tournamentHref(movedTo), ...path].join("/")));
+    notFound();
+  }
   const shown = pickView(tour, path);
   if (!shown) notFound();
   const { view } = shown;

@@ -25,7 +25,9 @@
 //        --unlock                             analyse started tournaments again (with --offline:
 //                                             every saved one), locking them as they are now
 // Run after rate.mjs. Writes data/upcoming/<cup2000 id>.json and the list data/upcoming.json; the
-// fetched Cup2000 pages and entry list are kept in data/upcoming/raw/<cup2000 id>.json.
+// fetched Cup2000 pages and entry list are kept in data/upcoming/raw/<cup2000 id>.json. A tournament
+// whose draw moved to another Cup2000 tournament keeps only the new one (data/upcoming-moved.json:
+// old id → new; dropMovedDraws).
 //
 // Ratings are from the end of the week before the tournament (weekly histories), so a played
 // tournament is predicted as it would have been beforehand.
@@ -43,7 +45,7 @@
 // withdrawals on top, with those ratings. An event whose entries changed after the start is
 // analysed again (and locked as it is then). A tournament first analysed after its start is locked
 // from then on.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { call, text } from "./portalen.mjs";
 import { fetchTournamentInfo, service, unescape, parsePlayer } from "./fetch-tournament.mjs";
 import { maxRounds, seedCount, simulate, stageLevels } from "./draw-sim.mjs";
@@ -846,6 +848,41 @@ const refetch = process.argv.includes("--refetch");
 const unlock = process.argv.includes("--unlock");
 const savedRaw = (cupId) => (existsSync(`${OUT}/raw/${cupId}.json`) ? JSON.parse(readFileSync(`${OUT}/raw/${cupId}.json`, "utf8")) : null);
 
+// Moved draws: a tournament whose page on badmintonportalen links to another Cup2000 tournament than
+// before (Stavanger Open 2026, Nov 2026: its organiser moved the draw from 8307 to 10984 and deleted
+// 8307) was saved under both ids, so it had two pages, and its matches would have been rated twice
+// while it's played (cup2000-results.mjs). Only the draw fetched last is kept: the others' saved
+// draw and analysis are deleted (from the raw bucket too: the workflow syncs data/upcoming), and
+// their ids kept in data/upcoming-moved.json (old id → the one kept), so their pages send visitors
+// on (export.mjs: tournaments/moved.json).
+const MOVED = `${DIR}data/upcoming-moved.json`;
+function dropMovedDraws() {
+  const byPortalen = new Map(); // badmintonportalen id → [{ cupId, fetchedAt }], newest first
+  for (const f of readdirSync(`${OUT}/raw`).filter((f) => f.endsWith(".json"))) {
+    const { cupId, portalenId, fetchedAt } = JSON.parse(readFileSync(`${OUT}/raw/${f}`, "utf8"));
+    if (portalenId) byPortalen.set(portalenId, [...(byPortalen.get(portalenId) ?? []), { cupId, fetchedAt }]);
+  }
+  const moved = existsSync(MOVED) ? JSON.parse(readFileSync(MOVED, "utf8")) : {};
+  let changed = false;
+  for (const draws of byPortalen.values()) {
+    if (draws.length < 2) continue;
+    const [kept, ...older] = draws.sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt));
+    for (const { cupId } of older) {
+      rmSync(`${OUT}/raw/${cupId}.json`, { force: true });
+      rmSync(`${OUT}/${cupId}.json`, { force: true });
+      // (an id that moved before goes straight to the one kept)
+      for (const [from, to] of Object.entries(moved)) if (to === cupId) moved[from] = kept.cupId;
+      moved[cupId] = kept.cupId;
+      // (a draw moved back to its old id: that id has its page again)
+      delete moved[kept.cupId];
+      changed = true;
+      console.error(`Cup2000 ${cupId}: its tournament's draw moved to ${kept.cupId}, deleted`);
+    }
+  }
+  if (changed) writeFileSync(MOVED, JSON.stringify(moved, null, 1));
+}
+dropMovedDraws();
+
 let targets = [];
 if (!offline) {
   const seasons = arg("--season") ? [`200${arg("--season")}`] : [...new Set([seasonId(today), seasonId(addDays(today, 60))])];
@@ -933,6 +970,8 @@ for (const target of targets) {
     console.error(`${label}: FAILED ${err.stack}`);
   }
 }
+// (a draw just fetched may have moved: its old id is still saved)
+if (!offline) dropMovedDraws();
 
 // Organisers: Cup2000's list of tournaments (data/tournaments.json) is built by list-organisers.mjs, run
 // by hand, so a tournament newer than its last scan isn't in it (or is null: its id was empty then).

@@ -228,6 +228,9 @@ write("tournaments/index.json", tournaments);
 if (existsSync(`${DATA}/upcoming`)) {
   for (const f of readdirSync(`${DATA}/upcoming`).filter((f) => f.endsWith(".json"))) write(`tournaments/${f}`, read(`upcoming/${f}`));
 }
+// Tournaments whose draw moved to another Cup2000 tournament (upcoming.mjs dropMovedDraws): old id → new, so
+// their old page sends visitors on
+write("tournaments/moved.json", optional("upcoming-moved.json"));
 
 // Who is drawn in a tournament not over yet (the same ones as EloStonk's upcoming), for the Following card and the
 // account page (web/components/account/useFollowed.ts): by player id, each event they're in, [Cup2000 id, class,
