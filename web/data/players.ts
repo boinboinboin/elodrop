@@ -4,7 +4,7 @@ import { load } from "./load";
 
 /**
  * A player's file. A person with more than one id on badmintonportalen is one player
- * (pipeline/same-players.txt): their other ids' files only say which id they were merged into, and
+ * (pipeline/inputs/same-players.txt): their other ids' files only say which id they were merged into, and
  * that player is returned instead (`id` then differs from the one asked for: the page redirects).
  */
 export async function getPlayer(id: number): Promise<Player | null> {

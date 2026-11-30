@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.19 (2026-11-30)
+
+- For those running the pipeline: its scripts are now sorted into folders by what they do (`fetch/`, `rating/`, `draws/`, `eliteserien/`, `site/`, `profixio/`, `tools/`), with the hand-kept lists in `inputs/` and the Eliteserien rosters in `eliteserien/rosters/`. Run them from `pipeline/` as before, with the folder: `node rating/rate.mjs`. `pipeline/README.md` maps the folders. Nothing changes in what they make.
+
 ## v1.39.18 (2026-11-30)
 
 - For those running the pipeline: a new `archive/` folder keeps one-off analyses of the rating data to work on later. Their scripts are in the repo, while their results stay local (the repo is public, and they often name young players). The first one lists the most improved players of each year.

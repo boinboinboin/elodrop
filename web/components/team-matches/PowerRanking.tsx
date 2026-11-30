@@ -1,4 +1,4 @@
-// A group's power ranking (pipeline/team-matches.mjs): its teams by the players who played for them
+// A group's power ranking (pipeline/site/team-matches.mjs): its teams by the players who played for them
 // that season, as expected matches won per team match against the group's other teams, beside the
 // matches each actually won per team match, with how it's worked out folded under it. A team's name shows its team
 // matches (TeamFilter.tsx TeamButton).

@@ -1,4 +1,4 @@
-// Who is drawn where: from a tournament's file on the data bucket (pipeline/upcoming.mjs's tournaments/<id>.json), each
+// Who is drawn where: from a tournament's file on the data bucket (pipeline/draws/upcoming.mjs's tournaments/<id>.json), each
 // player's events in it, and the notification's text for them in Norwegian or English.
 
 export type Pool = "men" | "women" | "mensDoubles" | "womensDoubles" | "mixedDoubles";

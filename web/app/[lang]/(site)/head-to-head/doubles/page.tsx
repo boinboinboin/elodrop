@@ -5,7 +5,7 @@
 // rating histories and (four different players) a calculator of what a match with a given score would
 // do to the four ratings; then the matches. Pairs that don't play in the same discipline (a men's pair
 // against a women's or mixed pair) get a comparison just for fun on the men's doubles scale, with
-// women's ratings moved onto it by the gender gap (pipeline/gender-gap.mjs). Pair A is blue and
+// women's ratings moved onto it by the gender gap (pipeline/site/gender-gap.mjs). Pair A is blue and
 // pair B orange throughout. A player chosen more than once gets a comparison all the same, with a
 // joke: the same pair on both sides, doppelgangers among the four, or one player in all four places.
 import type { Metadata } from "next";

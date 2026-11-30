@@ -193,7 +193,7 @@ const add = (r: Record3, result: number) => {
   else if (result === 0) r.losses++;
   else r.draws++;
 };
-/** The season a day is in: it starts in July (as pipeline/rate.mjs) */
+/** The season a day is in: it starts in July (as pipeline/rating/rate.mjs) */
 const seasonOf = (day: string) => (+day.slice(5, 7) >= 7 ? +day.slice(0, 4) : +day.slice(0, 4) - 1);
 const sets = (score: string) => score.split(",").filter((s) => /\d/.test(s)).length;
 const who = (p: { id: number | null; name: string }): Who => ({ id: p.id, name: p.name });

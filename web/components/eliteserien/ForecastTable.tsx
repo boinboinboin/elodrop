@@ -1,4 +1,4 @@
-// The season's table so far with the forecast (pipeline/eliteserien-forecast.mjs): ties played, won, drawn and lost,
+// The season's table so far with the forecast (pipeline/eliteserien/eliteserien-forecast.mjs): ties played, won, drawn and lost,
 // matches and table points, then the expected points after the regular season and the chances of the top 4, the title,
 // 7th (the qualification) and 8th (relegated), with the change since the day before, and the place predicted before
 // the season. Before the first tie only the forecast, the teams in order of expected points. Places 1 to 4 (the play-offs

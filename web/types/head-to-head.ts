@@ -1,5 +1,5 @@
 // Head to head: two players or two doubles pairs compared (data/head-to-head.ts), and how women's
-// ratings compare with men's (the gender gap, pipeline/gender-gap.mjs)
+// ratings compare with men's (the gender gap, pipeline/site/gender-gap.mjs)
 import type { Match, Player, PlayerPool, Pool } from "./index";
 
 export interface Record3 {
@@ -50,7 +50,7 @@ export interface HeadToHead {
   crossovers: HeadToHeadCrossover[];
 }
 
-/** How women's ratings compare with men's (pipeline/gender-gap.mjs) */
+/** How women's ratings compare with men's (pipeline/site/gender-gap.mjs) */
 export interface GenderGapFit {
   /** The reference rating of b: the top level start rating (singles, or per doubles player) */
   p0: number;

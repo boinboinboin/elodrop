@@ -1,5 +1,5 @@
 # Every 3 hours: look for scrapers in the site's traffic and challenge them in Vercel's firewall, keep the per-IP
-# rate limit, and warn about ISR write spikes (pipeline/traffic-watch.mjs). It reports through issues labelled
+# rate limit, and warn about ISR write spikes (pipeline/tools/traffic-watch.mjs). It reports through issues labelled
 # scraper-network and isr-spike; closing a scraper-network issue lets its network in again.
 #
 # Secret: VERCEL_TOKEN (a Vercel access token scoped to the team; it reads observability and changes the firewall).
@@ -49,4 +49,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           CHALLENGE: ${{ inputs.challenge }}
-        run: node pipeline/traffic-watch.mjs $DRY_RUN ${CHALLENGE:+--challenge "$CHALLENGE"}
+        run: node pipeline/tools/traffic-watch.mjs $DRY_RUN ${CHALLENGE:+--challenge "$CHALLENGE"}

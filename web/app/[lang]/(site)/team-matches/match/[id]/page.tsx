@@ -1,4 +1,4 @@
-// One league team match (/team-matches/match/13061; pipeline/team-matches.mjs): the result, each
+// One league team match (/team-matches/match/13061; pipeline/site/team-matches.mjs): the result, each
 // team's chance with the lineups played, and every match with the players' ratings, its win chance and
 // whether it was an upset.
 import type { Metadata } from "next";

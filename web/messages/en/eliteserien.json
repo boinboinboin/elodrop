@@ -9,7 +9,7 @@
     "teams": "Teams are from <link>Norges Badmintonforbund's list</link>, including players on loan from other clubs. Players without a doubles or mixed rating are counted as starting doubles from their singles rating (marked ≈).",
     "forecast": "The rest of the season is played {sims} times. Each tie still to play is drawn from the chances of every result between the two teams' best lineups now, and the table points add up as in the league. Teams level on points are ranked by match difference, then set difference, then rally difference.\n\nThen the play-offs: 1st to 4th play for the title and 5th to 8th for the places below, semi-finals 1st v 4th and 2nd v 3rd, then a final and a match for 3rd (5th, 7th). A play-off tie at 4–4 is decided by a golden set, taken to be in the discipline where the teams are closest. 8th is relegated, and 7th plays the qualification against 1. divisjon teams.\n\nA player who has played no match for the team in Lillerunden or Storrunden may not play in the play-offs, so after its last regular-season tie a team's play-off lineup is the best of those who have played.\n\nChances are for each team at full strength, while real lineups vary. The forecast is updated each night after a day of play, with the results and the players' new ratings."
   },
-  "noData": "No team strengths yet: run pipeline/eliteserien.mjs after rate.mjs.",
+  "noData": "No team strengths yet: run pipeline/eliteserien/eliteserien.mjs after rate.mjs.",
   "table": {
     "title": "Table and forecast",
     "intro": "The table so far, with the chances from playing the rest of the season {sims} times with each team's best lineup now.",

@@ -1,4 +1,4 @@
-// The next day's ties (pipeline/eliteserien-forecast.mjs): each with its time (and stage in the play-offs), the chances of
+// The next day's ties (pipeline/eliteserien/eliteserien-forecast.mjs): each with its time (and stage in the play-offs), the chances of
 // a home win, a draw and an away win as one bar, the expected score, and what's at stake for each team: the chance
 // (title, top 4, 7th or 8th) that changes most between winning and losing it.
 import Team from "@/components/clubs/Team";

@@ -97,7 +97,7 @@ export const hasBracket = (e: TournamentEvent) => !!e.bracket?.some((s) => s.mat
 export const viewIn = (i18n: I18n, e: TournamentEvent, view: string): string | undefined =>
   (view === BRACKET ? hasBracket(e) : view in orders(i18n, e)) ? view : undefined;
 
-/** A match won with a smaller chance than this is an upset, as for team matches (pipeline/eliteserien.mjs TIE_UPSET) */
+/** A match won with a smaller chance than this is an upset, as for team matches (pipeline/eliteserien/eliteserien.mjs TIE_UPSET) */
 export const UPSET_CHANCE = 0.3;
 
 /** Where a match sits in its stage's full bracket: its round, and its place in units of the first round's matches */
@@ -316,7 +316,7 @@ export function allEntries(i18n: I18n, t: Tournament) {
 }
 
 /**
- * Why a tournament wasn't played, in the page's language: the data has a reason code (pipeline/upcoming.mjs
+ * Why a tournament wasn't played, in the page's language: the data has a reason code (pipeline/draws/upcoming.mjs
  * CANCELLED: "cancelled", "kingMourning"), or, from exports before the codes, the English text. Anything
  * else is shown as it is.
  */

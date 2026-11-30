@@ -6,7 +6,7 @@ export const POOL_KEYS: Pool[] = ["men", "women", "mensDoubles", "womensDoubles"
 export const isPool = (value: unknown): value is Pool => typeof value === "string" && (POOL_KEYS as string[]).includes(value);
 
 /**
- * The pools in a player's own order (as their page, pipeline/export.mjs POOL_ORDER): their gender's singles, doubles and
+ * The pools in a player's own order (as their page, pipeline/site/export.mjs POOL_ORDER): their gender's singles, doubles and
  * mixed first, then the other gender's (some play them, and are rated in them too). Without a known gender, men's.
  */
 export const poolsInOrder = (gender: "M" | "K" | null | undefined): Pool[] =>
@@ -17,7 +17,7 @@ export const DOUBLES_POOLS: Pool[] = ["mensDoubles", "womensDoubles", "mixedDoub
 /** Singles: one player per side (the others are pairs) */
 export const isSingles = (pool: Pool) => pool === "men" || pool === "women";
 
-/** The discipline of an Eliteserien lineup slot's type ("MS" for MS1 and MS2; pipeline/eliteserien.mjs SLOTS) */
+/** The discipline of an Eliteserien lineup slot's type ("MS" for MS1 and MS2; pipeline/eliteserien/eliteserien.mjs SLOTS) */
 export const SLOT_POOLS: Record<string, Pool> = { MS: "men", WS: "women", MD: "mensDoubles", WD: "womensDoubles", XD: "mixedDoubles" };
 
 /** The doubles pool each kind of pair plays in */

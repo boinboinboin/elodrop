@@ -1,4 +1,4 @@
-// Each week's biggest upsets (pipeline/rate.mjs): the newest week's top 10, and the biggest upset of
+// Each week's biggest upsets (pipeline/rating/rate.mjs): the newest week's top 10, and the biggest upset of
 // every week of its year. /upsets/<Monday> shows another week and /upsets/<year> that year's newest
 // (app/(site)/upsets/[period]); each is a static page. Upsets go back to 2011 (Profixio's tournaments).
 import { getISOWeek, parseISO } from "date-fns";

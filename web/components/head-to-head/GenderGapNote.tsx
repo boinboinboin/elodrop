@@ -1,4 +1,4 @@
-// How the "just for fun" comparisons put women on the men's scale (pipeline/gender-gap.mjs), with
+// How the "just for fun" comparisons put women on the men's scale (pipeline/site/gender-gap.mjs), with
 // examples from the fit itself.
 import { getI18n } from "@/messages/server";
 import type { Format, GenderGap, Pool } from "@/types";

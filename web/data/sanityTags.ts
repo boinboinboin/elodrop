@@ -3,7 +3,7 @@
 
 /** All of Sanity's content */
 export const SANITY_TAG = "sanity";
-/** The clubs (names, slugs, logos, home halls): on nearly every page, so refreshed by the nightly run when they changed (pipeline/sanity-revisions.mjs), not the Sanity webhook */
+/** The clubs (names, slugs, logos, home halls): on nearly every page, so refreshed by the nightly run when they changed (pipeline/site/sanity-revisions.mjs), not the Sanity webhook */
 export const CLUBS_TAG = "sanity:clubs";
 /** The halls, and the clubs' home halls: tournament and every team match page, so refreshed by the nightly run when they changed, not the Sanity webhook */
 export const VENUES_TAG = "sanity:venues";

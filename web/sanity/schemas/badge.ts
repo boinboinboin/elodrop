@@ -1,5 +1,5 @@
 // A badge a player can earn, shown on their page: its title, description and art. Who earns it is
-// worked out by the pipeline from the results (pipeline/achievements.mjs), by the rule its `key`
+// worked out by the pipeline from the results (pipeline/site/achievements.mjs), by the rule its `key`
 // names; a badge without a key is given by hand to the players whose ids are listed (the creator's
 // badge). The text is in both of the site's languages, each falling back to the other when empty.
 // In the text, {year} is the year earned (a national championship's; a player's years, when several)
@@ -14,7 +14,7 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { invertInDark } from "./invertInDark";
 import { tidyText } from "./spacing";
 
-/** The pipeline's rules (RULES in pipeline/achievements.mjs): a new rule needs its key here */
+/** The pipeline's rules (RULES in pipeline/site/achievements.mjs): a new rule needs its key here */
 export const BADGE_RULES = [
   { title: "Triple: won singles, doubles and mixed at one tournament", value: "triple" },
   { title: "National champion: won an event at the senior NM", value: "nationalChampion" },
@@ -25,7 +25,7 @@ export const BADGE_RULES = [
   { title: "Three-set warrior: won an event with every match in three sets (at least 3)", value: "threeSetWarrior" },
 ];
 
-/** The rules that give a number per player (PLAYER_RULES in pipeline/achievements.mjs), whose levels are set here */
+/** The rules that give a number per player (PLAYER_RULES in pipeline/site/achievements.mjs), whose levels are set here */
 export const MILESTONES: Record<string, string> = {
   winStreak: "wins in a row (the longest streak)",
   ironPlayer: "rated matches played",

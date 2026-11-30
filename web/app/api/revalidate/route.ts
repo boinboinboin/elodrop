@@ -9,7 +9,7 @@
 //   1,000), the files it uploaded or deleted, so only the pages reading one of them are built again (the
 //   tag per file in data/load.ts). Old team matches, finished tournaments and players whose data didn't
 //   change stay cached. ?tag=elo-data refreshes everything (a fallback, or by hand).
-// - The pipeline, for what changed in the Studio since the night before (pipeline/sanity-revisions.mjs):
+// - The pipeline, for what changed in the Studio since the night before (pipeline/site/sanity-revisions.mjs):
 //   ?tag=sanity:clubs, sanity:badges, sanity:venues or sanity:tournaments:<Cup2000 id>.
 // - The pipeline, after a run whose refresh failed: ?tag=elo-data (everything).
 // - The Sanity webhook, after a document is published, changed or deleted: its body says which

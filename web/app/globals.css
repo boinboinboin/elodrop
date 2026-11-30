@@ -359,7 +359,7 @@ html[data-theme="lightsout"] .dark-invert {
     content: none;
   }
 }
-/* The match key for pipeline/corrections.txt, from small screens up; one click selects it for copying */
+/* The match key for pipeline/inputs/corrections.txt, from small screens up; one click selects it for copying */
 @utility match-key {
   @apply hidden text-xs text-gray-400 select-all sm:block;
 }

@@ -1,4 +1,4 @@
-// League team matches (pipeline/team-matches.mjs): the weeks, each week's team matches, each team match and each season's divisions
+// League team matches (pipeline/site/team-matches.mjs): the weeks, each week's team matches, each team match and each season's divisions
 import type { ClubTeamMatchesFile, TeamMatch, TeamMatchesIndex, TeamMatchWeek, TeamDivision } from "@/types";
 import { load } from "./load";
 
@@ -8,7 +8,7 @@ export const getClubTeamMatches = async () => load<ClubTeamMatchesFile>("team-ma
 /** The national divisions' region (Eliteserien, the national finals): shown as "National" */
 export const NATIONAL = "Norges Badminton Forbund";
 
-/** Junior team matches and divisions: the U13 to U19 age groups (as pipeline/rules.mjs leagueLevel); Åpen club events are senior */
+/** Junior team matches and divisions: the U13 to U19 age groups (as pipeline/rating/rules.mjs leagueLevel); Åpen club events are senior */
 export const isJuniorAgeGroup = (ageGroup: string) => /^U\d+$/.test(ageGroup);
 
 /** A season's weeks with senior or junior team matches (data from before they were apart: all of them) */

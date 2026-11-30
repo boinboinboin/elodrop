@@ -9,7 +9,7 @@
     "teams": "Lagene er fra <link>Norges Badmintonforbunds liste</link>, inkludert spillere utlånt fra andre klubber. Spillere uten double- eller mixrating regnes som at de starter i double fra singleratingen sin (merket ≈).",
     "forecast": "Resten av sesongen spilles {sims} ganger. Hver lagkamp som gjenstår trekkes fra sjansene for hvert resultat mellom de to lagenes sterkeste oppstillinger nå, og tabellpoengene legges sammen som i serien. Lag med like mange poeng rangeres etter kampdifferanse, så settdifferanse, så ballforskjell.\n\nSå sluttspillet: 1. til 4. spiller om tittelen og 5. til 8. om plassene under, semifinaler 1. mot 4. og 2. mot 3., så en finale og en kamp om 3. plass (5., 7.). En lagkamp i sluttspillet som ender 4–4 avgjøres av et gyllent sett, antatt spilt i disiplinen der lagene er jevnest. 8. plass rykker ned, og 7. plass spiller kvalifisering mot lag fra 1. divisjon.\n\nEn spiller som ikke har spilt en eneste kamp for laget i Lillerunden eller Storrunden, kan ikke spille i sluttspillet. Etter lagets siste lagkamp i grunnspillet er sluttspilloppstillingen derfor den sterkeste av dem som har spilt.\n\nSjansene gjelder hvert lag med full styrke, mens de virkelige oppstillingene varierer. Prognosen oppdateres hver natt etter en spilledag, med resultatene og spillernes nye ratinger."
   },
-  "noData": "Ingen lagstyrker ennå: kjør pipeline/eliteserien.mjs etter rate.mjs.",
+  "noData": "Ingen lagstyrker ennå: kjør pipeline/eliteserien/eliteserien.mjs etter rate.mjs.",
   "table": {
     "title": "Tabell og prognose",
     "intro": "Tabellen så langt, med sjansene fra å spille resten av sesongen {sims} ganger med hvert lags sterkeste oppstilling nå.",

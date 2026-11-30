@@ -1,6 +1,6 @@
 // The badges players can earn (sanity/schemas/badge.ts): each with its art, how it's earned, how many
 // players have it and what share of everyone with a rating that is, and the latest to earn it
-// (achievements.json, pipeline/achievements.mjs), behind a disclosure; the rarest first. A milestone
+// (achievements.json, pipeline/site/achievements.mjs), behind a disclosure; the rarest first. A milestone
 // is counted by its levels in the Studio (the players' numbers at or above each), its levels' art
 // stacked to step through (components/achievements/LevelShowcase.tsx), with its highest numbers instead
 // of the latest. A badge switched off in the Studio (`listed`) is left out. Linked from the menu and footer, and from the badges on player pages.

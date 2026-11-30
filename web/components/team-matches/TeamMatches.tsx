@@ -1,4 +1,4 @@
-// League team matches (pipeline/team-matches.mjs), by season: /team-matches shows the newest season and
+// League team matches (pipeline/site/team-matches.mjs), by season: /team-matches shows the newest season and
 // /team-matches/<season> ("2025-26") another, each with its divisions by region (each division's page
 // has its team matches and power rankings, components/team-matches/Division.tsx) and its newest
 // weekend's team matches; /team-matches/<Monday> shows one weekend's team matches, grouped by division

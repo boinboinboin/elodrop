@@ -1,5 +1,5 @@
 // Strongest clubs in one pool, or combined over all five: the average rating of each club's best
-// ranked players (pipeline/rate.mjs). Each list is its own static page: /clubs (combined) and
+// ranked players (pipeline/rating/rate.mjs). Each list is its own static page: /clubs (combined) and
 // /clubs/strongest/<pool>. The table (components/clubs/ClubTable.tsx) can be sorted by ranked players and by the
 // strength (combined: score) gained or lost since last week. In one discipline, the clubs and the players counted
 // link to their pages on that discipline.

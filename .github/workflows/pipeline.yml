@@ -148,54 +148,54 @@ jobs:
 
       # Only tournaments whose (saved) end date has passed; the weekly run rechecks the dates
       - name: Fetch tournaments (badmintonportalen)
-        run: node fetch-portalen.mjs --season ${{ steps.mode.outputs.season }} ${{ steps.mode.outputs.weekly == 'true' && '--check-dates' || '' }}
+        run: node fetch/fetch-portalen.mjs --season ${{ steps.mode.outputs.season }} ${{ steps.mode.outputs.weekly == 'true' && '--check-dates' || '' }}
 
       # Only groups with a tie dated in the last 14 days that isn't in yet (late results come in);
       # the weekly run lists the groups again and sweeps every ongoing group (postponed ties)
       - name: Fetch league ties
-        run: node fetch-league.mjs --season ${{ steps.mode.outputs.season }} ${{ steps.mode.outputs.weekly == 'true' && '--list-groups --all' || '' }}
+        run: node fetch/fetch-league.mjs --season ${{ steps.mode.outputs.season }} ${{ steps.mode.outputs.weekly == 'true' && '--list-groups --all' || '' }}
 
       # The halls and arranging clubs of ties saved before they were fetched: every saved group once
       # (one request each), then nothing (a group's ties have them from then on)
       - name: Add halls to saved league ties
-        run: node fetch-league.mjs --venues
+        run: node fetch/fetch-league.mjs --venues
 
       # The official standings of groups saved before they were fetched: every saved group once (one
       # request each), then nothing (a group fetched from then on brings its standings)
       - name: Add standings to saved league groups
-        run: node fetch-league.mjs --standings
+        run: node fetch/fetch-league.mjs --standings
 
       # The golden sets of ties saved before they were fetched (games level, score not): those ties
       # once (one request each), then nothing (a tie fetched from then on brings its golden set)
       - name: Add golden sets to saved league ties
-        run: node fetch-league.mjs --golden
+        run: node fetch/fetch-league.mjs --golden
 
       # New players and club changes, and the clubs and their regions (about a minute): weekly
       - name: Fetch the player register and clubs
         if: steps.mode.outputs.weekly == 'true'
-        run: node fetch-players.mjs && node fetch-clubs.mjs
+        run: node fetch/fetch-players.mjs && node fetch/fetch-clubs.mjs
 
       # The birth years of players not seen before (one request each), for the junior rankings and
       # the player pages; after the results and the register, which bring the new players
       - name: Fetch new players' birth years
-        run: node fetch-birth-years.mjs
+        run: node fetch/fetch-birth-years.mjs
 
       # The official ranking, published once a week, Wednesday to Friday: one request to check,
       # and the lists (about 20 seconds) only when a new one is out
       - name: Fetch the current ranking
         if: steps.mode.outputs.ranking == 'true'
-        run: node fetch-ranking.mjs 200${{ steps.mode.outputs.season }} --if-new
+        run: node fetch/fetch-ranking.mjs 200${{ steps.mode.outputs.season }} --if-new
 
       # Only downloaded here; analysed below if anything is rebuilt. The draws of tournaments being
       # played also give their matches so far, rated until badmintonportalen has the results
       - name: Fetch tournament draws (Cup2000)
-        run: node upcoming.mjs --fetch-only ${{ steps.mode.outputs.rescan == 'true' && format('--season {0}', steps.mode.outputs.season) || '' }}
+        run: node draws/upcoming.mjs --fetch-only ${{ steps.mode.outputs.rescan == 'true' && format('--season {0}', steps.mode.outputs.season) || '' }}
 
       # full, draws or none (see the top); the fingerprints are saved at the end, after a rebuild
       - name: What to rebuild
         id: build
         run: |
-          node fingerprint.mjs > fingerprint.txt
+          node rating/fingerprint.mjs > fingerprint.txt
           now() { grep "^$1=" fingerprint.txt | cut -d= -f2; }
           before() { grep "^$1=" data/build-fingerprint.txt 2>/dev/null | cut -d= -f2; }
           weekday=$(date -u +%u) # 1 Monday … 7 Sunday
@@ -213,40 +213,40 @@ jobs:
 
       - name: Rate
         if: steps.build.outputs.mode != 'none'
-        run: node rate.mjs > /dev/null
+        run: node rating/rate.mjs > /dev/null
 
       - name: Gender gap
         if: steps.build.outputs.mode == 'full'
-        run: node gender-gap.mjs
+        run: node site/gender-gap.mjs
 
       # Team strengths and the season so far with its forecast (after each day played; eliteserien-forecast.mjs)
       - name: Eliteserien team strengths and forecast
         if: steps.build.outputs.eliteserien == 'true'
-        run: node eliteserien.mjs > /dev/null
+        run: node eliteserien/eliteserien.mjs > /dev/null
 
       # What if a tie were 10 matches: this season's teams in a format with 2 more men's matches
       - name: Eliteserien with 10 matches a tie
         if: steps.build.outputs.eliteserien == 'true'
-        run: node eliteserien-ten-matches.mjs > /dev/null
+        run: node eliteserien/eliteserien-ten-matches.mjs > /dev/null
 
       # The earlier seasons in review, from the ratings at the time: done again with the ratings, so
       # they follow any change in how ratings are calculated
       - name: Eliteserien seasons in review
         if: steps.build.outputs.eliteserien == 'true'
-        run: node eliteserien-review.mjs > /dev/null
+        run: node eliteserien/eliteserien-review.mjs > /dev/null
 
       # Every league team match with its matches' win chances and upsets, from the ratings
       - name: Team matches
         if: steps.build.outputs.mode == 'full'
-        run: node team-matches.mjs > /dev/null
+        run: node site/team-matches.mjs > /dev/null
 
       - name: Tournament draws
         if: steps.build.outputs.mode != 'none'
-        run: node upcoming.mjs --offline
+        run: node draws/upcoming.mjs --offline
 
       - name: Export the web data
         if: steps.build.outputs.mode != 'none'
-        run: node export.mjs
+        run: node site/export.mjs
 
       - name: Upload raw data
         if: steps.build.outputs.mode != 'none'
@@ -285,8 +285,8 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
-          if [ "${{ steps.build.outputs.pending }}" = "true" ]; then node refresh-site.mjs --all
-          else node refresh-site.mjs --log sync.log ${{ steps.build.outputs.mode == 'draws' && '--prefix tournaments/' || '' }}; fi
+          if [ "${{ steps.build.outputs.pending }}" = "true" ]; then node site/refresh-site.mjs --all
+          else node site/refresh-site.mjs --log sync.log ${{ steps.build.outputs.mode == 'draws' && '--prefix tournaments/' || '' }}; fi
           rm -f data/refresh-pending
           rclone deletefile "$RAW/refresh-pending" || echo "Couldn't remove the pending mark: the next run refreshes everything"
 
@@ -321,8 +321,8 @@ jobs:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
           if [ -z "$SANITY_PROJECT_ID" ]; then echo "::warning title=Studio changes not refreshed::Set the SANITY_PROJECT_ID variable (Settings → Secrets and variables → Actions → Variables)"; exit 0; fi
-          tags=$(node sanity-revisions.mjs data/sanity-revisions.json sanity-revisions.json)
-          if [ -n "$tags" ]; then echo "Changed in the Studio: $tags"; node refresh-site.mjs --tags $tags; fi
+          tags=$(node site/sanity-revisions.mjs data/sanity-revisions.json sanity-revisions.json)
+          if [ -n "$tags" ]; then echo "Changed in the Studio: $tags"; node site/refresh-site.mjs --tags $tags; fi
           cp sanity-revisions.json data/sanity-revisions.json && rclone copyto data/sanity-revisions.json "$RAW/sanity-revisions.json"
 
       # This season's tournaments to the Studio, for checking their organiser and hall

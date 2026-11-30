@@ -1,4 +1,4 @@
-// How the draw predictions turned out (pipeline/upcoming.mjs evaluation): played events, the
+// How the draw predictions turned out (pipeline/draws/upcoming.mjs evaluation): played events, the
 // favourites who won against the number expected, the winners' average predicted chance and the
 // slope of results against draw luck.
 import StatCard from "@/components/ui/StatCard";

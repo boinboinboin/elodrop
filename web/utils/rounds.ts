@@ -1,4 +1,4 @@
-// EloStonk's rounds (in step with pipeline/elostonk.mjs and the database's stonk_round_of): a round is known by its
+// EloStonk's rounds (in step with pipeline/site/elostonk.mjs and the database's stonk_round_of): a round is known by its
 // Friday, runs to the next Thursday (Norwegian days: its matches) and locks at that Friday 14:00 in Norway (LOCK_HOUR).
 
 /** Today in Norway ("2026-11-18") */
