@@ -23,7 +23,10 @@ export async function getPlayerMatches(player: Player): Promise<Partial<Record<P
   return Object.fromEntries(Object.entries(player.pools).map(([pool, p]) => [pool, p?.matchLog?.all ?? []]));
 }
 
-/** The search index (search-index.json): [id, name, club, ranked, matches] per player; app/api/search-index serves it to the browser */
-/** [id, name, club, ranked, matches, the day of their last match (missing in older data)] */
-export type SearchRow = [number, string, string | null, 0 | 1, number, (string | null)?];
+/**
+ * The search index (search-index.json), per player: [id, name, club, ranked, matches, the day of their last match,
+ * 1 if too young to be shown to search engines (the last two missing in older data)]. app/api/search-index serves
+ * the first three to the browser; the sitemap uses the last two
+ */
+export type SearchRow = [number, string, string | null, 0 | 1, number, (string | null)?, (0 | 1)?];
 export const getSearchIndex = async () => (await load<{ players: SearchRow[] }>("search-index.json"))?.players ?? [];

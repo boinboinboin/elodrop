@@ -61,7 +61,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/players/[i
   const { t } = i18n;
   const player = await getPlayer(Number((await params).id));
   if (!player) return { title: t("players.metadata.title") };
-  return pageMetadata(i18n, { title: t("players.metadata.page", { name: player.name }), description: playerDescription(i18n, player), path: playerHref(player.id), image: { url: `${playerHref(player.id)}/preview.png`, alt: t("seo.imageAlt.player") } });
+  // A young player's page is left out of search engines (and of the sitemap): pipeline/export.mjs NOINDEX_AGE
+  return pageMetadata(i18n, { title: t("players.metadata.page", { name: player.name }), description: playerDescription(i18n, player), path: playerHref(player.id), image: { url: `${playerHref(player.id)}/preview.png`, alt: t("seo.imageAlt.player") }, index: !player.noindex });
 }
 
 /** "Markus Barth (Bergen): men's singles rating 2341, #1 in Norway; …. Rating and rank history, every match since 2013, …" */

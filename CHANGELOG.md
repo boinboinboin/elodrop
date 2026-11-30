@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.14 (2026-11-30)
+
+- Young players' pages are no longer shown in Google and other search engines: those who turn 15 or younger this year (by birth year) are left out of the sitemap, and their pages ask search engines not to index them. The pages are still there for everyone else, and come back to search engines from 1 January the year the player turns 16.
+
 ## v1.39.13 (2026-11-29)
 
 - 84 more players who were registered twice on badmintonportalen are now one player each, with one rating and one page; the other ids' pages lead there. Among them are players registered again as the other gender (Emilie Haugland Lauvik as "Emile"), without a birth year or with a wrong one, and players of the 2008–2014 tournaments who later played under another id.

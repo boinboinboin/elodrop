@@ -149,6 +149,8 @@ export interface Player {
   club: string | null;
   /** From their profile on badmintonportalen (null: not shown there; missing in older exports) */
   birthYear?: number | null;
+  /** Too young to be shown to search engines (15 or younger this year): the page asks them to leave it out */
+  noindex?: true;
   /** The closest rivals over all disciplines (missing in exports from before they were) */
   rivals?: Rival[];
   /** The closest rivals in singles and in doubles (men's, women's and mixed together; missing in older exports) */
