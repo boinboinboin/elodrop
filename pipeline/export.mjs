@@ -14,7 +14,7 @@
 //   junior/<pool>.json            the junior rankings (U19, from junior matches only), ranked
 //                                 players, best first; junior/combined-<men|women>.json likewise
 //   club-history/<NBF id>.json    a club's strength and rank per week
-//   players/<id>.json             one player (with their birth year): per pool their rating, weekly history (with the
+//   players/<id>.json             one player (with their birth year, and noindex: true if too young for search engines): per pool their rating, weekly history (with the
 //                                 number of ranked players each week) and match log, with only the
 //                                 RECENT_MATCHES newest matches (`all`) and how many there are (`count`),
 //                                 and their rivals over all disciplines, in singles and in doubles, and
@@ -25,7 +25,7 @@
 //                                 and head to head)
 //   achievements.json             per badge: how many players have earned it (out of `players`, everyone with a
 //                                 rating), how many times, and the newest awards (achievements.mjs)
-//   search-index.json             [id, name, club, ranked, matches, lastPlayed] for the name search (and the sitemap's dates)
+//   search-index.json             [id, name, club, ranked, matches, lastPlayed, noindex] for the name search (and the sitemap)
 //   upsets/index.json             years, and the newest week's upsets
 //   upsets/<year>.json            that year's weeks and their biggest upsets
 //   eliteserien.json, eliteserien-<season>.json, eliteserien-ten-matches.json
@@ -124,6 +124,13 @@ const optional = (file) => (existsSync(`${DATA}/${file}`) ? read(file) : {});
 // From the players' profiles on badmintonportalen (fetch-birth-years.mjs); null if not shown. A merged
 // player's is the id kept's, else their other ids'
 const birthYears = fillFromMerged(optional("birth-years.json"));
+// Young players aren't shown to search engines: those who turn 15 or younger this year (by birth year only, so no
+// one under 15 is listed). Their file says noindex (the page asks search engines to leave it out) and the search
+// index marks them (the sitemap leaves them out). Their files change on 1 January the year they turn 16, so their
+// pages are built again then. Players without a birth year (64 in November 2026) are shown.
+const NOINDEX_AGE = 15;
+const thisYear = +osloToday().slice(0, 4);
+const tooYoung = (id) => birthYears[id] != null && thisYear - birthYears[id] <= NOINDEX_AGE;
 // A player page shows this many matches per pool; the rest are loaded when asked for
 const RECENT_MATCHES = 20;
 // The badges each player has earned, newest first (achievements.mjs)
@@ -159,7 +166,7 @@ for (const [id, entries] of byPlayer) {
   const first = Object.values(pools)[0];
   // No generatedAt here: a file whose content hasn't changed isn't uploaded again (R2 counts writes)
   const playerAwards = awards.get(id) ?? [];
-  write(`players/${id}.json`, { id, name: first.name, club: first.club, birthYear: birthYears[id] ?? null, rivals: matches.rivals ?? [], singlesRivals: matches.singlesRivals ?? [], doublesRivals: matches.doublesRivals ?? [], achievements: playerAwards, tournamentLinks: playerTournamentLinks(matches, playerAwards), pools });
+  write(`players/${id}.json`, { id, name: first.name, club: first.club, birthYear: birthYears[id] ?? null, ...(tooYoung(id) ? { noindex: true } : {}), rivals: matches.rivals ?? [], singlesRivals: matches.singlesRivals ?? [], doublesRivals: matches.doublesRivals ?? [], achievements: playerAwards, tournamentLinks: playerTournamentLinks(matches, playerAwards), pools });
   write(`matches/${id}.json`, { id, pools: Object.fromEntries(Object.keys(pools).map((pool) => [pool, matches[pool]?.all ?? []])) });
 }
 
@@ -172,12 +179,13 @@ for (const [other, kept] of mergedIds()) if (byPlayer.has(kept) && !byPlayer.has
 const named = new Map([...byPlayer].map(([id, entries]) => [id, { name: Object.values(entries)[0].name, club: Object.values(entries)[0].club }]));
 write("achievements.json", achievementStats(awards, named));
 
-// Name search: every player once, with whether they are ranked anywhere, their matches and the day
-// of their last match (for the sitemap: when their page last changed with a result)
+// Name search: every player once, with whether they are ranked anywhere, their matches, the day
+// of their last match (for the sitemap: when their page last changed with a result) and whether
+// they're too young for search engines (1: the sitemap leaves them out)
 const search = [...byPlayer].map(([id, entries]) => {
   const list = Object.values(entries);
   const lastPlayed = list.map((p) => p.lastPlayed ?? "").sort().at(-1) || null;
-  return [id, list[0].name, list[0].club ?? null, list.some((p) => p.rank !== null) ? 1 : 0, list.reduce((s, p) => s + p.matches, 0), lastPlayed];
+  return [id, list[0].name, list[0].club ?? null, list.some((p) => p.rank !== null) ? 1 : 0, list.reduce((s, p) => s + p.matches, 0), lastPlayed, tooYoung(id) ? 1 : 0];
 });
 write("search-index.json", { generatedAt, players: search });
 

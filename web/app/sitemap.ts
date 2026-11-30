@@ -1,7 +1,8 @@
 // sitemap.xml: every page search engines should find, in both languages, from the same data as the pages, so it's
 // rebuilt with them (the elo-data and sanity tags). Head to head is left out (a page for every pair,
 // and kept out in robots.ts), as are the lists with inactive players (the same players as the
-// ranked list, and more) and a tournament's single events. Each page has the day it last changed
+// ranked list, and more), a tournament's single events, and young players' pages (15 or younger this year,
+// pipeline/export.mjs NOINDEX_AGE; their pages say noindex). Each page has the day it last changed
 // where the data has it (players, tournaments, team matches), else the last data update.
 // About 36,200 addresses with the team matches (2026-11), under the 50,000 one sitemap may hold;
 // past that it needs splitting (generateSitemaps).
@@ -59,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...WRITTEN_PAGES.filter((key) => written[key]).map((key): [string] => [`/${key}`]),
     ["/how-it-works"],
     ["/whats-new"],
-    ...players.map(([id, , , , , lastPlayed]): [string, string | null | undefined] => [playerHref(id), lastPlayed]),
+    ...players.filter((row) => !row[6]).map(([id, , , , , lastPlayed]): [string, string | null | undefined] => [playerHref(id), lastPlayed]),
   ];
   const updated = meta?.updatedAt ?? meta?.generatedAt;
   // Each page in both languages, Norwegian at the root and English under /en, each listing the
