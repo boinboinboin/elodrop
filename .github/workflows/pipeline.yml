@@ -1,7 +1,7 @@
 # Nightly: fetch new results (tournaments and team matches), tournament draws, the player register,
 # the clubs and the official ranking; then rebuild only what's needed (fingerprint.mjs):
 #   - full: rate, draw luck, export everything, refresh the pages whose data changed. On
-#     the Saturday, Sunday and Monday runs (01:15 UTC, after Friday's, Saturday's and Sunday's
+#     the Saturday, Sunday and Monday runs (after Friday's, Saturday's and Sunday's
 #     matches; also "since last week" in the rankings), on manual runs, and whenever results, the
 #     ranking, the register or the pipeline itself changed (results registered late, on any day,
 #     are picked up the next night; so are the matches played in a tournament still going on, from
@@ -16,6 +16,11 @@
 # everything if the last run's refresh failed.
 # Sundays also rescan the whole season's tournament draws.
 #
+# When: 01:15 UTC (02:15 Norwegian winter time, 03:15 summer time), started by Supabase's cron job
+# (supabase/migrations/20261130120000_pipeline_nightly.sql) as a dispatch with `nightly`, which runs as a
+# scheduled run. GitHub's own schedule started it 7 to 9 hours late (Nov 2026), so it's only the
+# fallback now: it stops at once when a dispatched run already succeeded that day (UTC).
+#
 # Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (an R2 API token with read and
 # write on both buckets), REVALIDATE_SECRET (as on the site), SANITY_WRITE_TOKEN (an Editor token
 # for the site's Sanity project; without it the tournaments aren't added to the Studio). Variables:
@@ -26,12 +31,15 @@ name: Pipeline
 
 on:
   schedule:
-    - cron: "15 1 * * 1-6" # nightly, 01:15 UTC (03:15 Norwegian summer time, 02:15 winter time)
-    - cron: "15 1 * * 0" # Sunday: also the whole season's tournament draws
+    - cron: "15 1 * * *" # the fallback for Supabase's start (see the top); hours late in practice
   workflow_dispatch:
     inputs:
       rescan:
         description: "Also rescan the whole season's tournament draws"
+        type: boolean
+        default: false
+      nightly:
+        description: "Run as the nightly run, not as a manual one (Supabase's cron job sets this)"
         type: boolean
         default: false
 
@@ -52,7 +60,27 @@ env:
   RCLONE_CONFIG_R2_NO_HEAD: "true"
 
 jobs:
+  # GitHub's schedule, hours late: nothing to do if tonight's run, started by Supabase (or by hand), has already succeeded
+  already-run:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      done: ${{ steps.check.outputs.done }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api -X GET "repos/${{ github.repository }}/actions/workflows/pipeline.yml/runs" -f event=workflow_dispatch -f status=success -f created=">=$(date -u +%F)" --jq .total_count)
+          echo "Dispatched runs that succeeded today: $runs"
+          echo "done=$([ "$runs" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   pipeline:
+    needs: already-run
+    # (also when the check was skipped, for a dispatch, or failed: then the run goes ahead)
+    if: ${{ !cancelled() && needs.already-run.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
@@ -74,14 +102,16 @@ jobs:
       # The season, and what to fetch tonight. Monday (after the weekend's matches) and manual runs
       # also list the league groups again, sweep every ongoing group, recheck tournament dates and
       # fetch the player register; Wednesday to Friday (and manual runs) check for a new official
-      # ranking, which is published once a week then
+      # ranking, which is published once a week then; Sunday's nightly run (and a manual run with
+      # rescan) rescans the season's draws. A dispatch with `nightly` (Supabase's) isn't a manual run
       - name: Season and schedule
         id: mode
         run: |
           month=$(date -u +%-m); year=$(date -u +%Y); weekday=$(date -u +%u) # 1 Monday … 7 Sunday
-          manual=${{ github.event_name == 'workflow_dispatch' }}
+          manual=${{ github.event_name == 'workflow_dispatch' && !inputs.nightly }}
+          echo "manual=$manual" >> "$GITHUB_OUTPUT"
           echo "season=$(( month >= 7 ? year : year - 1 ))" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event.schedule }}" = "15 1 * * 0" ] || [ "${{ inputs.rescan }}" = "true" ]; then echo "rescan=true" >> "$GITHUB_OUTPUT"; fi
+          if { [ "$manual" != "true" ] && [ "$weekday" -eq 7 ]; } || [ "${{ inputs.rescan }}" = "true" ]; then echo "rescan=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$manual" = "true" ] || [ "$weekday" -eq 1 ]; then echo "weekly=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$manual" = "true" ] || { [ "$weekday" -ge 3 ] && [ "$weekday" -le 5 ]; }; then echo "ranking=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -169,13 +199,13 @@ jobs:
           now() { grep "^$1=" fingerprint.txt | cut -d= -f2; }
           before() { grep "^$1=" data/build-fingerprint.txt 2>/dev/null | cut -d= -f2; }
           weekday=$(date -u +%u) # 1 Monday … 7 Sunday
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$weekday" -ge 6 ] || [ "$weekday" -eq 1 ] || [ "$(now results)" != "$(before results)" ]; then mode=full
+          if [ "${{ steps.mode.outputs.manual }}" = "true" ] || [ "$weekday" -ge 6 ] || [ "$weekday" -eq 1 ] || [ "$(now results)" != "$(before results)" ]; then mode=full
           elif [ "$(now draws)" != "$(before draws)" ]; then mode=draws
           else mode=none; fi
           echo "Rebuild: $mode (results $(before results) -> $(now results), draws $(before draws) -> $(now draws))"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           # The Eliteserien steps: in a full rebuild, when its ties or scripts changed or its file is missing
-          if [ "$mode" = "full" ] && { [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(now eliteserien)" != "$(before eliteserien)" ] || [ ! -f data/eliteserien.json ]; }; then eliteserien=true; else eliteserien=false; fi
+          if [ "$mode" = "full" ] && { [ "${{ steps.mode.outputs.manual }}" = "true" ] || [ "$(now eliteserien)" != "$(before eliteserien)" ] || [ ! -f data/eliteserien.json ]; }; then eliteserien=true; else eliteserien=false; fi
           echo "Eliteserien: $eliteserien"
           echo "eliteserien=$eliteserien" >> "$GITHUB_OUTPUT"
           # A run that uploaded but didn't finish refreshing the site left this (see "Refresh the site")
