@@ -98,7 +98,6 @@ async function BadgeDetails({ description, awards, links }: { description: strin
 /** A milestone's number, by its rule ("562 rated matches"); a win streak's has its own line */
 const VALUE_TEXT: Record<string, MessageKey> = {
   ironPlayer: "players.achievements.values.ironPlayer",
-  threeSetThriller: "players.achievements.values.threeSetThriller",
 };
 
 /** Where and when: the tournament (its page or event page when it has one) and the events won, the week's upsets, the team match, or a milestone's day and discipline */

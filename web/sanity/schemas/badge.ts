@@ -22,14 +22,13 @@ export const BADGE_RULES = [
   { title: "Team match hero: won an upset in a team match won as an upset (Eliteserien, 1. and 2. div)", value: "teamMatchHero" },
   { title: "Win streak: matches won in a row in one discipline", value: "winStreak" },
   { title: "Iron player: rated matches played", value: "ironPlayer" },
-  { title: "Three-set thriller: matches won in three sets", value: "threeSetThriller" },
+  { title: "Three-set warrior: won an event with every match in three sets (at least 3)", value: "threeSetWarrior" },
 ];
 
 /** The rules that give a number per player (PLAYER_RULES in pipeline/achievements.mjs), whose levels are set here */
 export const MILESTONES: Record<string, string> = {
   winStreak: "wins in a row (the longest streak)",
   ironPlayer: "rated matches played",
-  threeSetThriller: "matches won in three sets",
 };
 const isMilestone = (key: unknown) => typeof key === "string" && key in MILESTONES;
 
@@ -75,7 +74,7 @@ export const badge = defineType({
             defineField({
               name: "level",
               type: "number",
-              description: "The threshold: wins in a row, matches played, or matches won in three sets",
+              description: "The threshold: wins in a row, or matches played",
               validation: (rule) => [rule.required(), rule.integer().positive()],
             }),
             defineField({ name: "title", title: "Title (Norwegian)", type: "string", validation: tidyText }),
