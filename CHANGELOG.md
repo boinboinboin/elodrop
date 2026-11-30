@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.18 (2026-11-30)
+
+- For those running the pipeline: a new `archive/` folder keeps one-off analyses of the rating data to work on later. Their scripts are in the repo, while their results stay local (the repo is public, and they often name young players). The first one lists the most improved players of each year.
+
 ## v1.39.17 (2026-11-30)
 
 - The nightly update now runs at night (01:15 UTC, 02:15 Norwegian time) instead of mid-morning: GitHub started it 7 to 9 hours late, so it's now started from Supabase, with GitHub's schedule as the fallback. Ratings, draws and EloStonk's points (imported at 04:00 UTC) are ready by morning.
