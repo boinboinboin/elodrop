@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.15 (2026-11-30)
+
+- The "Three-set thriller" badge (matches won in three sets) is now "Three-set warrior": won a tournament class with every match in three sets, at least three of them. 205 players have earned it so far.
+
 ## v1.39.14 (2026-11-30)
 
 - Young players' pages are no longer shown in Google and other search engines: those who turn 15 or younger this year (by birth year) are left out of the sitemap, and their pages ask search engines not to index them. The pages are still there for everyone else, and come back to search engines from 1 January the year the player turns 16.

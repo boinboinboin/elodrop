@@ -36,8 +36,7 @@
     "hide": "Hide details",
     "streak": "{count} wins in a row",
     "values": {
-      "ironPlayer": "{count} rated matches",
-      "threeSetThriller": "{count} matches won in three sets"
+      "ironPlayer": "{count} rated matches"
     },
     "rarity": "Held by {rarity}"
   },

@@ -13,7 +13,7 @@
 //        node achievements.mjs   prints how many of each badge, and the senior NMs found
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { correctedMatches, profixioTournaments } from "./rate.mjs";
-import { leagueLevel, SETTLED_FROM } from "./rules.mjs";
+import { isWalkover, leagueLevel, SETTLED_FROM } from "./rules.mjs";
 
 const DIR = new URL(".", import.meta.url).pathname;
 const POOLS = { MensSingles: "men", WomensSingles: "women", MensDoubles: "mensDoubles", WomensDoubles: "womensDoubles", MixedDoubles: "mixedDoubles" };
@@ -123,7 +123,10 @@ export function eventWinner(matches) {
   return top.length === 1 ? winnerOf(top[0]) : null;
 }
 
-/** A tournament's event winners: { className, pool, players: [{ id, name }] } (players without an id left out) */
+/**
+ * A tournament's event winners: { className, pool, players: [{ id, name }], matches } (players without an id left
+ * out), `matches` the winning side's own matches in the event, in playing order
+ */
 export function eventWinners(t) {
   const events = Map.groupBy(correctedMatches(t), (m) => `${m.className}|${m.discipline}`);
   const winners = [];
@@ -131,12 +134,18 @@ export function eventWinners(t) {
     const pool = POOLS[matches[0].discipline];
     const side = pool ? eventWinner(matches) : null;
     const players = (side ?? []).filter((p) => p.id).map((p) => ({ id: p.id, name: p.name }));
-    if (players.length) winners.push({ className: matches[0].className, pool, players });
+    if (!players.length) continue;
+    const key = sideKey(side);
+    const own = matches.filter((m) => sideKey(m.side1) === key || sideKey(m.side2) === key);
+    winners.push({ className: matches[0].className, pool, players, matches: own });
   }
   return winners;
 }
 
 const tournamentOf = (t) => ({ date: t.endDate ?? t.startDate, tournamentId: t.tournamentId, tournament: t.name });
+
+// Three-set warrior: the matches an event's winner must have played, every one in three sets
+const THREE_SET_WARRIOR_MATCHES = 3;
 
 // The rules: each gets { tournaments: [{ t, winners }], upsets } and returns [playerId, award] pairs
 export const RULES = {
@@ -153,6 +162,20 @@ export const RULES = {
       }
       for (const [id, kinds] of won) {
         if (kinds.singles && kinds.doubles && kinds.mixed) awards.push([id, { ...tournamentOf(t), events: [kinds.singles, kinds.doubles, kinds.mixed] }]);
+      }
+    }
+    return awards;
+  },
+
+  // Won an event (a tournament class) with every match played in three sets, at least 3 of them; walkovers (given or
+  // entered as 21-0 21-0) aren't played, so they count neither way. Once per event won
+  threeSetWarrior({ tournaments }) {
+    const awards = [];
+    for (const { t, winners } of tournaments) {
+      for (const w of winners) {
+        const played = w.matches.filter((m) => !isWalkover(m, sets(m.score), t.startDate));
+        if (played.length < THREE_SET_WARRIOR_MATCHES || !played.every((m) => sets(m.score).length === 3)) continue;
+        for (const p of w.players) awards.push([p.id, { ...tournamentOf(t), events: [{ className: w.className, pool: w.pool }] }]);
       }
     }
     return awards;
@@ -228,11 +251,6 @@ export const PLAYER_RULES = {
   // Rated matches played, all disciplines together
   ironPlayer({ all }) {
     return all.length ? { value: all.length, date: all.at(-1).day } : null;
-  },
-  // Matches won in three sets
-  threeSetThriller({ all }) {
-    const won = all.filter((m) => m.result === 1 && (m.score ?? "").split(",").length === 3);
-    return won.length ? { value: won.length, date: won.at(-1).day } : null;
   },
 };
 

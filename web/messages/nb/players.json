@@ -36,8 +36,7 @@
     "hide": "Skjul detaljer",
     "streak": "{count} seire på rad",
     "values": {
-      "ironPlayer": "{count} ratede kamper",
-      "threeSetThriller": "{count} kamper vunnet i tre sett"
+      "ironPlayer": "{count} ratede kamper"
     },
     "rarity": "Tatt av {rarity}"
   },

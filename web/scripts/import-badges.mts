@@ -116,16 +116,16 @@ const BADGES: Seed[] = [
     levels: levelArt("#374151", [[500, "500"], [1000, "1K"]]),
   },
   {
+    // Its id from when it was the milestone "Three-set thriller" (matches won in three sets)
     _id: "badge-three-set-thriller",
-    key: "threeSetThriller",
-    title: "Tresettsthriller",
-    titleEn: "Three-set thriller",
-    description: "Vant {level} kamper i tre sett.",
-    descriptionEn: "Won {level} matches in three sets.",
-    about: "Vinn 50 kamper i tre sett, eller 100 for neste nivå.",
-    aboutEn: "Win 50 matches in three sets, or 100 for the next level.",
-    art: medal("50", "#9d174d", BRONZE),
-    levels: levelArt("#9d174d", [[50, "50"], [100, "100"]]),
+    key: "threeSetWarrior",
+    title: "Tresettskriger",
+    titleEn: "Three-set warrior",
+    description: "Vant en klasse med alle kampene i tre sett.",
+    descriptionEn: "Won a class with every match in three sets.",
+    about: "Vinn en klasse i en turnering med alle kampene i tre sett, minst tre av dem.",
+    aboutEn: "Win a tournament class with every match in three sets, at least three of them.",
+    art: medal("3", "#9d174d", GOLD),
   },
 ];
 
