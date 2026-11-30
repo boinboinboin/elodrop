@@ -1,4 +1,4 @@
-// An Eliteserien season in review (/eliteserien/2025-26; pipeline/eliteserien-review.mjs): the
+// An Eliteserien season in review (/eliteserien/2025-26; pipeline/eliteserien/eliteserien-review.mjs): the
 // team strengths before each round against what actually happened.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

@@ -1,4 +1,4 @@
-// EloStonk's players (pipeline/elostonk.mjs: export/elostonk/players.json): who can be picked, their ratings, recent
+// EloStonk's players (pipeline/site/elostonk.mjs: export/elostonk/players.json): who can be picked, their ratings, recent
 // points per round and upcoming tournaments
 import { load } from "./load";
 import type { Pool } from "@/types";

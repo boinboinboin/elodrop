@@ -1,4 +1,4 @@
-// An event's knockout as a bracket (/tournaments/<id>/<class>/<pool>/bracket; pipeline/upcoming.mjs bracketOf): each
+// An event's knockout as a bracket (/tournaments/<id>/<class>/<pool>/bracket; pipeline/draws/upcoming.mjs bracketOf): each
 // stage, the main one first. From large screens the full tree: each round a column, each match halfway between the two
 // it comes from (bracketLayout, also where the draw has byes), with lines joining them. Below that, round by round in
 // tabs (the main stage's round kept in the URL), each round's matches in a list, swiped through sideways. Matches outside the tree (a play-off

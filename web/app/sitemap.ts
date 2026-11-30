@@ -2,7 +2,7 @@
 // rebuilt with them (the elo-data and sanity tags). Head to head is left out (a page for every pair,
 // and kept out in robots.ts), as are the lists with inactive players (the same players as the
 // ranked list, and more), a tournament's single events, and young players' pages (15 or younger this year,
-// pipeline/export.mjs NOINDEX_AGE; their pages say noindex). Each page has the day it last changed
+// pipeline/site/export.mjs NOINDEX_AGE; their pages say noindex). Each page has the day it last changed
 // where the data has it (players, tournaments, team matches), else the last data update.
 // About 36,200 addresses with the team matches (2026-11), under the 50,000 one sitemap may hold;
 // past that it needs splitting (generateSitemaps).

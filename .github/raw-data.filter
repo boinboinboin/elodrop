@@ -12,9 +12,9 @@
 + /upcoming/*.json
 # Tournaments whose draw moved to another Cup2000 tournament (upcoming.mjs): their old ids, for good
 + /upcoming-moved.json
-# The fingerprints of the last rebuild (pipeline/fingerprint.mjs), to see what's new
+# The fingerprints of the last rebuild (pipeline/rating/fingerprint.mjs), to see what's new
 + /build-fingerprint.txt
-# The Studio's revisions at the last check (pipeline/sanity-revisions.mjs), to see what changed
+# The Studio's revisions at the last check (pipeline/site/sanity-revisions.mjs), to see what changed
 + /sanity-revisions.json
 # Left by a run whose refresh of the site didn't finish: the next one refreshes everything
 + /refresh-pending

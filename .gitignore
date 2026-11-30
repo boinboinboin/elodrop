@@ -14,5 +14,13 @@ next-env.d.ts
 .env*
 !.env.example
 .DS_Store
-# Test runs of pipeline/eliteserien.mjs (--season, --until)
+# Test runs of pipeline/eliteserien/eliteserien.mjs (--season, --until)
 /pipeline/test-runs
+
+# Analyses kept for later (archive/<name>/, see archive/README.md): their scripts are committed, their results
+# (index.txt, index.json and the like, often naming young players) stay local
+/archive/**
+!/archive/**/
+!/archive/README.md
+!/archive/**/*.py
+!/archive/**/*.mjs

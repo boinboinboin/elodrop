@@ -1,4 +1,4 @@
-// A player's badges: the ones they earned from the results (pipeline/achievements.mjs) and the ones
+// A player's badges: the ones they earned from the results (pipeline/site/achievements.mjs) and the ones
 // given by hand in the Studio, each with its title, description and art from Sanity
 // (sanity/schemas/badge.ts). Shown as a row of small badges under the player's name; clicking one
 // opens a box with them all in full (BadgeStrip). One card per badge: earned more than once, it

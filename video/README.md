@@ -13,7 +13,7 @@ sudo apt install libnss3 libnspr4 libasound2t64   # the libraries Remotion's hea
 ## Making the videos
 
 ```sh
-(cd ../pipeline && node rate.mjs > /dev/null)   # ratings from the saved data, with the current rules
+(cd ../pipeline && node rating/rate.mjs > /dev/null)   # ratings from the saved data, with the current rules
 node export-top10.mjs ../pipeline               # the top-10 CSVs in pipeline/data/racing
 node prepare.mjs                                # those as JSON in public/data, plus club logos and font
 npx remotion studio                             # preview and adjust in the browser

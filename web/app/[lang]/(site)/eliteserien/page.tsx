@@ -1,4 +1,4 @@
-// Eliteserien this season (pipeline/eliteserien.mjs, eliteserien-forecast.mjs): where the season stands, then tabs (kept
+// Eliteserien this season (pipeline/eliteserien/eliteserien.mjs, eliteserien-forecast.mjs): where the season stands, then tabs (kept
 // in the URL, ?view=chances): the table so far with the forecast of the rest (the chances of the top 4, the title, 7th
 // and 8th), the next day's ties and what's at stake, and the ties after them; the play-offs; the chances over time and
 // of each place; the results; the season's players; the teams: their chances head to head, and each team's strongest

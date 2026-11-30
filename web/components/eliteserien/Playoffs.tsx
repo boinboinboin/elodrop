@@ -1,4 +1,4 @@
-// The play-off picture (pipeline/eliteserien-forecast.mjs): for the title (1st to 4th) and for 5th to 8th, the semi-finals
+// The play-off picture (pipeline/eliteserien/eliteserien-forecast.mjs): for the title (1st to 4th) and for 5th to 8th, the semi-finals
 // (1st v 4th, 2nd v 3rd) with each place's most likely teams while the regular season goes on, then the real pairings
 // with their chances, then the results; the final and the match for 3rd (5th, 7th) the same. Under each, the teams'
 // title (or relegation) chances. The final has the title's colour at its edge, the match for 7th the qualification's

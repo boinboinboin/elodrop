@@ -1,4 +1,4 @@
-// The rating data (pipeline/export.mjs): read from the data bucket (DATA_URL) or, locally, from a
+// The rating data (pipeline/site/export.mjs): read from the data bucket (DATA_URL) or, locally, from a
 // folder (DATA_DIR, e.g. ../pipeline/export). Every read is cached under three tags: "elo-data" (everything),
 // one per area and one per file. After a run the pipeline revalidates the files it uploaded
 // (app/api/revalidate), so only the pages reading a changed file are built again; old team matches,

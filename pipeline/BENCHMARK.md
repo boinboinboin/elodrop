@@ -1,6 +1,6 @@
 # Elo settings benchmark
 
-Alternative rating settings tested against the rules of the time ([README.md](README.md)), using the matches played in **2025/26** and **2026/27** as the benchmark. Run with `node benchmark.mjs` (about 3 seconds per config; `node benchmark.mjs <text>` runs only the configs whose name contains it, plus the current rules).
+Alternative rating settings tested against the rules of the time ([README.md](README.md)), using the matches played in **2025/26** and **2026/27** as the benchmark. Run with `node tools/benchmark.mjs` (about 3 seconds per config; `node tools/benchmark.mjs <text>` runs only the configs whose name contains it, plus the current rules).
 
 Results from the data as of 2026-10-26.
 
@@ -466,7 +466,7 @@ The configs are written through the hooks: `floor`, `profixioBonus`, and `levelO
 
 ## Full results
 
-Output of `node benchmark.mjs` on 2026-10-26 (log loss: current in full, others as the change in thousandths).
+Output of `node tools/benchmark.mjs` on 2026-10-26 (log loss: current in full, others as the change in thousandths).
 
 
 #### Log loss, all games (current in full, others: change in thousandths)

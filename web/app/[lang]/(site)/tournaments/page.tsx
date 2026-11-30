@@ -1,4 +1,4 @@
-// Tournaments with a published draw and draw luck (pipeline/upcoming.mjs): the ones being played,
+// Tournaments with a published draw and draw luck (pipeline/draws/upcoming.mjs): the ones being played,
 // upcoming ones, played ones by month (tagged when results are still missing), and how the
 // predictions turned out over the season.
 import type { Metadata } from "next";

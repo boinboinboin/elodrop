@@ -1,4 +1,4 @@
-// What if an Eliteserien tie were 10 matches (pipeline/eliteserien-ten-matches.mjs): this season's
+// What if an Eliteserien tie were 10 matches (pipeline/eliteserien/eliteserien-ten-matches.mjs): this season's
 // teams with a 3rd men's singles and a 2nd men's doubles, against today's 8 matches.
 import type { Metadata } from "next";
 import LogoImage from "@/components/clubs/LogoImage";

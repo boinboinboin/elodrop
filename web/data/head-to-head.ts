@@ -1,6 +1,6 @@
 // Head to head: two players, or two doubles pairs, compared from their match logs: their record and
 // winning margins, each side's chance now, and (just for fun) men against women, with women's
-// ratings moved onto the men's scale by the gender gap (pipeline/gender-gap.mjs).
+// ratings moved onto the men's scale by the gender gap (pipeline/site/gender-gap.mjs).
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { I18n } from "@/messages/i18n";
 import { getI18n } from "@/messages/server";

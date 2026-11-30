@@ -1,5 +1,5 @@
 // One tournament's draws, draw luck and, once played, how the predictions turned out
-// (pipeline/upcoming.mjs). Two views: the events (/tournaments/<id> the first, /<class>/<pool> another,
+// (pipeline/draws/upcoming.mjs). Two views: the events (/tournaments/<id> the first, /<class>/<pool> another,
 // /<class>/<pool>/<order> in another table order, /<class>/<pool>/bracket its knockout as a bracket) and the summary
 // (/tournaments/<id>/summary). Each is a static page, rendered on its first visit and cached until the next data update.
 import type { Metadata } from "next";
@@ -136,7 +136,7 @@ export default async function TournamentPage({ params }: PageProps<"/[lang]/tour
         />
         <h1 className="h1 mt-4">{hyphenate(tour.name)}</h1>
         {tour.startDate && <p className="text-2xl text-gray-700 mt-2">{dateRange(tour.startDate, tour.endDate, true)}</p>}
-        {/* Ended, but some events still have no results (pipeline/upcoming.mjs looks for them) */}
+        {/* Ended, but some events still have no results (pipeline/draws/upcoming.mjs looks for them) */}
         {tour.events.some((e) => e.resultsMissing) && (
           <p className="mt-2" title={t("tournaments.list.resultsMissingTitle")}>
             <Badge>{t("tournaments.list.resultsMissing")}</Badge>

@@ -1,4 +1,4 @@
-// Where each team finishes (pipeline/eliteserien-forecast.mjs): the chance of each final place after the play-offs, as a
+// Where each team finishes (pipeline/eliteserien/eliteserien-forecast.mjs): the chance of each final place after the play-offs, as a
 // heat map in the head to head's colours, the teams in table order. The places' headings have their outcome's colour
 // under them (zones.ts): 1st the title, 2nd to 4th the top 4, 7th the qualification, 8th relegated.
 import { getI18n } from "@/messages/server";

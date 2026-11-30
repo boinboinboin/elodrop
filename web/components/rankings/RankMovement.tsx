@@ -1,6 +1,6 @@
 "use client";
 
-// Since last week in the rankings (pipeline/rate.mjs). RankMovement: how far a player or club has
+// Since last week in the rankings (pipeline/rating/rate.mjs). RankMovement: how far a player or club has
 // moved since last week (the end of the week before the current one): a green up caret and the
 // places gained, a red down caret and the places lost, "–" for no change, a blue dot and "new" for
 // one who wasn't ranked last week. Each with a text for screen readers. Inside a table sorted by

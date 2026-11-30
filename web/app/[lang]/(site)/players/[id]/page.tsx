@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/players/[i
   const { t } = i18n;
   const player = await getPlayer(Number((await params).id));
   if (!player) return { title: t("players.metadata.title") };
-  // A young player's page is left out of search engines (and of the sitemap): pipeline/export.mjs NOINDEX_AGE
+  // A young player's page is left out of search engines (and of the sitemap): pipeline/site/export.mjs NOINDEX_AGE
   return pageMetadata(i18n, { title: t("players.metadata.page", { name: player.name }), description: playerDescription(i18n, player), path: playerHref(player.id), image: { url: `${playerHref(player.id)}/preview.png`, alt: t("seo.imageAlt.player") }, index: !player.noindex });
 }
 

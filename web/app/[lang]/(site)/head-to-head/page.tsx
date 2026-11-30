@@ -3,7 +3,7 @@
 // both rating histories, and in singles a calculator of what a match with a given score would do to
 // both ratings; then the matches. A man and a woman also get a comparison just for fun in
 // singles and doubles, with her rating moved onto the men's scale by the gender gap
-// (pipeline/gender-gap.mjs). A player against themselves gets a card of their own instead of an error.
+// (pipeline/site/gender-gap.mjs). A player against themselves gets a card of their own instead of an error.
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { type ChartSeries } from "@/components/charts/LineChart";

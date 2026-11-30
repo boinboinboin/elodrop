@@ -7,7 +7,7 @@ export const getTournamentsIndex = async () => load<TournamentsIndex>("tournamen
 /** Who is drawn in a tournament not over yet (the Following card's, loaded in the browser; this one for local development) */
 export const getDrawn = async () => load<DrawnFile>("tournaments/drawn.json");
 
-/** Tournaments whose draw moved to another Cup2000 tournament: old id → new (pipeline/upcoming.mjs dropMovedDraws) */
+/** Tournaments whose draw moved to another Cup2000 tournament: old id → new (pipeline/draws/upcoming.mjs dropMovedDraws) */
 export const getMovedTournaments = async () => load<Record<string, number>>("tournaments/moved.json");
 
 export async function getTournament(cup2000Id: number): Promise<Tournament | null> {

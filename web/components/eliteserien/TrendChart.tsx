@@ -1,6 +1,6 @@
 "use client";
 
-// Chances over time (pipeline/eliteserien-forecast.mjs's snapshots: before the season, then after each tie played):
+// Chances over time (pipeline/eliteserien/eliteserien-forecast.mjs's snapshots: before the season, then after each tie played):
 // one team's chances of the title, the top 4, 7th and 8th, from 0% to 100%, in the outcomes' colours (zones.ts), on
 // the site's line chart with its detail box, which names the tie ("Day 1 · Moss – Haugerud 3–5"). Along the bottom
 // a dot for each tie, and the days played, numbered ("Day 1", "Day 2") from the first, at each day's first tie. A

@@ -1,4 +1,4 @@
-// One division in a season (/team-matches/2025-26/eliteserien-2025-2026; pipeline/team-matches.mjs):
+// One division in a season (/team-matches/2025-26/eliteserien-2025-2026; pipeline/site/team-matches.mjs):
 // each of its groups (the regular season, the playoffs) with its official standings, its power
 // ranking and its team matches, round by round. The season and division dropdowns (components/team-matches/Pickers.tsx) lead to
 // the season's other divisions; the team dropdown (TeamFilter.tsx) shows one team's team matches and marks it in the tables.

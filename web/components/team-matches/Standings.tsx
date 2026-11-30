@@ -1,4 +1,4 @@
-// A group's official standings (badmintonportalen's; pipeline/fetch-league.mjs), beside its power
+// A group's official standings (badmintonportalen's; pipeline/fetch/fetch-league.mjs), beside its power
 // ranking on the division page (components/team-matches/Division.tsx): place, team matches played,
 // won, drawn and lost, matches and sets won and lost, and table points. A knockout playoff
 // (Eliteserien's) has only the places. The dashed line badmintonportalen draws under some places (the

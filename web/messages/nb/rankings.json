@@ -21,7 +21,7 @@
     "women": "damer",
     "explanation": "Herrer og damer rangeres hver for seg i mixdouble. Hvert par har én av hver, så resultatene viser hvordan herrer står mot herrer og damer mot damer, men ikke hvordan herrenes og damenes ratinger står mot hverandre."
   },
-  "noRatings": "Ingen ratinger ennå: kjør pipelinen (pipeline/rate.mjs og pipeline/export.mjs).",
+  "noRatings": "Ingen ratinger ennå: kjør pipelinen (pipeline/rating/rate.mjs og pipeline/site/export.mjs).",
   "summary": {
     "ranked": "{count} rangerte spillere: alle som har spilt de siste 12 månedene.",
     "someInactive": "{count} spillere: de rangerte og de {shown} beste av de {inactive} som ikke har spilt de siste 12 månedene (uten plassering).",

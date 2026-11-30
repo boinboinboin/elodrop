@@ -8,7 +8,7 @@
 // logos) are on nearly every page; halls (with the clubs' home halls) only on tournament and team match pages; a
 // tournament's approval only on its own pages. Every ISR page a tag reaches is written again when next visited, so the
 // clubs', the earned badges' and the halls' tags are left for the nightly run, which refreshes each only when one of
-// them has changed (pipeline/sanity-revisions.mjs), not the webhook. A written page (About, Help & support) is on its
+// them has changed (pipeline/site/sanity-revisions.mjs), not the webhook. A written page (About, Help & support) is on its
 // own page in each language, and a badge given by hand on its players' pages alone (a tag per player), so the webhook
 // refreshes those at once. Cached until a tag is revalidated ("max"), not by time.
 import { cacheLife, cacheTag } from "next/cache";
@@ -164,7 +164,7 @@ function toBadges(rows: BadgeRow[], lang: Language): Badge[] {
 }
 
 /**
- * The badges earned by the pipeline's rules (sanity/schemas/badge.ts with a `key`: pipeline/achievements.mjs), their
+ * The badges earned by the pipeline's rules (sanity/schemas/badge.ts with a `key`: pipeline/site/achievements.mjs), their
  * text in the page's language (else the other's) and their art, cropped as set in the Studio (none without Sanity).
  * On every player page, so refreshed by the nightly run when one changed (BADGES_TAG), not the Sanity webhook
  */

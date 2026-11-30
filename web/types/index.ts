@@ -1,4 +1,4 @@
-// Shapes of the files written by pipeline/export.mjs (see its header for the layout).
+// Shapes of the files written by pipeline/site/export.mjs (see its header for the layout).
 import type { PortableTextBlock } from "@portabletext/react";
 
 export type Pool = "men" | "women" | "mensDoubles" | "womensDoubles" | "mixedDoubles";
@@ -111,7 +111,7 @@ export interface Match {
   margin?: number | null;
 }
 
-/** A rival (pipeline/rate.mjs): the opponent with the closest matches, over all disciplines, in singles or in doubles */
+/** A rival (pipeline/rating/rate.mjs): the opponent with the closest matches, over all disciplines, in singles or in doubles */
 export interface Rival {
   /** With their club now */
   /** Players without a page are never rivals */
@@ -156,7 +156,7 @@ export interface Player {
   /** The closest rivals in singles and in doubles (men's, women's and mixed together; missing in older exports) */
   singlesRivals?: Rival[];
   doublesRivals?: Rival[];
-  /** The badges they have earned, newest first (pipeline/achievements.mjs; missing in older exports) */
+  /** The badges they have earned, newest first (pipeline/site/achievements.mjs; missing in older exports) */
   achievements?: Achievement[];
   /**
    * badmintonportalen tournament id → Cup2000 id, for the tournaments of their matches and badges that have a page
@@ -167,7 +167,7 @@ export interface Player {
   pools: Partial<Record<Pool, PlayerPool>>;
 }
 
-/** A badge a player earned (pipeline/achievements.mjs): `badge` is the rule's key, matched to the badge in Sanity */
+/** A badge a player earned (pipeline/site/achievements.mjs): `badge` is the rule's key, matched to the badge in Sanity */
 export interface Achievement {
   badge: string;
   /** The day it was earned: a tournament's last day, or the upset's day */
@@ -341,7 +341,7 @@ export interface UpsetWeek {
   matches: Upset[];
 }
 
-// ---- Team matches (pipeline/team-matches.mjs) ----
+// ---- Team matches (pipeline/site/team-matches.mjs) ----
 
 /** A player in a team match: rating before the match and its change (missing when the match wasn't rated) */
 export interface TeamMatchPlayer {
@@ -415,7 +415,7 @@ export interface TeamMatchWeek {
   ties: TeamMatchSummary[];
 }
 
-/** A group's power ranking (pipeline/team-matches.mjs): its teams by the best lineup of the players who played for them that season */
+/** A group's power ranking (pipeline/site/team-matches.mjs): its teams by the best lineup of the players who played for them that season */
 export interface TeamPowerRanking {
   /** The ratings are from the end of this day's week: the group's last team match */
   ratingsDay: string;
@@ -437,7 +437,7 @@ export interface TeamPowerRanking {
 }
 
 /**
- * A team in a group's official standings (badmintonportalen's, pipeline/fetch-league.mjs). A knockout
+ * A team in a group's official standings (badmintonportalen's, pipeline/fetch/fetch-league.mjs). A knockout
  * playoff (Eliteserien's) has only the places: no numbers.
  */
 export interface TeamStandingsRow {
@@ -499,7 +499,7 @@ export interface TeamMatchesIndex {
   latest: TeamMatchWeek | null;
 }
 
-// ---- Eliteserien: the season so far and its forecast (pipeline/eliteserien-forecast.mjs) ----
+// ---- Eliteserien: the season so far and its forecast (pipeline/eliteserien/eliteserien-forecast.mjs) ----
 
 /** The chances of an outcome: the title, the top 4 (the play-offs for the title), 7th (the qualification) or 8th (relegated) */
 export type EliteserienOutcome = "champion" | "top4" | "qualification" | "relegated";
@@ -594,7 +594,7 @@ export interface EliteserienEligibility {
   status: "eligible" | "mustPlay" | "ineligible";
 }
 
-// ---- Tournament draws (pipeline/upcoming.mjs) ----
+// ---- Tournament draws (pipeline/draws/upcoming.mjs) ----
 
 export interface Chances {
   wins: number;
@@ -678,7 +678,7 @@ export interface TournamentEvent {
 }
 
 /**
- * A side of a bracket match (pipeline/upcoming.mjs bracketOf): the entry where the draw names it, else where it comes
+ * A side of a bracket match (pipeline/draws/upcoming.mjs bracketOf): the entry where the draw names it, else where it comes
  * from (a group place, by the group's number; the best of a place over the groups; the winner or loser of a match, by
  * its number); null a bye
  */
@@ -763,7 +763,7 @@ export interface TournamentSummary extends Omit<Tournament, "events" | "unmatche
 }
 
 /**
- * Who is drawn in a tournament not over yet (pipeline/export.mjs tournaments/drawn.json), for the Following card: the
+ * Who is drawn in a tournament not over yet (pipeline/site/export.mjs tournaments/drawn.json), for the Following card: the
  * tournaments' [name, first day, last day], and by player id each event they're in, [Cup2000 id, class, discipline,
  * chance of winning it]
  */
@@ -773,7 +773,7 @@ export interface DrawnFile {
   players: Record<string, [number, string, Pool, number][]>;
 }
 
-/** A club's next team match (pipeline/team-matches.mjs team-matches/clubs.json); `time` a day, or a day and a time */
+/** A club's next team match (pipeline/site/team-matches.mjs team-matches/clubs.json); `time` a day, or a day and a time */
 export interface ClubFixture {
   matchId: number;
   time: string;

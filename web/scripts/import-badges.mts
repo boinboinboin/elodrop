@@ -1,5 +1,5 @@
 // Add the badges to Sanity (sanity/schemas/badge.ts): the ones the pipeline gives
-// (pipeline/achievements.mjs) and the creator's, given by hand. Each gets its title and description
+// (pipeline/site/achievements.mjs) and the creator's, given by hand. Each gets its title and description
 // in both languages and simple placeholder art, to change in the Studio; a milestone also gets an
 // entry per level with its own art (the level on a bronze, then a gold ring), its text the badge's. A badge already there is
 // left as it is, apart from fields added since that are still empty (`about`), so it can be run

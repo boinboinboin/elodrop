@@ -140,7 +140,7 @@ export default function MatchTable({ matches: newest, title, subtitle, limit, so
                       <span className="match-event">{hyphenate(m.event)}</span>
                     )}
                     {m.key && (
-                      // Match key for pipeline/corrections.txt; one click selects all of it for copying
+                      // Match key for pipeline/inputs/corrections.txt; one click selects all of it for copying
                       <code className="match-key" title={t("players.matches.matchKey")}>{m.key}</code>
                     )}
                   </td>

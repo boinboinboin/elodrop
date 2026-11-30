@@ -5,7 +5,7 @@
 // before (homeVenue) is moved to its home halls (homeVenues).
 // The addresses are then filled in in the Studio (/studio), where spellings of the same hall can be
 // merged: keep one venue and add the others' names to its "Other spellings".
-// Reads team-matches/venues.json (pipeline/team-matches.mjs) from DATA_DIR or DATA_URL.
+// Reads team-matches/venues.json (pipeline/site/team-matches.mjs) from DATA_DIR or DATA_URL.
 // Usage: pnpm --filter web import-venues [--dry-run] [--min 3] [--venues-only]   (--min: halls with at least that
 // many team matches, 3 by default; --venues-only: the venues, not the clubs' home halls)
 import { readFile } from "node:fs/promises";
