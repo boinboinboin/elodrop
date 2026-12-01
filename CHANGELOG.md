@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.23 (2026-12-01)
+
+- EloStonk: opening a league and going back no longer jumps to the top of the page. A league opens from its own top, and back returns to where you were in the list, with the browser's back button too.
+
 ## v1.39.22 (2026-12-01)
 
 - EloStonk moves more smoothly. With reduced motion on (the system setting), only the fades remain.

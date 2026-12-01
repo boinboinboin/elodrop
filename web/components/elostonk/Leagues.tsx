@@ -7,10 +7,12 @@
 // the list): the members' squads, its tables, most picked players, members, and sharing the link, leaving, and for the
 // owner a new code (the old link stops working) and making it public or private. The database keeps the limits
 // (supabase/migrations/*_elostonk.sql, *_league_codes_public.sql) and shows a league only to its members (a public one's
-// name and size to everyone signed in). Opening a league slides it in from the side, and back slides the list back.
+// name and size to everyone signed in). Opening a league slides it in from the side, and back slides the list back:
+// the page doesn't jump to its top. A league opens from its own top (scrolled to only if that's above the screen), and
+// back returns to where the list was left (the browser's back button too).
 import { AnimatePresence, motion } from "motion/react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAccount } from "@/components/account/AccountProvider";
 import LeagueView, { type League, type Person, type Pick } from "@/components/elostonk/LeagueView";
@@ -86,8 +88,13 @@ export default function Leagues() {
   const { t, plural, rich, href, signed, date, num } = useI18n();
   const { status, profile, load } = useAccount();
   const [join, setJoin] = useQueryState("join", parseAsString);
-  const [opened, setOpened] = useQueryState("league", parseAsInteger.withOptions({ history: "push", scroll: true }));
+  // Not scrolled by the address's change (that's the page's top): the slide below scrolls once it has swapped them
+  const [opened, setOpened] = useQueryState("league", parseAsInteger.withOptions({ history: "push", scroll: false }));
   const [read, setRead] = useState<Read | null>(null);
+  // Where the page was in the list when a league opened, to come back to; the area itself, to open a league from its top
+  const listScroll = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  const inLeagueRef = useRef(false);
   const [name, setName] = useState("");
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
@@ -121,6 +128,14 @@ export default function Leagues() {
       live = false;
     };
   }, [status, join, setJoin, load, current, me, t]);
+
+  // A league open (one of the member's): where the list was as it opened (from a card or the browser's forward
+  // button, before the slide scrolls), to come back to
+  const leagueOpen = !!read?.leagues.some((l) => l.id === opened);
+  useEffect(() => {
+    inLeagueRef.current = leagueOpen;
+    if (leagueOpen) listScroll.current = window.scrollY;
+  }, [leagueOpen]);
 
   if (status === "off") return null;
   if (status !== "ready" || !profile) return <p className="text-lg">{rich("elostonk.leagues.signIn", { link: (text) => <Link href="/account" className={TEXT_LINK}>{text}</Link> })}</p>;
@@ -198,6 +213,14 @@ export default function Leagues() {
   // The public leagues to join: those the member isn't in
   const joinable = read?.open.filter((o) => !read.leagues.some((l) => l.id === o.id)) ?? [];
   const inLeague = !!(read && shown);
+  // Once the slide has swapped them: a league from its top if that's above the screen (below the sticky header, by
+  // the page's scroll-padding), the list where it was left
+  const settle = () => {
+    if (!inLeagueRef.current) return window.scrollTo({ top: listScroll.current, behavior: "instant" });
+    const top = box.current?.getBoundingClientRect().top ?? 0;
+    const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (top < header) box.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
   const league =
     read && shown ? (
       <LeagueView
@@ -310,8 +333,8 @@ export default function Leagues() {
   // one leaving too). Clipped, so the slide never makes the page scroll sideways.
   const way = inLeague ? 1 : -1;
   return (
-    <div className="overflow-x-clip">
-      <AnimatePresence mode="wait" initial={false} custom={way}>
+    <div ref={box} className="overflow-x-clip">
+      <AnimatePresence mode="wait" initial={false} custom={way} onExitComplete={settle}>
         <motion.div key={inLeague ? `league-${shown!.id}` : "list"} custom={way} variants={SLIDE} initial="enter" animate="center" exit="exit" transition={{ duration: 0.22, ease: EASE }}>
           {league ?? list}
         </motion.div>
