@@ -13,6 +13,9 @@
 #                                                  players share ("M. Halvorsen" in Bygdø)
 # A club as Profixio writes it (an abbreviation or a typo), and badmintonportalen's name for it:
 #   club <Profixio's club> = <badmintonportalen's club>
+#   club <Profixio's club> @ <slug> <slug> ... = <badmintonportalen's club>   # in those tournaments only
+#                                                  (data/profixio/<slug>.json), for an abbreviation that
+#                                                  means different clubs ("K")
 
 club ABK = Asker
 club Ark = Russland (Arkhangelsk)
@@ -58,6 +61,10 @@ club Grms = Grimstad
 club Grng = Grong
 club Gro = Grong
 club GUG = Danmark (GUG)
+club H @ frognerhona2010 haugerudcup2010 = Hamar
+club H @ Namdalopen2011 = Herøy
+club H @ tbkjulecup2010 = Hadsel
+club HBK = Hamar
 club Hdsl = Hadsel
 club Herø = Herøy
 club Hfst = Hammerfest
@@ -73,6 +80,9 @@ club Jrlb = Jarlsberg
 club Jrpl = Jørpeland
 club Jtnh = Jotunheimen
 club Jørpeland Badmintonklubb = Jørpeland
+club K @ km2011sor ranking_karmoy_11 ubm2011 vmh2010 januarrtu13brodd = Karmøy
+club K @ loomis2010 NMjr2011 = Kristiansand
+club K @ verdalstreffen11 = Kolvereid
 club Kar = Karmøy
 club Karm = Karmøy
 club Karmø = Karmøy

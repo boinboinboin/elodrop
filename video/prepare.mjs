@@ -1,6 +1,7 @@
-// Turns the top-10 export (pipeline/data/racing, made by racing-export.mjs) into one JSON per list in
-// public/data, and copies the club logos and the site's font. Run after a new export: node prepare.mjs
-import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from "node:fs";
+// Turns the top-10 export (pipeline/data/racing, made by export-top10.mjs) into one JSON per list in public/data, adds
+// the club logos to the other races (pipeline/data/racing/races, made by export-races.mjs), and copies the club logos
+// and the site's font. Run after a new export: node prepare.mjs
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const RACING = `${ROOT}pipeline/data/racing`;
@@ -91,12 +92,23 @@ for (const list of LISTS) {
 
 // The clubs shown in the videos without a logo, most weeks on screen first (any list), for adding them in the Studio
 const missing = new Map();
-for (const [, list, , , , club] of long) {
-  if (!club || logos[club]) continue;
+const noLogo = (club, list) => {
+  if (!club || logos[club]) return;
   const m = missing.get(club) ?? { weeks: 0, lists: new Set() };
   m.weeks++;
   m.lists.add(list);
   missing.set(club, m);
+};
+for (const [, list, , , , club] of long) noLogo(club, list);
+
+// The other races (combined, junior, clubs): already in the videos' format, the logos added
+const RACES = `${RACING}/races`;
+for (const file of existsSync(RACES) ? readdirSync(RACES).filter((f) => f.endsWith(".json")) : []) {
+  const race = JSON.parse(readFileSync(`${RACES}/${file}`, "utf8"));
+  writeFileSync(`${PUBLIC}data/${file}`, JSON.stringify({ ...race, logos }));
+  const byId = new Map(race.players.map((p) => [p.id, p]));
+  race.top.forEach((ids, w) => ids.forEach((id) => noLogo(byId.get(id).clubs.findLast(([from]) => from <= w)?.[1], race.list)));
+  console.log(race.list, `${race.weeks.length} weeks, ${race.players.length} in its top 10`);
 }
 const rows = [...missing].sort((a, b) => b[1].weeks - a[1].weeks);
 writeFileSync(`${RACING}/missing-logos.csv`, "club,top10_weeks_all_lists,lists\n" + rows.map(([club, m]) => `"${club}",${m.weeks},"${[...m.lists].join("; ")}"`).join("\n") + "\n");

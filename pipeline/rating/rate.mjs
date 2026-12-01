@@ -67,7 +67,7 @@ const clubStrengthLabel = ({ slots, pairs }) =>
 // (in mixed doubles { M, K }), so a club with fewer players ranks lower but is still listed, and an
 // extra real player never makes a club weaker. Returns the strength and the slots filled (each a
 // list of members), or null without any members.
-function clubStrength(pool, members, replacement) {
+export function clubStrength(pool, members, replacement) {
   if (!members.length) return null;
   const { slots, pairs } = CLUB_STRENGTH[pool];
   const weights = slotWeights(slots);
@@ -86,7 +86,7 @@ function clubStrength(pool, members, replacement) {
   return { strength, filled };
 }
 // The lowest rating among ranked players ({ rating, gender }), per gender in mixed doubles
-function replacementRating(pool, ranked) {
+export function replacementRating(pool, ranked) {
   const lowest = (list) => Math.min(...list.map((p) => p.rating), Infinity);
   if (pool !== "mixedDoubles") return lowest(ranked);
   return { M: lowest(ranked.filter((p) => p.gender === "M")), K: lowest(ranked.filter((p) => p.gender === "K")) };
@@ -119,7 +119,7 @@ const COMBINED_POOLS = { M: ["men", "mensDoubles", "mixedDoubles"], K: ["women",
 // Per gender: the `list` and the `scales` used (each discipline's standard score function); with
 // `scales` given (another week's), those instead of this field's own (for the score change since
 // last week that comes from the player's own ratings only).
-function combinedRanking(ranked, inactiveRating = () => null, scales = null) {
+export function combinedRanking(ranked, inactiveRating = () => null, scales = null) {
   return Object.fromEntries(
     Object.entries(COMBINED_POOLS).map(([gender, pools]) => {
       const byPool = pools.map((pool) => new Map(ranked[pool].filter((p) => pool !== "mixedDoubles" || p.gender === gender).map((p) => [p.id, p])));
@@ -933,7 +933,7 @@ function registeredClubs() {
 
 // Ranking order: the exact rating (not the rounded one shown), then the most matches played, then the
 // name (Norwegian order), then the id, so players with the same rating keep their order from week to week
-const byRanking = (a, b) => b.rating - a.rating || b.matches - a.matches || a.name.localeCompare(b.name, "nb") || a.id - b.id;
+export const byRanking = (a, b) => b.rating - a.rating || b.matches - a.matches || a.name.localeCompare(b.name, "nb") || a.id - b.id;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const games = collectGames();

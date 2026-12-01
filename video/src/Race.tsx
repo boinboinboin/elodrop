@@ -1,28 +1,54 @@
 import { useMemo, useState } from "react";
 import { AbsoluteFill, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Mark } from "./Logo";
+import { fitSize, textWidth } from "./text";
 import { Outro } from "./Outro";
 import { TITLE_OUT_SECONDS, TITLE_SECONDS, TitleCard } from "./TitleCard";
 
-export const LISTS = {
-  men: "Herresingle",
-  women: "Damesingle",
-  mensDoubles: "Herredouble",
-  womensDoubles: "Damedouble",
-  "mixedDoubles-men": "Mixdouble – herrer",
-  "mixedDoubles-women": "Mixdouble – damer",
-} as const;
+const RATING = "Topp 10 i Norge etter Elo-rating";
+const JUNIOR = "Topp 10 juniorer i Norge etter Elo-rating";
+/** Each race's title and what it shows: the ranking lists, combined, junior (U19) and clubs */
+export const RACES: Record<string, { title: string; subtitle: string }> = {
+  men: { title: "Herresingle", subtitle: RATING },
+  women: { title: "Damesingle", subtitle: RATING },
+  mensDoubles: { title: "Herredouble", subtitle: RATING },
+  womensDoubles: { title: "Damedouble", subtitle: RATING },
+  "mixedDoubles-men": { title: "Mixdouble – herrer", subtitle: RATING },
+  "mixedDoubles-women": { title: "Mixdouble – damer", subtitle: RATING },
+  "combined-men": { title: "Samlet – herrer", subtitle: "Topp 10 i Norge, tre disipliner samlet" },
+  "combined-women": { title: "Samlet – damer", subtitle: "Topp 10 i Norge, tre disipliner samlet" },
+  "junior-men": { title: "Herresingle U19", subtitle: JUNIOR },
+  "junior-women": { title: "Damesingle U19", subtitle: JUNIOR },
+  "junior-mensDoubles": { title: "Herredouble U19", subtitle: JUNIOR },
+  "junior-womensDoubles": { title: "Damedouble U19", subtitle: JUNIOR },
+  "junior-mixedDoubles-men": { title: "Mixdouble U19 – herrer", subtitle: JUNIOR },
+  "junior-mixedDoubles-women": { title: "Mixdouble U19 – damer", subtitle: JUNIOR },
+  "junior-combined-men": { title: "Samlet U19 – herrer", subtitle: "Topp 10 juniorer, tre disipliner samlet" },
+  "junior-combined-women": { title: "Samlet U19 – damer", subtitle: "Topp 10 juniorer, tre disipliner samlet" },
+  "clubs-men": { title: "Klubber – herresingle", subtitle: "Topp 10 klubber etter klubbstyrke" },
+  "clubs-women": { title: "Klubber – damesingle", subtitle: "Topp 10 klubber etter klubbstyrke" },
+  "clubs-mensDoubles": { title: "Klubber – herredouble", subtitle: "Topp 10 klubber etter klubbstyrke" },
+  "clubs-womensDoubles": { title: "Klubber – damedouble", subtitle: "Topp 10 klubber etter klubbstyrke" },
+  "clubs-mixedDoubles": { title: "Klubber – mixdouble", subtitle: "Topp 10 klubber etter klubbstyrke" },
+  "clubs-combined": { title: "Klubber – samlet", subtitle: "Topp 10 klubber, fem disipliner samlet" },
+};
 
 export interface RacePlayer {
+  /** A player's id, or a club's number in this race */
   id: number;
+  /** The player's or club's name */
   name: string;
-  /** Rating at the end of each week, null while inactive */
+  /** Rating (club: strength) at the end of each week, null while not ranked; combined scores in hundredths */
   values: (number | null)[];
-  /** The club played for, as periods [firstWeek, club] */
+  /** The club played for, as periods [firstWeek, club]; a club's own name */
   clubs: [number, string][];
 }
 export interface RaceData {
-  list: keyof typeof LISTS;
+  list: string;
+  /** The races of export-races.mjs: combined, junior (U19) or clubs; none for the ranking lists */
+  group?: "combined" | "junior" | "clubs";
+  /** 2: the values are combined scores in hundredths, shown with two decimals */
+  decimals?: number;
   /** Each week's last day (Sunday) */
   weeks: string[];
   players: RacePlayer[];
@@ -32,7 +58,7 @@ export interface RaceData {
   logos: Record<string, string>;
 }
 export type RaceProps = {
-  list: keyof typeof LISTS;
+  list: string;
   /** The first week shown (a date; the week ending on or after it) */
   from: string;
   /** Video frames per week (30 fps): 5 is a week in about 0.17 s, about 2¾ minutes from autumn 2009 */
@@ -74,14 +100,10 @@ export function timeline(data: RaceData, { from, framesPerWeek }: Pick<RaceProps
   return { start, intro, race, outro, total: intro + outro + Math.round((FADE_SECONDS + OUTRO_SECONDS) * fps) };
 }
 
-// Text width in the video's font, to fit a name into its bar
-let canvas: HTMLCanvasElement | null = null;
-function textWidth(text: string, size: number, weight: number) {
-  canvas ??= document.createElement("canvas");
-  const ctx = canvas.getContext("2d")!;
-  ctx.font = `${weight} ${size}px Redaction`;
-  return ctx.measureText(text).width;
-}
+// A value as shown: a rating or strength whole, a combined score with two decimals as on the site (2,35)
+const formatter = (decimals: number, fixed: boolean) =>
+  new Intl.NumberFormat("nb-NO", { minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals });
+const show = (value: number, decimals: number, fixed = true) => formatter(decimals, fixed).format(Math.round(value) / 10 ** decimals || 0);
 
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 const ease = (f: number) => f * f * (3 - 2 * f);
@@ -133,7 +155,8 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
 
   // Per week: the 10th's and the leader's rating, smoothed for the axis
   const axis = useMemo(() => {
-    const value = (id: number, w: number) => d.players.find((p) => p.id === id)!.values[w] ?? 0;
+    // (the junior lists have no one in their first weeks of 2008, before any race starts)
+    const value = (id: number | undefined, w: number) => (id === undefined ? 0 : (d.players.find((p) => p.id === id)!.values[w] ?? 0));
     const lo = d.top.map((ids, w) => value(ids[ids.length - 1], w));
     const hi = d.top.map((ids, w) => value(ids[0], w));
     const smooth = (xs: number[]) =>
@@ -191,9 +214,19 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
   const barMaxW = width - pad - valueW - barLeft;
   const x = (v: number) => clamp(((v - axisMin) / (axisMax - axisMin)) * barMaxW, 0, barMaxW);
 
-  const rankOf = (w: number, id: number) => {
-    const i = d.top[Math.max(start, w)].indexOf(id);
-    return i < 0 ? ROWS + 0.4 : i;
+  const inTop = (w: number, id: number) => d.top[Math.max(start, w)].indexOf(id);
+  // Below the top 10: under the last row. No longer ranked at all (aged out of a junior list, or stopped playing):
+  // where they last were, to fade out there (present 0) instead of sliding down through the list
+  const gone = (w: number, p: RacePlayer) => inTop(w, p.id) < 0 && p.values[w] === null;
+  const rankOf = (w: number, p: RacePlayer) => {
+    const i = inTop(w, p.id);
+    if (i >= 0) return i;
+    if (p.values[w] === null)
+      for (let back = 1; back <= SWAP_WEEKS + 1; back++) {
+        const j = inTop(w - back, p.id);
+        if (j >= 0) return j;
+      }
+    return ROWS + 0.4;
   };
   // A week's value eased into the next, averaged over the last SWAP_WEEKS weeks: places and ratings glide from one
   // week to the next instead of jumping, and come to rest once the last week is reached
@@ -206,23 +239,31 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
     }
     return sum / (SWAP_SAMPLES + 1);
   };
-  const valueAt = (p: RacePlayer, w: number) => p.values[w] ?? p.values[w + 1] ?? p.values[w - 1] ?? 0;
-  // The latest change of rating that started within DELTA_FRAMES: its size and how many frames ago it started
+  // A week without a value: the next week's (coming in), else the last one before it (fading out where they were)
+  const valueAt = (p: RacePlayer, w: number) => {
+    if (p.values[w] != null || p.values[w + 1] != null) return p.values[w] ?? p.values[w + 1]!;
+    for (let back = 1; back <= SWAP_WEEKS + 2; back++) if (p.values[w - back] != null) return p.values[w - back]!;
+    return 0;
+  };
+  // The latest change of rating that started within DELTA_FRAMES: its size and how many frames ago it started. A
+  // combined score moves a little every week as the field changes, so only changes of 0,05 or more show there.
+  const minChange = (d.decimals ?? 0) > 0 ? 5 : 1;
   const deltaOf = (p: RacePlayer) => {
     for (let a = Math.min(last - 1, Math.floor(t)); a >= start && (t - a) * framesPerWeek <= DELTA_FRAMES; a--) {
       const before = p.values[a], after = p.values[a + 1];
-      if (before !== null && after !== null && Math.round(after) !== Math.round(before))
+      if (before !== null && after !== null && Math.abs(Math.round(after) - Math.round(before)) >= minChange)
         return { change: Math.round(after) - Math.round(before), age: (t - a) * framesPerWeek };
     }
     return null;
   };
   const rows = d.players
     .map((p) => {
-      const pos = windowed((w) => rankOf(w, p.id));
-      if (pos >= ROWS) return null;
+      const pos = windowed((w) => rankOf(w, p));
+      const present = windowed((w) => (gone(w, p) ? 0 : 1));
+      if (pos >= ROWS || present <= 0) return null;
       const w = f < 0.5 ? w0 : w1;
       const club = [...p.clubs].reverse().find(([from]) => from <= w)?.[1] ?? "";
-      return { p, pos, value: windowed((w) => valueAt(p, w)), delta: deltaOf(p), club, color: colorOf.get(p.id) ?? COLORS[0] };
+      return { p, pos, present, value: windowed((w) => valueAt(p, w)), delta: deltaOf(p), club, color: colorOf.get(p.id) ?? COLORS[0] };
     })
     .filter((r) => r !== null)
     .sort((a, b) => b.pos - a.pos);
@@ -238,19 +279,26 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
   const thursday = new Date(date.getTime() - 3 * 86400000);
   const week = 1 + Math.floor((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (7 * 86400000));
   const nameSize = portrait ? barH * 0.34 : barH * 0.4;
+  const decimals = d.decimals ?? 0;
+  const { title, subtitle } = RACES[d.list];
+  // Juniors: everyone under 19 in the season (from July), so the oldest drop out each summer
+  const season = date.getUTCMonth() >= 6 ? year : year - 1;
+  const heading = d.group === "junior" ? `Topp 10 juniorer, født ${season - 18} eller senere` : subtitle;
+  const titleSize = portrait ? 92 : 76;
 
   return (
     <AbsoluteFill style={{ background: "#fff", fontFamily: "Redaction, Georgia, serif", color: INK }}>
       {/* Header */}
       <div style={{ position: "absolute", left: pad, right: pad, top: portrait ? 110 : 50 }}>
-        <div style={{ fontSize: portrait ? 92 : 76, fontWeight: 700, lineHeight: 1 }}>{LISTS[d.list]}</div>
-        <div style={{ fontSize: portrait ? 40 : 32, color: MUTED, marginTop: portrait ? 18 : 10 }}>Topp 10 i Norge etter Elo-rating</div>
+        {/* Shrunk to fit beside the date (landscape) */}
+        <div style={{ fontSize: fitSize(title, titleSize, 700, width - 2 * pad - (portrait ? 0 : 420)), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap" }}>{title}</div>
+        <div style={{ fontSize: portrait ? 40 : 32, color: MUTED, marginTop: portrait ? 18 : 10 }}>{heading}</div>
       </div>
 
       {/* Axis grid and labels */}
       {ticks.map((v) => (
         <div key={v} style={{ position: "absolute", left: barLeft + x(v), top: chartTop - 36, height: chartH + 36, borderLeft: `2px solid ${GRID}` }}>
-          <div style={{ position: "absolute", top: 0, left: 8, fontSize: 24, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</div>
+          <div style={{ position: "absolute", top: 0, left: 8, fontSize: 24, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{show(v, decimals, false)}</div>
         </div>
       ))}
 
@@ -266,7 +314,7 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
 
       {/* Bars */}
       <div style={{ position: "absolute", left: 0, right: 0, top: chartTop, height: chartH, overflow: "hidden" }}>
-        {rows.map(({ p, pos, value, delta, club, color }) => {
+        {rows.map(({ p, pos, present, value, delta, club, color }) => {
           // The name shrinks to fit its bar (to 70%), and is cut short with … beyond that
           const room = Math.max(x(value), 8) - 36;
           // fitted to 94% of the room: the page lays text out a little wider or narrower than the canvas measures it,
@@ -275,11 +323,11 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
           return (
           <div
             key={p.id}
-            style={{ position: "absolute", left: pad + rankW, top: pos * rowH + (rowH - barH) / 2, height: barH, display: "flex", alignItems: "center", gap: 16, opacity: clamp(ROWS - pos, 0, 1) }}
+            style={{ position: "absolute", left: pad + rankW, top: pos * rowH + (rowH - barH) / 2, height: barH, display: "flex", alignItems: "center", gap: 16, opacity: Math.min(clamp(ROWS - pos, 0, 1), present) }}
           >
             <ClubLogo club={club} logo={d.logos[club]} size={logoSize} />
             <div style={{ width: Math.max(x(value), 8), height: barH, background: color, borderRadius: 8, flexShrink: 0 }} />
-            <div style={{ fontSize: barH * (portrait ? 0.36 : 0.46), fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{Math.round(value)}</div>
+            <div style={{ fontSize: barH * (portrait ? 0.36 : 0.46), fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{show(value, decimals)}</div>
             {delta && (
               <div
                 style={{
@@ -292,13 +340,14 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
                   transformOrigin: "left center",
                 }}
               >
-                {delta.change > 0 ? `+${delta.change}` : `−${-delta.change}`}
+                {delta.change > 0 ? "+" : "−"}
+                {show(Math.abs(delta.change), decimals)}
               </div>
             )}
-            {/* Name and club over the bar */}
+            {/* Name and club over the bar (a club's race: its name) */}
             <div style={{ position: "absolute", left: logoSize + 16 + 18, top: 0, width: room, height: barH, display: "flex", flexDirection: "column", justifyContent: "center", color: "#fff", whiteSpace: "nowrap", textShadow: "0 1px 3px rgba(0,0,0,0.35)" }}>
               <div style={{ fontSize: size, fontWeight: 700, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
-              <div style={{ fontSize: nameSize * 0.68, lineHeight: 1.15, opacity: 0.92, overflow: "hidden", textOverflow: "ellipsis" }}>{club}</div>
+              {d.group !== "clubs" && <div style={{ fontSize: nameSize * 0.68, lineHeight: 1.15, opacity: 0.92, overflow: "hidden", textOverflow: "ellipsis" }}>{club}</div>}
             </div>
           </div>
           );
@@ -331,7 +380,7 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
       </Sequence>
       {/* The opening, over the race's first week */}
       <Sequence durationInFrames={times.intro}>
-        <TitleCard title={LISTS[d.list]} years={`${d.weeks[start].slice(0, 4)}–${d.weeks[last].slice(0, 4)}`} />
+        <TitleCard title={title} subtitle={subtitle} years={`${d.weeks[start].slice(0, 4)}–${d.weeks[last].slice(0, 4)}`} />
       </Sequence>
     </AbsoluteFill>
   );

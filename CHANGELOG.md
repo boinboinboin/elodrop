@@ -8,6 +8,12 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.20 (2026-12-01)
+
+- For those making the bar chart race videos (`video/`): races of the combined rankings (men and women), the junior rankings (U19, each discipline and combined; the oldest drop out each July) and the strongest clubs (each discipline and combined), made week by week by `export-races.mjs`. A player who leaves a list altogether now fades out where they stood instead of sliding down through it.
+- Fixed: three clubs written in short form in the results of 2008–2011 are now read as the clubs they are: "HBK" as Hamar, "K" as Karmøy (or, in three tournaments, Kristiansand or Kolvereid) and "H" as Hamar, Herøy or Hadsel, by tournament. Players' club histories no longer flick to "HBK", "K" or "H" and back, and ratings from those years shift a little, as players new in those tournaments had started as if from a foreign club. Today's rankings barely change.
+- Fixed: `video/export-top10.mjs` stopped working when the pipeline's scripts moved into folders.
+
 ## v1.39.19 (2026-11-30)
 
 - For those running the pipeline: its scripts are now sorted into folders by what they do (`fetch/`, `rating/`, `draws/`, `eliteserien/`, `site/`, `profixio/`, `tools/`), with the hand-kept lists in `inputs/` and the Eliteserien rosters in `eliteserien/rosters/`. Run them from `pipeline/` as before, with the folder: `node rating/rate.mjs`. `pipeline/README.md` maps the folders. Nothing changes in what they make.
