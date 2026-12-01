@@ -3,7 +3,9 @@
 // One EloStonk league, opened from its card in Leagues (?league=<id>): who won its last round, every member's squad in
 // the newest round that has locked (from Friday 14:00 the new round's, before it last week's: squads are only shown once
 // locked, so nobody copies anyone), ranked by its points so far, then the league's tables (Leaderboard), its most picked
-// players this round, its members, and inviting, a new code and public or private (the owner) and leaving.
+// players this round, its members, and inviting, a new code and public or private (the owner) and leaving. The squads
+// fade up one after another as they're read.
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import Leaderboard from "@/components/elostonk/Leaderboard";
@@ -14,6 +16,7 @@ import { ArrowLeft } from "@/components/SVG";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import CheckToggle from "@/components/ui/CheckToggle";
+import { EASE } from "@/components/ui/Motion";
 import { ROW } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { toneClass } from "@/utils/format";
@@ -151,7 +154,13 @@ export default function LeagueView({
                 const rank = ranked.filter((o) => o.points > s.points).length + 1;
                 const me = s.nickname === profile?.nickname;
                 return (
-                  <li key={s.nickname} className={`${ROW} py-2 px-2 -mx-2 min-w-0 ${me ? "bg-gray-100" : ""}`}>
+                  <motion.li
+                    key={s.nickname}
+                    className={`${ROW} py-2 px-2 -mx-2 min-w-0 ${me ? "bg-gray-100" : ""}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: EASE, delay: Math.min(ranked.indexOf(s), 10) * 0.05 }}
+                  >
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0">
                         <span className="tabular-nums text-gray-600 mr-2">{rank}</span>
@@ -161,7 +170,7 @@ export default function LeagueView({
                       <span className={`tabular-nums font-semibold whitespace-nowrap ${toneClass(s.points)}`}>{signed(s.points, 1)}</span>
                     </div>
                     <SquadLine compact players={s.players} captain={s.captain} byId={data.byId} index={index} />
-                  </li>
+                  </motion.li>
                 );
               })}
             </ol>

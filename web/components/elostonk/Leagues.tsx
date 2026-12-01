@@ -7,7 +7,8 @@
 // the list): the members' squads, its tables, most picked players, members, and sharing the link, leaving, and for the
 // owner a new code (the old link stops working) and making it public or private. The database keeps the limits
 // (supabase/migrations/*_elostonk.sql, *_league_codes_public.sql) and shows a league only to its members (a public one's
-// name and size to everyone signed in).
+// name and size to everyone signed in). Opening a league slides it in from the side, and back slides the list back.
+import { AnimatePresence, motion } from "motion/react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -19,6 +20,7 @@ import { ArrowRight } from "@/components/SVG";
 import CheckToggle from "@/components/ui/CheckToggle";
 import CodeFields from "@/components/ui/CodeFields";
 import Link from "@/components/ui/Link";
+import { EASE } from "@/components/ui/Motion";
 import { TEXT_LINK } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { accountError } from "@/utils/account";
@@ -195,8 +197,9 @@ export default function Leagues() {
   const shown = read?.leagues.find((l) => l.id === opened);
   // The public leagues to join: those the member isn't in
   const joinable = read?.open.filter((o) => !read.leagues.some((l) => l.id === o.id)) ?? [];
-  if (read && shown) {
-    return (
+  const inLeague = !!(read && shown);
+  const league =
+    read && shown ? (
       <LeagueView
         league={shown}
         members={read.people.filter((p) => p.league_id === shown.id)}
@@ -210,10 +213,9 @@ export default function Leagues() {
         onLeave={() => void leave(shown.id)}
         onPublic={(value) => void setPublic(shown.id, value)}
       />
-    );
-  }
+    ) : null;
 
-  return (
+  const list = (
     <div>
       {error && <p role="alert" className={`${ERROR} mb-4`}>{error}</p>}
       {read === null ? (
@@ -303,4 +305,24 @@ export default function Leagues() {
       </div>
     </div>
   );
+
+  // The list and a league slide sideways: into a league to the left, back to the right (`custom`: the way, for the
+  // one leaving too). Clipped, so the slide never makes the page scroll sideways.
+  const way = inLeague ? 1 : -1;
+  return (
+    <div className="overflow-x-clip">
+      <AnimatePresence mode="wait" initial={false} custom={way}>
+        <motion.div key={inLeague ? `league-${shown!.id}` : "list"} custom={way} variants={SLIDE} initial="enter" animate="center" exit="exit" transition={{ duration: 0.22, ease: EASE }}>
+          {league ?? list}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
 }
+
+/** Sliding between the leagues and one league: in from the way it goes, out the other way */
+const SLIDE = {
+  enter: (way: number) => ({ opacity: 0, x: 32 * way }),
+  center: { opacity: 1, x: 0 },
+  exit: (way: number) => ({ opacity: 0, x: -32 * way }),
+};

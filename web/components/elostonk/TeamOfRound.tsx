@@ -4,11 +4,12 @@
 // man and a woman), with the best of them captain (counted twice). Found among the round's 30 best scorers
 // (stonk_points, with the players' clubs and genders from stonk_players) by trying every 5 of them (about 140,000, a
 // blink). Shown in the statistics (Stats) and beside the member's own squad in their rounds (Squad), with `yours` their
-// score to compare.
+// score to compare. It slides open once read, its players coming in one after another.
 import { useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { followsRules } from "@/components/elostonk/rules";
 import SquadLine from "@/components/elostonk/SquadLine";
+import { Collapse } from "@/components/ui/Motion";
 import { useI18n } from "@/messages/client";
 import { toneClass } from "@/utils/format";
 
@@ -75,19 +76,26 @@ export default function TeamOfRound({ round, yours }: { round: string; yours?: n
     };
   }, [load, round]);
 
-  if (!team) return team === null ? <p className="text-sm text-gray-600">{t("elostonk.teamOfRound.none")}</p> : null;
+  // Sliding open once read, its players' cards coming in one after another
   return (
-    <div>
-      <p className="text-sm text-gray-600 mb-2">
-        {t("elostonk.teamOfRound.title")}: <span className={`font-semibold tabular-nums ${toneClass(team.total)}`}>{signed(team.total, 1)}</span>
-        {yours !== undefined && <> · {t("elostonk.teamOfRound.yours")}: <span className={`font-semibold tabular-nums ${toneClass(yours)}`}>{signed(yours, 1)}</span></>}
-      </p>
-      <SquadLine
-        players={team.squad.map((c) => c.id)}
-        captain={team.squad[0].id}
-        points={new Map(team.squad.map((c) => [c.id, c.points]))}
-        names={new Map(team.squad.map((c) => [c.id, c.name]))}
-      />
-    </div>
+    <Collapse open={team !== undefined}>
+      {team === null ? (
+        <p className="text-sm text-gray-600">{t("elostonk.teamOfRound.none")}</p>
+      ) : team ? (
+        <div>
+          <p className="text-sm text-gray-600 mb-2">
+            {t("elostonk.teamOfRound.title")}: <span className={`font-semibold tabular-nums ${toneClass(team.total)}`}>{signed(team.total, 1)}</span>
+            {yours !== undefined && <> · {t("elostonk.teamOfRound.yours")}: <span className={`font-semibold tabular-nums ${toneClass(yours)}`}>{signed(yours, 1)}</span></>}
+          </p>
+          <SquadLine
+            appear
+            players={team.squad.map((c) => c.id)}
+            captain={team.squad[0].id}
+            points={new Map(team.squad.map((c) => [c.id, c.points]))}
+            names={new Map(team.squad.map((c) => [c.id, c.name]))}
+          />
+        </div>
+      ) : null}
+    </Collapse>
   );
 }

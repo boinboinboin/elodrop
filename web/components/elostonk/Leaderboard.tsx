@@ -6,13 +6,16 @@
 // they're further down: a small read whatever the number of players. A
 // nickname opens their squad in that round (the newest for the season and all time), with each player's points.
 // With `league`, a league's own tables (Leagues): its season, with the rounds each member won in the league, and its
-// rounds; no all time, and every member (at most 100) read.
+// rounds; no all time, and every member (at most 100) read. Each table read fades its rows up one after another, and
+// a squad slides open under its row.
+import { motion } from "motion/react";
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import SquadLine from "@/components/elostonk/SquadLine";
 import { newestScoredRound, useNow, useStonkPlayers } from "@/components/elostonk/useStonk";
 import Badge from "@/components/ui/Badge";
 import LinkSelect from "@/components/ui/LinkSelect";
+import { Collapse, EASE } from "@/components/ui/Motion";
 import { ROW, toggleClass } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { seasonLabel, toneClass } from "@/utils/format";
@@ -42,6 +45,8 @@ export default function Leaderboard({ league }: { league?: number }) {
   const [picked, setSeason] = useState<number | null>(null);
   const season = picked ?? (now ? seasonOfRound(currentRound(now)) : null);
   const [rows, setRows] = useState<Row[] | null>(null);
+  // Each table read, so its rows come in afresh (the table's body is made anew)
+  const [reads, setReads] = useState(0);
   const [open, setOpen] = useState<{ nickname: string; players: number[]; captain: number; round: string } | null>(null);
 
   // The rounds that have started, and the newest with points to show first
@@ -96,7 +101,9 @@ export default function Leaderboard({ league }: { league?: number }) {
       }
       // The member's own row, after the top ones
       if (mine) list = [...list, mine];
-      if (live) setRows(list.map((r) => ({ ...r, points: Number(r.points), best: r.best === undefined ? undefined : Number(r.best) })));
+      if (!live) return;
+      setRows(list.map((r) => ({ ...r, points: Number(r.points), best: r.best === undefined ? undefined : Number(r.best) })));
+      setReads((n) => n + 1);
     });
     return () => {
       live = false;
@@ -159,7 +166,7 @@ export default function Leaderboard({ league }: { league?: number }) {
                 {wins && <th scope="col" className="py-2 px-3 font-normal text-right" title={t("elostonk.board.winsTitle")}>{t("elostonk.board.wins")}</th>}
               </tr>
             </thead>
-            <tbody>
+            <tbody key={reads}>
               {rows.map((r, i) => {
                 const me = r.nickname === profile?.nickname;
                 const shown = open?.nickname === r.nickname && data;
@@ -171,7 +178,13 @@ export default function Leaderboard({ league }: { league?: number }) {
                       <td colSpan={columns} className="py-1 px-3 text-gray-400">…</td>
                     </tr>
                   )}
-                  <tr className={`${ROW} ${me ? "bg-gray-100" : ""}`}>
+                  {/* Rising in one after another, the first 15 (the rest with the 15th) */}
+                  <motion.tr
+                    className={`${ROW} ${me ? "bg-gray-100" : ""}`}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: EASE, delay: Math.min(i, 15) * 0.03 }}
+                  >
                     <td className="py-2 px-3 tabular-nums text-gray-600">{r.rank}</td>
                     <td className="py-2 px-3">
                       <button type="button" aria-expanded={open?.nickname === r.nickname} onClick={() => void showSquad(r.nickname)} className="link font-semibold hover:text-blue-600 cursor-pointer text-left break-all">
@@ -183,16 +196,16 @@ export default function Leaderboard({ league }: { league?: number }) {
                     {view !== "round" && <td className="py-2 px-3 text-right tabular-nums hidden sm:table-cell">{num(r.rounds ?? 0)}</td>}
                     {view !== "round" && <td className="py-2 px-3 text-right tabular-nums hidden sm:table-cell">{r.best === undefined ? "–" : signed(r.best, 1)}</td>}
                     {wins && <td className="py-2 px-3 text-right tabular-nums">{num(r.wins ?? 0)}</td>}
-                  </tr>
-                  {/* Their squad, on a row of its own across the table */}
-                  {shown && open && (
-                    <tr className={ROW}>
-                      <td colSpan={columns} className="px-3 pb-3 bg-gray-50">
-                        <p className="text-sm text-gray-600 my-2">{t("elostonk.squad.roundOf", { date: date(open.round) })}</p>
-                        <SquadLine players={open.players} captain={open.captain} byId={data.byId} index={data.rounds.indexOf(open.round)} />
-                      </td>
-                    </tr>
-                  )}
+                  </motion.tr>
+                  {/* Their squad, on a row of its own across the table, sliding open (and shut, as it was) */}
+                  <Collapse open={!!(shown && open)} colSpan={columns} rowClassName={ROW} className="px-3 pb-3 bg-gray-50">
+                    {shown && open && (
+                      <>
+                        <p className="text-sm text-gray-600 py-2">{t("elostonk.squad.roundOf", { date: date(open.round) })}</p>
+                        <SquadLine appear players={open.players} captain={open.captain} byId={data.byId} index={data.rounds.indexOf(open.round)} />
+                      </>
+                    )}
+                  </Collapse>
                   </Fragment>
                 );
               })}

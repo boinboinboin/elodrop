@@ -4,7 +4,8 @@
 // components/content) use them all, a little more playful than the rest of the site: the title's words rising in one
 // after another, each part fading up as it scrolls into view (once), images wiped in, numbers counting up, FAQ
 // answers sliding open, buttons that give a little on hover and press, and the email's copy button. How it works,
-// Achievements and What's new use only the quiet ones: the title, the intro, and their parts fading up.
+// Achievements and What's new use only the quiet ones: the title, the intro, and their parts fading up. Collapse
+// (sliding open and shut) is used beyond them too: EloStonk's squads under a row.
 //
 // With reduced motion (the system setting) nothing moves but fades (MotionConfig reducedMotion="user"). The
 // server's HTML has the parts' starting look (faded out), so without JavaScript MotionPage's <noscript> rule shows
@@ -14,7 +15,7 @@ import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState
 import { Check } from "@/components/SVG";
 
 /** The easing of every entrance: quick, then settling softly */
-const EASE = [0.22, 1, 0.36, 1] as const;
+export const EASE = [0.22, 1, 0.36, 1] as const;
 
 // Without JavaScript the parts would stay as they start (faded out): shown as they end instead
 const NO_SCRIPT = "[data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}";
@@ -107,27 +108,79 @@ export function WipeIn({ children, className = "" }: { children: ReactNode; clas
   );
 }
 
-/** A number counting up from 0 when it comes into view; the server's HTML has the number itself */
-export function CountUp({ value, locale }: { value: number; locale: string }) {
+/**
+ * A number counting up from 0 when it comes into view (again when the value changes); the server's HTML has the number
+ * itself. Written whole in `locale`, or by `format` (signed points with a decimal: EloStonk's); `duration` in seconds.
+ */
+export function CountUp({ value, locale, format, duration = 1.6, className = "" }: { value: number; locale?: string; format?: (n: number) => string; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduced = useReducedMotion();
-  const format = (n: number) => Math.round(n).toLocaleString(locale);
+  const write = format ?? ((n: number) => Math.round(n).toLocaleString(locale));
+  // The latest formatter, for the animation's frames (a new function each render isn't a new animation)
+  const writeRef = useRef(write);
+  useEffect(() => {
+    writeRef.current = write;
+  });
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
     if (!inView) {
-      el.textContent = format(0);
+      el.textContent = writeRef.current(0);
       return;
     }
-    const controls = animate(0, value, { duration: 1.6, ease: EASE, onUpdate: (n) => (el.textContent = format(n)) });
+    const controls = animate(0, value, { duration, ease: EASE, onUpdate: (n) => (el.textContent = writeRef.current(n)) });
     return () => controls.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- format depends only on locale
-  }, [inView, reduced, value, locale]);
+  }, [inView, reduced, value, duration]);
   return (
-    <span ref={ref} className="tabular-nums">
-      {format(value)}
+    <span ref={ref} className={`tabular-nums ${className}`}>
+      {write(value)}
     </span>
+  );
+}
+
+/**
+ * Slides its content open and shut: the height, with a fade. Shut, it leaves the page once it has slid shut, unless
+ * `keep` (it stays, inert: a FAQ's answers, for search engines). `colSpan`: in a table, its own row (`rowClassName`)
+ * with one cell that many columns wide. With reduced motion (the system setting) it opens and shuts at once. Other
+ * props (id, role, aria-*) go on the sliding box; `className` on the box inside it, so padding slides with it.
+ */
+export function Collapse({
+  open,
+  keep = false,
+  colSpan,
+  rowClassName,
+  className = "",
+  children,
+  ...props
+}: { open: boolean; keep?: boolean; colSpan?: number; rowClassName?: string; className?: string; children: ReactNode } & Pick<ComponentProps<"div">, "id" | "role" | "aria-labelledby">) {
+  const reduced = useReducedMotion();
+  const transition = reduced ? { duration: 0 } : { height: { duration: 0.45, ease: EASE }, opacity: { duration: 0.3 } };
+  const inner = <div className={className}>{children}</div>;
+  if (keep)
+    return (
+      <motion.div {...props} inert={!open} className="overflow-hidden" initial={false} animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }} transition={transition}>
+        {inner}
+      </motion.div>
+    );
+  const box = (
+    <motion.div key="collapse" {...props} className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={transition}>
+      {inner}
+    </motion.div>
+  );
+  return (
+    <AnimatePresence initial={false}>
+      {open &&
+        (colSpan ? (
+          <tr key="collapse" className={rowClassName}>
+            <td colSpan={colSpan} className="p-0">
+              {box}
+            </td>
+          </tr>
+        ) : (
+          box
+        ))}
+    </AnimatePresence>
   );
 }
 
@@ -170,18 +223,9 @@ export function Accordion({ items }: { items: { key: string; question: string; a
                 </motion.span>
               </button>
             </h3>
-            <motion.div
-              id={`${id}-${item.key}-a`}
-              role="region"
-              aria-labelledby={`${id}-${item.key}-q`}
-              inert={!isOpen}
-              className="overflow-hidden"
-              initial={false}
-              animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
-              transition={{ height: { duration: 0.45, ease: EASE }, opacity: { duration: 0.3 } }}
-            >
-              <div className="pb-5 grid gap-3 text-lg text-gray-700 max-w-prose">{item.answer}</div>
-            </motion.div>
+            <Collapse keep open={isOpen} id={`${id}-${item.key}-a`} role="region" aria-labelledby={`${id}-${item.key}-q`} className="pb-5 grid gap-3 text-lg text-gray-700 max-w-prose">
+              {item.answer}
+            </Collapse>
           </motion.li>
         );
       })}
