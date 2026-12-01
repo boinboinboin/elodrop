@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.21 (2026-12-01)
+
+- EloStonk: a squad's players' points now add up to its score. Each player's points in a round were rounded to whole numbers, while the score adds them up to a tenth, so the two could be up to about 3 points apart. The players' points are now shown to a tenth too, in leagues as well.
+
 ## v1.39.20 (2026-12-01)
 
 - For those making the bar chart race videos (`video/`): races of the combined rankings (men and women), the junior rankings (U19, each discipline and combined; the oldest drop out each July) and the strongest clubs (each discipline and combined), made week by week by `export-races.mjs`. A player who leaves a list altogether now fades out where they stood instead of sliding down through it.

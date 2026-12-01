@@ -12,7 +12,8 @@
 //
 //   elostonk/players.json         { minAge, rounds: [the last ROUNDS Fridays, newest first], tournaments: { cup2000Id:
 //                                  [name, startDate] } (drawn, not over), players: [[id, name, club, gender,
-//                                  { pool: rating }, [points in each of those rounds, whole], [cup2000Id, …]], …] }
+//                                  { pool: rating }, [points in each of those rounds, to a tenth as in the round
+//                                  files, so a squad's players add up to its score], [cup2000Id, …]], …] }
 //                                  Only what the game's page shows, each tournament named once: it's loaded by every
 //                                  visitor of the page, straight from the data bucket (free traffic, not Vercel's).
 //   elostonk/rounds/<Friday>.json { round, final, points: { id: [points, matches] } } for the last SCORED rounds: late
@@ -108,7 +109,7 @@ export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entri
         list[0].club ?? null,
         list[0].gender ?? null,
         Object.fromEntries(Object.entries(entries).map(([pool, p]) => [pool, Math.round(p.rating)])),
-        rounds.map((r) => (perRound.has(r) ? Math.round(perRound.get(r)[0]) : 0)),
+        rounds.map((r) => (perRound.has(r) ? Math.round(perRound.get(r)[0] * 10) / 10 : 0)),
         upcoming.get(id) ?? [],
       ];
     })
