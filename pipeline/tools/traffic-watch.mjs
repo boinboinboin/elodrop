@@ -1,6 +1,11 @@
 // Traffic watch: finds scrapers in the site's traffic and challenges them in Vercel's firewall, so they stop costing ISR
-// writes (every page a scraper opens that isn't cached is drawn and stored again). Runs every few hours
-// (.github/workflows/traffic-watch.yml).
+// writes (every page a scraper opens that isn't cached is drawn and stored again). Runs every 3 hours
+// (.github/workflows/traffic-watch.yml, started by Supabase's cron job: supabase/migrations/*_traffic_watch_trigger.sql).
+//
+// Each run looks back to when the last one started (at least WINDOW_HOURS, at most MAX_HOURS), so a late or missed run
+// leaves no hours unseen, and judges by the busiest WINDOW_HOURS in a row within that, so a long look-back doesn't
+// water down a short burst (Nov 30, 2026: a scraper's one hour at 03:00 UTC, 26,000 ISR write units, fell between
+// runs GitHub started 14 hours apart).
 //
 // A scraper network is one (an ASN: an ISP or a hosting company) whose page requests miss the cache by the hundred
 // while its visitors never run the site's script: real browsers send a Web Analytics beacon (…/view) for the pages
@@ -34,9 +39,12 @@ const { VERCEL_TOKEN, VERCEL_TEAM_ID: TEAM, VERCEL_PROJECT_ID: PROJECT, GITHUB_T
 if (!VERCEL_TOKEN || !TEAM || !PROJECT) throw new Error("Set VERCEL_TOKEN, VERCEL_TEAM_ID and VERCEL_PROJECT_ID");
 if (!DRY && (!GITHUB_TOKEN || !REPO)) throw new Error("Set GITHUB_TOKEN and GITHUB_REPOSITORY (or use --dry-run)");
 
-/** The hours looked at each run (the workflow runs every 3, so each hour is seen twice) */
+/** The hours in a row a network's uncached requests and the ISR writes are judged by, and the least a run looks back
+ *  (runs are 3 hours apart, so each hour is seen at least twice) */
 const WINDOW_HOURS = 6;
-/** Uncached page requests in the window from one network before it can be flagged */
+/** The most a run looks back, after a gap in the runs */
+const MAX_HOURS = 24;
+/** Uncached page requests from one network in WINDOW_HOURS in a row before it can be flagged */
 const MIN_MISSES = 150;
 /** Beacons per page request below which a network's visitors don't run the script */
 const MAX_BEACON_RATIO = 0.01;
@@ -84,8 +92,9 @@ async function vercel(method, path, body) {
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 
-/** An observability query's totals per group (the summary over the whole range) */
-async function query(metric, { aggregation = "sum", filter, groupBy = [], from, to = new Date().toISOString(), limit = 500 }) {
+/** An observability query's totals per group (the summary over the whole range), or with `hourly` its rows per hour
+ *  (each with its `timestamp`; the range must be short enough to be asked in hours) */
+async function query(metric, { aggregation = "sum", filter, groupBy = [], from, to = new Date().toISOString(), limit = 500, hourly = false }) {
   // Vercel refuses a query that could return more than 250,000 rows (time buckets × limit), as the 30 days of
   // firewall hits in hours (720 × 500) do. Longer ranges are asked in days: only the summary is read, and it's the
   // same, but for the range being widened to whole days.
@@ -101,23 +110,41 @@ async function query(metric, { aggregation = "sum", filter, groupBy = [], from, 
     ...(groupBy.length && { groupBy }),
     limit,
   });
-  const rows = (json.result ?? json).summary ?? [];
+  if (hourly && hours * limit > 250_000) throw new Error(`${metric}: ${Math.round(hours)} hours can't be asked hour by hour`);
+  const rows = (hourly ? (json.result ?? json).data : (json.result ?? json).summary) ?? [];
   const valueKey = (row) => Object.keys(row).find((k) => k.startsWith("vercel_"));
   return rows.map((row) => ({ ...row, value: Number(row[valueKey(row)] ?? 0) }));
 }
 
-/** Page requests, uncached ones and beacons per network over the window, not counting verified bots */
-async function networks() {
-  const from = hoursAgo(WINDOW_HOURS);
+/** The most of an hourly count ({ hour's time in ms → count }) in any WINDOW_HOURS hours in a row, and the hour they start */
+function busiest(byHour) {
+  let best = { value: 0, from: null };
+  for (const start of byHour.keys()) {
+    let value = 0;
+    for (const [hour, n] of byHour) if (hour >= start && hour < start + WINDOW_HOURS * 3600_000) value += n;
+    if (value > best.value) best = { value, from: start };
+  }
+  return best;
+}
+const addHour = (byHour, row) => {
+  const hour = Date.parse(row.timestamp);
+  byHour.set(hour, (byHour.get(hour) ?? 0) + row.value);
+};
+
+/** Page requests, uncached ones (`misses`; `peak`: the most in WINDOW_HOURS in a row) and beacons per network over the
+ *  last `hours`, not counting verified bots */
+async function networks(hours) {
+  const from = hoursAgo(hours);
   const pages = await query("vercel.request.count", {
     filter: "bot_name eq '' and startswith(route, '/[lang]')",
     groupBy: ["asn_id", "asn", "cache_result"],
     from,
+    hourly: true,
   });
   const beacons = await query("vercel.request.count", { filter: "endswith(route, '/view')", groupBy: ["asn_id"], from });
   const byAsn = new Map();
   const get = (id, name = "") => {
-    if (!byAsn.has(id)) byAsn.set(id, { asn: id, name, pages: 0, misses: 0, beacons: 0 });
+    if (!byAsn.has(id)) byAsn.set(id, { asn: id, name, pages: 0, misses: 0, beacons: 0, missesByHour: new Map() });
     const n = byAsn.get(id);
     if (name && !n.name) n.name = name;
     return n;
@@ -126,13 +153,17 @@ async function networks() {
     if (!row.asn_id) continue;
     const n = get(row.asn_id, row.asn_name);
     n.pages += row.value;
-    if (row.cache_result === "MISS") n.misses += row.value;
+    if (row.cache_result === "MISS") {
+      n.misses += row.value;
+      addHour(n.missesByHour, row);
+    }
   }
   for (const row of beacons) if (row.asn_id) get(row.asn_id).beacons += row.value;
-  return [...byAsn.values()].sort((a, b) => b.misses - a.misses);
+  return [...byAsn.values()].map(({ missesByHour, ...n }) => ({ ...n, peak: busiest(missesByHour).value })).sort((a, b) => b.misses - a.misses);
 }
 
-const describe = (n) => `AS${n.asn} ${n.name || "(no name)"}: ${n.misses} uncached of ${n.pages} page requests, ${n.beacons} beacons`;
+const describe = (n) =>
+  `AS${n.asn} ${n.name || "(no name)"}: ${n.misses} uncached${n.peak < n.misses ? ` (${n.peak} in its busiest ${WINDOW_HOURS} hours)` : ""} of ${n.pages} page requests, ${n.beacons} beacons`;
 
 async function firewallRules() {
   const config = await vercel("GET", `/v1/security/firewall/config/active?projectId=${PROJECT}`);
@@ -179,6 +210,19 @@ async function github(method, path, body) {
   return res.json();
 }
 
+/**
+ * The hours this run looks back: to when the last successful run started (it saw up to then; a quarter hour more for
+ * data still arriving then), at least WINDOW_HOURS, at most MAX_HOURS. Without GitHub (a dry run by hand): WINDOW_HOURS.
+ */
+async function lookBack() {
+  if (!GITHUB_TOKEN || !REPO) return WINDOW_HOURS;
+  const { workflow_runs: runs } = await github("GET", "/actions/workflows/traffic-watch.yml/runs?status=success&per_page=10");
+  const last = runs.find((r) => String(r.id) !== process.env.GITHUB_RUN_ID);
+  if (!last) return WINDOW_HOURS;
+  const hours = Math.ceil((Date.now() - Date.parse(last.run_started_at)) / 3600_000 + 0.25);
+  return Math.min(MAX_HOURS, Math.max(WINDOW_HOURS, hours));
+}
+
 async function issues(label, state = "all") {
   if (!GITHUB_TOKEN || !REPO) return [];
   const list = await github("GET", `/issues?labels=${label}&state=${state}&per_page=100`);
@@ -202,6 +246,8 @@ async function closeIssue(issue, comment) {
 
 // ---- The run ----
 
+const HOURS = await lookBack();
+console.log(`Looking at the last ${HOURS} hours (since the last run), judged by the busiest ${WINDOW_HOURS} in a row`);
 const rules = await firewallRules();
 const all = await issues(LABEL.scraper);
 const open = all.filter((i) => i.state === "open");
@@ -217,11 +263,11 @@ const elsewhere = new Set(
 );
 
 // New scraper networks
-const seen = await networks();
+const seen = await networks(HOURS);
 for (const n of seen.slice(0, 15)) console.log(describe(n));
 const flagged = seen.filter(
   (n) =>
-    n.misses >= MIN_MISSES &&
+    n.peak >= MIN_MISSES &&
     n.beacons <= n.pages * MAX_BEACON_RATIO &&
     !NEVER.has(n.asn) &&
     !allowed.has(n.asn) &&
@@ -231,7 +277,7 @@ const flagged = seen.filter(
 // By hand: --challenge <AS number> (e.g. to move a network from a rule of its own to this one)
 const byHand = option("--challenge")?.replace(/^AS/i, "");
 if (byHand && !challenged.has(byHand) && !flagged.some((n) => n.asn === byHand)) {
-  flagged.push({ ...(seen.find((n) => n.asn === byHand) ?? { asn: byHand, name: "", pages: 0, misses: 0, beacons: 0 }), byHand: true });
+  flagged.push({ ...(seen.find((n) => n.asn === byHand) ?? { asn: byHand, name: "", pages: 0, misses: 0, peak: 0, beacons: 0 }), byHand: true });
 }
 for (const n of flagged) {
   console.log(`Flagged: ${describe(n)}`);
@@ -240,8 +286,8 @@ for (const n of flagged) {
     `Scraper network AS${n.asn} (${n.name || "no name"}) challenged`,
     [
       n.byHand
-        ? `Added by hand (\`--challenge AS${n.asn}\`). In the last ${WINDOW_HOURS} hours it made ${n.pages} page requests, ${n.misses} of them uncached, and sent ${n.beacons} analytics beacons.`
-        : `In the last ${WINDOW_HOURS} hours, AS${n.asn} (${n.name || "no name"}) made **${n.pages}** page requests, **${n.misses}** of them uncached (each an ISR write), and sent **${n.beacons}** analytics beacons: its visitors don't run the site's script, so it's a scraper, not people.`,
+        ? `Added by hand (\`--challenge AS${n.asn}\`). In the last ${HOURS} hours it made ${n.pages} page requests, ${n.misses} of them uncached, and sent ${n.beacons} analytics beacons.`
+        : `In the last ${HOURS} hours, AS${n.asn} (${n.name || "no name"}) made **${n.pages}** page requests, **${n.misses}** of them uncached (each an ISR write${n.peak < n.misses ? `; **${n.peak}** in its busiest ${WINDOW_HOURS} hours` : ""}), and sent **${n.beacons}** analytics beacons: its visitors don't run the site's script, so it's a scraper, not people.`,
       `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge). It's let in again after ${QUIET_DAYS} days without a request.`,
       [
         `- **Not a scraper?** Add the label \`${LABEL.allowed}\` and close this issue: the next run takes it out of the rule and won't flag it again.`,
@@ -286,15 +332,18 @@ if (!rateRule) {
   }
 }
 
-// ISR write spike
-const [recent] = await query("vercel.isr_operation.write_units", { from: hoursAgo(WINDOW_HOURS) });
-const [week] = await query("vercel.isr_operation.write_units", { from: hoursAgo(7 * 24 + WINDOW_HOURS), to: hoursAgo(WINDOW_HOURS) });
+// ISR write spike: the busiest WINDOW_HOURS in a row since the last run, against the week before them
+const isrByHour = new Map();
+for (const row of await query("vercel.isr_operation.write_units", { from: hoursAgo(HOURS), hourly: true })) addHour(isrByHour, row);
+const recent = busiest(isrByHour);
+const [week] = await query("vercel.isr_operation.write_units", { from: hoursAgo(7 * 24 + HOURS), to: hoursAgo(HOURS) });
 const usual = ((week?.value ?? 0) / (7 * 24)) * WINDOW_HOURS;
-console.log(`ISR writes: ${recent?.value ?? 0} in the last ${WINDOW_HOURS} hours, ${Math.round(usual)} usual`);
+const span = recent.from === null ? "" : ` (${new Date(recent.from).toISOString().slice(0, 13)}:00 UTC on)`;
+console.log(`ISR writes: ${recent.value} in the busiest ${WINDOW_HOURS} hours of the last ${HOURS}${span}, ${Math.round(usual)} usual`);
 // One issue at a time: while it's open, later runs stay quiet (close it once it's dealt with)
-if ((recent?.value ?? 0) >= SPIKE_MIN_UNITS && (recent?.value ?? 0) >= usual * SPIKE_FACTOR && !(await issues(LABEL.spike, "open")).length) {
+if (recent.value >= SPIKE_MIN_UNITS && recent.value >= usual * SPIKE_FACTOR && !(await issues(LABEL.spike, "open")).length) {
   const body = [
-    `ISR write units in the last ${WINDOW_HOURS} hours: **${recent.value}**, against **${Math.round(usual)}** for as many hours over the past week.`,
+    `ISR write units in the busiest ${WINDOW_HOURS} hours of the last ${HOURS}${span}: **${recent.value}**, against **${Math.round(usual)}** for as many hours over the week before.`,
     "Networks with the most uncached page requests (and their beacons; few beacons means a scraper, many means people):",
     seen
       .slice(0, 10)

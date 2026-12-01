@@ -2,13 +2,17 @@
 # rate limit, and warn about ISR write spikes (pipeline/tools/traffic-watch.mjs). It reports through issues labelled
 # scraper-network and isr-spike; closing a scraper-network issue lets its network in again.
 #
+# Started by Supabase's cron job at :40 every 3 hours (supabase/migrations/20261201120000_traffic_watch_trigger.sql):
+# GitHub's own schedule ran it every 9 hours or so (Nov 2026). That schedule stays as the fallback: each run looks back
+# to the last successful one (its runs, read with actions: read), so an extra run only looks at those hours again.
+#
 # Secret: VERCEL_TOKEN (a Vercel access token scoped to the team; it reads observability and changes the firewall).
 # Variables: VERCEL_TEAM_ID, VERCEL_PROJECT_ID (the site's project).
 name: Traffic watch
 
 on:
   schedule:
-    - cron: "40 */3 * * *"
+    - cron: "40 */3 * * *" # the fallback for Supabase's start (see the top)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,6 +31,8 @@ concurrency:
 permissions:
   contents: read
   issues: write
+  # The workflow's own past runs: when the last one started, to look back to (traffic-watch.mjs lookBack)
+  actions: read
 
 jobs:
   watch:
