@@ -46,10 +46,10 @@ interface Locked {
   captain: number;
 }
 
-/** A squad's points in a round from the players' file (the captain's twice): for a round the weekly tables haven't
- *  scored yet (the round under way) */
+/** A squad's points in a round from the players' file (the captain's twice; to a tenth, as the scores): for a round
+ *  the weekly tables haven't scored yet (the round under way) */
 const squadPoints = (s: Locked, byId: Map<number, StonkPlayer>, index: number) =>
-  index < 0 ? 0 : s.players.reduce((sum, id) => sum + (byId.get(id)?.points[index] ?? 0) * (id === s.captain ? 2 : 1), 0);
+  index < 0 ? 0 : Math.round(10 * s.players.reduce((sum, id) => sum + (byId.get(id)?.points[index] ?? 0) * (id === s.captain ? 2 : 1), 0)) / 10;
 
 export default function LeagueView({
   league,

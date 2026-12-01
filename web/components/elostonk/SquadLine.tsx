@@ -56,7 +56,7 @@ export default function SquadLine({
                   <span className="hidden sm:inline">{name}</span>
                 </Link>{" "}
                 <span className={`tabular-nums ${toneClass(pts)}`}>
-                  {signed(pts, 0)}
+                  {signed(pts, 1)}
                   {id === captain && <span className="text-gray-600"> ×2</span>}
                 </span>
               </span>
