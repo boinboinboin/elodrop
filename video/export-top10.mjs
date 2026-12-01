@@ -1,7 +1,7 @@
 // Top-10 racing chart export: node export-top10.mjs ../pipeline  (writes pipeline/data/racing/*.csv)
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 
-const { tidyName } = await import(`${process.argv[2]}/names.mjs`);
+const { tidyName } = await import(`${process.argv[2]}/rating/names.mjs`);
 
 const DIR = process.argv[2];
 const OUT = `${DIR}/data/racing`;

@@ -1,6 +1,7 @@
 # Elodrop racing chart videos
 
-Bar chart race videos of the top 10 in each ranking list over the whole history (2008 onwards), made with
+Bar chart race videos of the top 10 in each ranking list, the combined rankings, the junior (U19) rankings and the
+strongest clubs over the whole history (2008 onwards), made with
 [Remotion](https://www.remotion.dev) (React rendered to MP4, frame by frame). Not part of the site: nothing here is deployed.
 
 ## Once
@@ -15,13 +16,32 @@ sudo apt install libnss3 libnspr4 libasound2t64   # the libraries Remotion's hea
 ```sh
 (cd ../pipeline && node rating/rate.mjs > /dev/null)   # ratings from the saved data, with the current rules
 node export-top10.mjs ../pipeline               # the top-10 CSVs in pipeline/data/racing
+node --max-old-space-size=12000 export-races.mjs  # combined, junior and clubs, week by week (about 2 minutes)
 node prepare.mjs                                # those as JSON in public/data, plus club logos and font
 npx remotion studio                             # preview and adjust in the browser
 npx remotion render men-portrait out/men-portrait.mp4
+npx remotion render junior-men-portrait out/junior/junior-men-portrait.mp4
 ```
 
-Compositions: `<list>-portrait` (1080×1920, Reels/TikTok/Shorts) and `<list>-landscape` (1920×1080), for the lists
-`men`, `women`, `mensDoubles`, `womensDoubles`, `mixedDoubles-men` and `mixedDoubles-women`.
+`export-races.mjs` makes the races whose lists the pipeline saves for the current week only: it rates every match
+again with the pipeline's own functions and ranks each week as `rate.mjs` does (the players active at the end of the
+week, by gender), then the combined, junior and club lists from those. It checks itself against what `rate.mjs` saved
+(every player's weekly ranks and every club's weekly strength must be the same), so run it on the data `rate.mjs` just
+used. The week shown last is the current lists on the site.
+
+Compositions: `<race>-portrait` (1080×1920, Reels/TikTok/Shorts) and `<race>-landscape` (1920×1080), for the races
+(`src/Race.tsx`, `RACES`):
+- the ranking lists `men`, `women`, `mensDoubles`, `womensDoubles`, `mixedDoubles-men` and `mixedDoubles-women`
+- `combined-men` and `combined-women`: the combined ranking (single, double and mixed doubles), its score with two
+  decimals; only changes of 0,05 or more show beside it, as the scores move a little every week with the field
+- `junior-<list>` and `junior-combined-men`/`-women`: the junior rankings (U19), from junior matches only. The header
+  shows the birth years ranked: from July each year the oldest drop out, and fade where they stood
+- `clubs-<pool>` (`men`, `women`, `mensDoubles`, `womensDoubles`, `mixedDoubles`) and `clubs-combined`: the strongest
+  clubs, by club strength (combined: the average standard score in all five pools), every club, also those since
+  closed
+
+A player who leaves a list altogether (aged out, or not played for 12 months) fades out where they stood; one who
+drops below 10th slides down out of view.
 
 Props (in the studio, or `--props='{"from":"2015-07-01","framesPerWeek":4}'` on render):
 - `from`: the first week shown (default 2009-09-01, autumn 2009; the months before 2008-09 are chaotic as players get their first ratings)

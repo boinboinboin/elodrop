@@ -3,7 +3,7 @@ import {
   staticFile,
   type CalculateMetadataFunction,
 } from "remotion";
-import { Race, type RaceData, type RaceProps, LISTS, timeline } from "./Race";
+import { Race, type RaceData, type RaceProps, RACES, timeline } from "./Race";
 
 const FPS = 30;
 const calculateMetadata: CalculateMetadataFunction<RaceProps> = async ({
@@ -18,11 +18,11 @@ const calculateMetadata: CalculateMetadataFunction<RaceProps> = async ({
   };
 };
 
-// One composition per list and format: <list>-portrait (9:16, Reels/TikTok/Shorts) and <list>-landscape (16:9)
+// One composition per race and format: <race>-portrait (9:16, Reels/TikTok/Shorts) and <race>-landscape (16:9)
 export function Root() {
   return (
     <>
-      {Object.keys(LISTS).map((list) =>
+      {Object.keys(RACES).map((list) =>
         (
           [
             ["portrait", 1080, 1920],

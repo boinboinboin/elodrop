@@ -40,7 +40,9 @@ const GENDER = { MensSingles: "M", MensDoubles: "M", WomensSingles: "K", WomensD
 const clubKey = (club) => (club ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 
 // profixio-identities.txt: players by their name's hash (an id, or "= <hash>": the same player as
-// that Profixio name) and clubs ("club <Profixio's> = <badmintonportalen's>")
+// that Profixio name) and clubs ("club <Profixio's> = <badmintonportalen's>", or "club <Profixio's> @
+// <slug> <slug> ... = <badmintonportalen's>" in those tournaments only: "K" is Karmøy in some, Kristiansand
+// in others). `clubs` is keyed by the club (clubKey), or "<slug> <club>" for one tournament's.
 function handIdentities() {
   const ids = new Map();
   const sameAs = new Map();
@@ -49,8 +51,9 @@ function handIdentities() {
   const file = `${DIR}inputs/profixio-identities.txt`;
   for (const raw of existsSync(file) ? readFileSync(file, "utf8").split("\n") : []) {
     const line = raw.replace(/#.*/, "").trim();
-    const club = line.match(/^club\s+(.+?)\s*=\s*(.+)$/);
-    if (club) clubs.set(clubKey(club[1]), club[2].trim());
+    const club = line.match(/^club\s+(.+?)\s*(?:@\s*([^=]+?)\s*)?=\s*(.+)$/);
+    if (club && club[2]) for (const slug of club[2].split(/\s+/)) clubs.set(`${slug.toLowerCase()} ${clubKey(club[1])}`, club[3].trim());
+    else if (club) clubs.set(clubKey(club[1]), club[3].trim());
     else if (/^[0-9a-f]{16}\s+=\s*[0-9a-f]{16}$/.test(line)) sameAs.set(line.slice(0, 16), line.slice(-16));
     else if (/^[0-9a-f]{16}\s+\d+$/.test(line)) ids.set(line.slice(0, 16), +line.split(/\s+/)[1]);
     else {
@@ -190,7 +193,7 @@ export function identifyAll(tournaments) {
     for (const m of t.matches) {
       for (const p of [...m.side1, ...m.side2]) {
         p.name = sameName(p.name);
-        p.club = hand.clubs.get(clubKey(p.club)) ?? p.club;
+        p.club = hand.clubs.get(`${String(t.slug).toLowerCase()} ${clubKey(p.club)}`) ?? hand.clubs.get(clubKey(p.club)) ?? p.club;
       }
     }
   }
