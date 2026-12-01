@@ -8,6 +8,15 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.22 (2026-12-01)
+
+- EloStonk moves more smoothly. With reduced motion on (the system setting), only the fades remain.
+  - A squad opened from the leaderboard, or a round opened under My squad, slides open and shut instead of appearing at once, its players' cards coming in one after another. The team of the round slides open once it's loaded.
+  - Picking your squad: a player added slides into their place, and one taken out fades while those below glide up. The captain's star pops when you choose one, and "Lagret" comes in with a tick.
+  - My squad's numbers (this round, the season, your best, worst and average round) count up as they first show.
+  - Opening a league slides it in from the side, and going back slides the list back.
+  - The leaderboard's rows fade up one after another each time a table loads, and so do a league's squads.
+
 ## v1.39.21 (2026-12-01)
 
 - EloStonk: a squad's players' points now add up to its score. Each player's points in a round were rounded to whole numbers, while the score adds them up to a tenth, so the two could be up to about 3 points apart. The players' points are now shown to a tenth too, in leagues as well.

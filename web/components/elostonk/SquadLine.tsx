@@ -4,9 +4,12 @@
 // (Squad), others' in the tables (Leaderboard) and the team of the round (TeamOfRound); with `compact`, one wrapping
 // line of small text, for a league's squads (LeagueView). The points and names come from the players' file (`byId`, its
 // last 8 rounds by `index`), or are given (`points`, `names`) for older rounds and players no longer in it. Every
-// player's name links to their page.
+// player's name links to their page. With `appear`, the cards fade up one after another as they first show (a squad
+// opened under a row).
+import { motion, useReducedMotion } from "motion/react";
 import type { StonkPlayer } from "@/components/elostonk/useStonk";
 import { Star } from "@/components/SVG";
+import { EASE } from "@/components/ui/Motion";
 import Link from "@/components/ui/Link";
 import { useI18n } from "@/messages/client";
 import { toneClass } from "@/utils/format";
@@ -26,6 +29,7 @@ export default function SquadLine({
   points,
   names,
   compact = false,
+  appear = false,
 }: {
   players: number[];
   captain: number;
@@ -35,8 +39,12 @@ export default function SquadLine({
   names?: Map<number, string>;
   /** One line of small text that wraps, for many squads at once (a league's) */
   compact?: boolean;
+  /** The cards fade up one after another as they first show (not with `compact`) */
+  appear?: boolean;
 }) {
   const { t, signed } = useI18n();
+  const reduced = useReducedMotion();
+  const rise = appear && !reduced;
   const pointsOf = (id: number) => (points ? (points.get(id) ?? 0) : index >= 0 ? (byId?.get(id)?.points[index] ?? 0) : 0);
   if (compact) {
     // Flowing text, so it wraps between players, not one to a line; on phones each first name as its initial
@@ -69,11 +77,17 @@ export default function SquadLine({
   }
   return (
     <ul className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-      {players.map((id) => {
+      {players.map((id, i) => {
         const p = byId?.get(id);
         const pts = pointsOf(id);
         return (
-          <li key={id} className="bg-white px-3 py-2 min-w-0">
+          <motion.li
+            key={id}
+            className="bg-white px-3 py-2 min-w-0"
+            initial={rise ? { opacity: 0, y: 8 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: EASE, delay: 0.1 + i * 0.05 }}
+          >
             <span className="block font-semibold truncate">
               {id === captain && <Star filled className="mr-1 text-sm" />}
               <Link href={playerHref(id)} className="link hover:text-blue-600">{names?.get(id) ?? p?.name ?? `#${id}`}</Link>
@@ -83,7 +97,7 @@ export default function SquadLine({
               {id === captain && <span className="text-gray-600"> ×2</span>}
             </span>
             {id === captain && <span className="sr-only">{t("elostonk.squad.captain")}</span>}
-          </li>
+          </motion.li>
         );
       })}
     </ul>

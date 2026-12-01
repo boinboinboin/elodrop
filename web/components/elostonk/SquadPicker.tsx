@@ -6,7 +6,9 @@
 // database when saving) names them in a warning and can't be saved until they're out; so does one breaking the rules for
 // variety (rules.ts: at most 2 from one club, a man and a woman), its clubs' players marked. Used by the game's "My squad"
 // tab (Squad, with the round under way `between` them) and a new account's first steps (account/Welcome). For a
-// signed-in member with a profile only.
+// signed-in member with a profile only. Players glide into their places (and up, when one is taken out), the captain's
+// star pops when chosen, and the save's outcome swaps in; with reduced motion, only the fades.
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { ERROR, SUBMIT } from "@/components/account/form";
@@ -14,8 +16,9 @@ import PlayerSearch from "@/components/elostonk/PlayerSearch";
 import { clubCounts, squadProblems } from "@/components/elostonk/rules";
 import Sparkline from "@/components/elostonk/Sparkline";
 import { useNow, useStonkPlayers } from "@/components/elostonk/useStonk";
-import { Cross, Star } from "@/components/SVG";
+import { Check, Cross, Star } from "@/components/SVG";
 import Link from "@/components/ui/Link";
+import { EASE } from "@/components/ui/Motion";
 import { BUTTON } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { accountError } from "@/utils/account";
@@ -44,6 +47,8 @@ export default function SquadPicker({ between, onSaved }: { between?: ReactNode;
   const [refused, setRefused] = useState<Set<number>>(new Set());
   const [names, setNames] = useState<Map<number, string>>(new Map());
   const [done, setDone] = useState(false);
+  // The player just made captain, whose star pops (not the captain the page opened with)
+  const [crowned, setCrowned] = useState<number | null>(null);
   const [owned, setOwned] = useState<Map<number, number>>(new Map());
   // The moment the page opened (in the browser): the rounds and the countdown go by it
   const now = useNow();
@@ -139,62 +144,94 @@ export default function SquadPicker({ between, onSaved }: { between?: ReactNode;
     onSaved?.();
   };
 
+  // What the save button's line says: saved (with a tick), what's still needed, unsaved changes, or carried over
+  const message = done ? t("elostonk.squad.saved") : !ready ? t("elostonk.squad.need", { count: SIZE - draft.length }) : changed ? t("elostonk.squad.unsaved") : saved ? t("elostonk.squad.carries") : "";
+
   return (
-    <>
+    // Also on a new account's first steps (account/Welcome), outside EloStonk's page
+    <MotionConfig reducedMotion="user">
     {/* The next round's squad */}
     <section className="mb-10">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-3">
         <h2 className="text-2xl">{t("elostonk.squad.title", { date: date(next, "dayMonth") })}</h2>
         <p className="text-sm text-gray-600">{t("elostonk.squad.locks", { time: dateTime(lock.toISOString()), hours: plural("elostonk.squad.hours", hours) })}</p>
       </div>
-      <ol className="grid grid-cols-1 gap-2 mb-4">
-        {Array.from({ length: SIZE }, (_, i) => {
-          const id = draft[i];
-          const p = id ? byId.get(id) : undefined;
-          const bad = id ? invalid.includes(id) : false;
-          const crowded = !!p?.club && overClubs.has(p.club);
-          return (
-            <li key={i} className="bg-white flex items-center gap-3 px-3 py-2 min-h-14">
-              <span className="w-5 text-gray-400 tabular-nums">{i + 1}</span>
-              {id ? (
-                <>
-                  <div className="flex-1 min-w-0">
-                    <Link href={playerHref(id)} target="_blank" className={`link font-semibold hover:text-blue-600 break-words ${bad ? "text-red-700" : ""}`}>{nameOf(id)}</Link>
-                    <span className={`block text-sm truncate ${bad || crowded ? "text-red-700" : "text-gray-600"}`}>{bad ? t("elostonk.squad.gone") : p?.club}</span>
-                  </div>
-                  {p && (
-                    <span className="hidden sm:block">
-                      <Sparkline points={p.points} label={t("elostonk.search.chart", { name: p.name })} />
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    aria-pressed={captain === id}
-                    onClick={() => {
-                      setCaptain(id);
-                      setDone(false);
-                    }}
-                    title={t("elostonk.squad.captain")}
-                    aria-label={t("elostonk.squad.makeCaptain", { name: nameOf(id) })}
-                    className={`shrink-0 w-10 h-10 inline-flex items-center justify-center ${BUTTON} ${captain === id ? "bg-black text-white" : ""}`}
-                  >
-                    <Star filled={captain === id} className="text-lg" />
-                  </button>
-                  <button type="button" onClick={() => remove(id)} aria-label={t("elostonk.squad.remove", { name: nameOf(id) })} className="shrink-0 w-10 h-10 inline-flex items-center justify-center text-gray-500 hover:text-black cursor-pointer">
-                    <Cross className="text-xl" />
-                  </button>
-                </>
-              ) : (
-                <span className="text-gray-500">{t("elostonk.squad.empty")}</span>
-              )}
-            </li>
-          );
-        })}
+      {/* Each player keeps their box (by id): added, it slides in; taken out, it fades and those below glide up, an empty
+          place fading in at the end (popLayout: the one leaving is lifted out, so the others move at once) */}
+      <ol className="relative grid grid-cols-1 gap-2 mb-4">
+        <AnimatePresence initial={false} mode="popLayout">
+          {Array.from({ length: SIZE }, (_, i) => {
+            const id = draft[i];
+            const p = id ? byId.get(id) : undefined;
+            const bad = id ? invalid.includes(id) : false;
+            const crowded = !!p?.club && overClubs.has(p.club);
+            return (
+              <motion.li
+                key={id ? `player-${id}` : `empty-${i}`}
+                layout
+                initial={{ opacity: 0, x: id ? -16 : 0 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: id ? 16 : 0 }}
+                transition={{ duration: 0.3, ease: EASE, layout: { duration: 0.35, ease: EASE } }}
+                className="bg-white flex items-center gap-3 px-3 py-2 min-h-14"
+              >
+                <span className="w-5 text-gray-400 tabular-nums">{i + 1}</span>
+                {id ? (
+                  <>
+                    <div className="flex-1 min-w-0">
+                      <Link href={playerHref(id)} target="_blank" className={`link font-semibold hover:text-blue-600 break-words ${bad ? "text-red-700" : ""}`}>{nameOf(id)}</Link>
+                      <span className={`block text-sm truncate ${bad || crowded ? "text-red-700" : "text-gray-600"}`}>{bad ? t("elostonk.squad.gone") : p?.club}</span>
+                    </div>
+                    {p && (
+                      <span className="hidden sm:block">
+                        <Sparkline points={p.points} label={t("elostonk.search.chart", { name: p.name })} />
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={captain === id}
+                      onClick={() => {
+                        setCaptain(id);
+                        setCrowned(id);
+                        setDone(false);
+                      }}
+                      title={t("elostonk.squad.captain")}
+                      aria-label={t("elostonk.squad.makeCaptain", { name: nameOf(id) })}
+                      className={`shrink-0 w-10 h-10 inline-flex items-center justify-center ${BUTTON} ${captain === id ? "bg-black text-white" : ""}`}
+                    >
+                      {/* Made captain: the star pops in with a turn (a new element each time it changes) */}
+                      <motion.span
+                        key={captain === id ? "on" : "off"}
+                        className="inline-flex"
+                        initial={captain === id && crowned === id ? { scale: 0.3, rotate: -45 } : false}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: "spring", stiffness: 500, damping: 14 }}
+                      >
+                        <Star filled={captain === id} className="text-lg" />
+                      </motion.span>
+                    </button>
+                    <button type="button" onClick={() => remove(id)} aria-label={t("elostonk.squad.remove", { name: nameOf(id) })} className="shrink-0 w-10 h-10 inline-flex items-center justify-center text-gray-500 hover:text-black cursor-pointer">
+                      <Cross className="text-xl" />
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-gray-500">{t("elostonk.squad.empty")}</span>
+                )}
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
       </ol>
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" disabled={busy || !ready || !changed || invalid.length > 0 || broken} onClick={() => void save()} className={SUBMIT}>{t(busy ? "elostonk.squad.saving" : "elostonk.squad.save")}</button>
         <span className="text-sm text-gray-600" aria-live="polite">
-          {done ? t("elostonk.squad.saved") : !ready ? t("elostonk.squad.need", { count: SIZE - draft.length }) : changed ? t("elostonk.squad.unsaved") : saved ? t("elostonk.squad.carries") : ""}
+          {/* Each new message rises in as the old one rises out; saved, with a tick */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={message} className="inline-flex items-center gap-1.5" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: 0.2 }}>
+              {done && <Check className="text-green-700" />}
+              {message}
+            </motion.span>
+          </AnimatePresence>
         </span>
       </div>
       {/* While picking: where to find who plays this weekend (the search's upcoming filter) */}
@@ -223,6 +260,6 @@ export default function SquadPicker({ between, onSaved }: { between?: ReactNode;
       <h2 className="text-2xl mb-3">{t("elostonk.search.title")}</h2>
       <PlayerSearch players={data.players} picked={picked} owned={owned} full={draft.length >= SIZE} clubs={clubs} onAdd={add} onRemove={remove} />
     </section>
-    </>
+    </MotionConfig>
   );
 }

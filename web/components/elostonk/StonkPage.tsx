@@ -2,7 +2,9 @@
 
 // EloStonk's page (app/[lang]/(site)/elostonk) in tabs: My squad, Leaderboard, Leagues, Statistics and How it works
 // (?tab=…; the rules in Rules). Everything is read in the browser (Supabase, and the players from /api/elostonk/players), so the page is
-// static and the same for everyone. Nothing where the site has no accounts.
+// static and the same for everyone. Nothing where the site has no accounts. Its motion (squads sliding open, numbers
+// counting up, players gliding into the squad) keeps only its fades with reduced motion (the system setting).
+import { MotionConfig } from "motion/react";
 import { Suspense } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import Leaderboard from "@/components/elostonk/Leaderboard";
@@ -18,25 +20,27 @@ export default function StonkPage() {
   const { status } = useAccount();
   if (status === "off") return null;
   return (
-    <Tabs
-      label={t("elostonk.tabs.label")}
-      param="tab"
-      tabs={[
-        { id: "squad", label: t("elostonk.tabs.squad"), content: <Squad /> },
-        { id: "board", label: t("elostonk.tabs.board"), content: <Leaderboard /> },
-        {
-          id: "leagues",
-          label: t("elostonk.tabs.leagues"),
-          // It reads the invite link's code from the address, which waits for the browser
-          content: (
-            <Suspense fallback={null}>
-              <Leagues />
-            </Suspense>
-          ),
-        },
-        { id: "stats", label: t("elostonk.tabs.stats"), content: <Stats /> },
-        { id: "rules", label: t("elostonk.tabs.rules"), content: <Rules /> },
-      ]}
-    />
+    <MotionConfig reducedMotion="user">
+      <Tabs
+        label={t("elostonk.tabs.label")}
+        param="tab"
+        tabs={[
+          { id: "squad", label: t("elostonk.tabs.squad"), content: <Squad /> },
+          { id: "board", label: t("elostonk.tabs.board"), content: <Leaderboard /> },
+          {
+            id: "leagues",
+            label: t("elostonk.tabs.leagues"),
+            // It reads the invite link's code from the address, which waits for the browser
+            content: (
+              <Suspense fallback={null}>
+                <Leagues />
+              </Suspense>
+            ),
+          },
+          { id: "stats", label: t("elostonk.tabs.stats"), content: <Stats /> },
+          { id: "rules", label: t("elostonk.tabs.rules"), content: <Rules /> },
+        ]}
+      />
+    </MotionConfig>
   );
 }

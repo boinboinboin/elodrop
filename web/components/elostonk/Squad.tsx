@@ -4,6 +4,7 @@
 // round under way between them (the squad that counts in it, and its points so far), then the member's rounds so far:
 // this season's best, worst and average round, their season rank after each round (a chart, from the standings worked
 // out each week), and each round with its rank, opening their squad in it beside the team of the round (TeamOfRound).
+// The numbers count up as they first show, and a round slides open.
 // Not signed in: a way to sign in; signed in but without "This is me" or a nickname: the account page.
 import { useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
@@ -13,6 +14,7 @@ import SquadPicker from "@/components/elostonk/SquadPicker";
 import TeamOfRound from "@/components/elostonk/TeamOfRound";
 import { useNow, useStonkPlayers } from "@/components/elostonk/useStonk";
 import Link from "@/components/ui/Link";
+import { Collapse, CountUp } from "@/components/ui/Motion";
 import StatCard from "@/components/ui/StatCard";
 import { TEXT_LINK } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
@@ -78,6 +80,8 @@ export default function Squad() {
     const { data: pts } = await client.from("stonk_points").select("player_id, points").eq("round", round).in("player_id", squad.players);
     setOpen({ round, ...squad, points: new Map(((pts as { player_id: number; points: number }[] | null) ?? []).map((p) => [p.player_id, Number(p.points)])) });
   };
+  // A tile's number counting up from 0 as it first shows: points signed, with a decimal (toned by the final value)
+  const points = (value: number) => <CountUp value={value} format={(n) => signed(n, 1)} duration={1.2} className={toneClass(value)} />;
   const liveIndex = data!.rounds.indexOf(current);
   const livePoints = live ? live.players.reduce((s, id) => s + (byId.get(id)?.points[liveIndex] ?? 0) * (id === live.captain ? 2 : 1), 0) : null;
 
@@ -90,12 +94,14 @@ export default function Squad() {
             <h2 className="text-2xl mb-3">{t("elostonk.squad.now", { date: date(current, "dayMonth") })}</h2>
             <dl className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
               <StatCard label={t("elostonk.squad.thisRound")} detail={t("elostonk.squad.provisional")}>
-                {livePoints === null ? "–" : <span className={toneClass(livePoints)}>{signed(Math.round(livePoints * 10) / 10, 1)}</span>}
+                {livePoints === null ? "–" : points(Math.round(livePoints * 10) / 10)}
               </StatCard>
               <StatCard label={t("elostonk.squad.season")} detail={season ? t("elostonk.squad.rank", { rank: season.rank, of: num(season.of) }) : undefined}>
-                {season ? num(season.points, 1) : "–"}
+                {season ? <CountUp value={season.points} format={(n) => num(n, 1)} duration={1.2} /> : "–"}
               </StatCard>
-              <StatCard label={t("elostonk.squad.rounds")}>{num(mine.length)}</StatCard>
+              <StatCard label={t("elostonk.squad.rounds")}>
+                <CountUp value={mine.length} format={(n) => num(Math.round(n))} duration={1.2} />
+              </StatCard>
             </dl>
             {live && <SquadLine players={live.players} captain={live.captain} byId={byId} index={liveIndex} />}
             {!live && <p className="text-gray-600">{t("elostonk.squad.notInRound")}</p>}
@@ -110,13 +116,13 @@ export default function Squad() {
           {best && worst && average !== null && (
             <dl className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
               <StatCard label={t("elostonk.squad.recap.best")} detail={date(best.round, "dayMonth")}>
-                <span className={toneClass(best.points)}>{signed(best.points, 1)}</span>
+                {points(best.points)}
               </StatCard>
               <StatCard label={t("elostonk.squad.recap.worst")} detail={date(worst.round, "dayMonth")}>
-                <span className={toneClass(worst.points)}>{signed(worst.points, 1)}</span>
+                {points(worst.points)}
               </StatCard>
               <StatCard label={t("elostonk.squad.recap.average")} detail={t("elostonk.squad.recap.season")}>
-                <span className={toneClass(average)}>{signed(Math.round(average * 10) / 10, 1)}</span>
+                {points(Math.round(average * 10) / 10)}
               </StatCard>
             </dl>
           )}
@@ -150,15 +156,18 @@ export default function Squad() {
                     </span>
                     <span className={`tabular-nums font-semibold ${toneClass(r.points)}`}>{signed(r.points, 1)}</span>
                   </button>
-                  {shown && open && (
-                    <div className="px-3 pb-4 bg-gray-50 space-y-4">
-                      <div>
-                        <p className="text-sm text-gray-600 pt-3 mb-2">{t("elostonk.squad.yourSquad")}</p>
-                        <SquadLine players={open.players} captain={open.captain} byId={byId} points={open.points} />
-                      </div>
-                      <TeamOfRound round={r.round} yours={r.points} />
-                    </div>
-                  )}
+                  {/* Sliding open (and shut, as it was) */}
+                  <Collapse open={!!(shown && open)} className="px-3 pb-4 bg-gray-50 space-y-4">
+                    {shown && open && (
+                      <>
+                        <div>
+                          <p className="text-sm text-gray-600 pt-3 mb-2">{t("elostonk.squad.yourSquad")}</p>
+                          <SquadLine appear players={open.players} captain={open.captain} byId={byId} points={open.points} />
+                        </div>
+                        <TeamOfRound round={r.round} yours={r.points} />
+                      </>
+                    )}
+                  </Collapse>
                 </li>
               );
             })}
