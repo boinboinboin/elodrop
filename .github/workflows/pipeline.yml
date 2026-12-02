@@ -14,7 +14,9 @@
 # files are kept from the last run (raw bucket), so its page isn't refreshed for nothing.
 # Every night (any of these) also refreshes what changed in the Studio (clubs, badges, halls, tournaments), and
 # everything if the last run's refresh failed.
-# Sundays also rescan the whole season's tournament draws.
+# Sundays also rescan the whole season's tournament draws. A manual run can also fetch an earlier season's draws
+# from a given day (`from`, e.g. 2026-01-01: the rest of its season, played tournaments too); with `nightly` checked it
+# then rebuilds and refreshes only the tournament pages.
 # Last, it deploys the site's code merged since the live deployment (deploy.yml): merges don't deploy on their own.
 #
 # When: 02:15 UTC (03:15 Norwegian winter time, 04:15 summer time), started by Supabase's cron job
@@ -43,6 +45,10 @@ on:
         description: "Run as the nightly run, not as a manual one (Supabase's cron job sets this)"
         type: boolean
         default: false
+      from:
+        description: "Also fetch every tournament draw from this day (YYYY-MM-DD), earlier seasons too"
+        type: string
+        default: ""
 
 concurrency:
   group: pipeline
@@ -190,7 +196,16 @@ jobs:
       # Only downloaded here; analysed below if anything is rebuilt. The draws of tournaments being
       # played also give their matches so far, rated until badmintonportalen has the results
       - name: Fetch tournament draws (Cup2000)
-        run: node draws/upcoming.mjs --fetch-only ${{ steps.mode.outputs.rescan == 'true' && format('--season {0}', steps.mode.outputs.season) || '' }}
+        env:
+          FROM: ${{ inputs.from }}
+        run: |
+          node draws/upcoming.mjs --fetch-only ${{ steps.mode.outputs.rescan == 'true' && format('--season {0}', steps.mode.outputs.season) || '' }}
+          # An earlier season's draws, from a day (the input `from`): its season's tournaments starting from then
+          if [ -n "$FROM" ]; then
+            if ! [[ "$FROM" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error title=from::Give a day as YYYY-MM-DD, not '$FROM'"; exit 1; fi
+            month=$((10#${FROM:5:2})); year=${FROM:0:4}
+            node draws/upcoming.mjs --fetch-only --season $(( month >= 7 ? year : year - 1 )) --from "$FROM"
+          fi
 
       # full, draws or none (see the top); the fingerprints are saved at the end, after a rebuild
       - name: What to rebuild

@@ -25,6 +25,14 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400
 // Late results: a finished tournament with events still without results is asked about again every
 // night for this many days after it ended, then in the weekly runs
 export const RECHECK_DAYS = 30;
+// Earlier seasons' draws (upcoming.mjs --season … --from …) are kept for analysis, but count elsewhere only from a day:
+// - their matches are rated (events badmintonportalen has no results for) from DRAW_MATCHES_FROM, this season's 1 July
+//   when the backfill came: badmintonportalen already has the earlier ones, and a class named differently on the two
+//   (Askøy Open 2026's "U11", "U11 A" on badmintonportalen) would count its matches twice (27 in Jan–Jun 2026);
+// - they get pages on the site (export.mjs) from DRAW_PAGES_FROM: every page is a cache write each time it's crawled
+//   after a deploy, so thousands of old ones would cost every time.
+export const DRAW_MATCHES_FROM = "2026-07-01";
+export const DRAW_PAGES_FROM = "2026-01-01";
 
 /**
  * The events of a tournament's analysis (data/upcoming/<cup2000 id>.json, upcoming.mjs) that still lack
@@ -144,13 +152,13 @@ function side(names, eventPlayers, allPlayers) {
 // The tournaments with a Cup2000 draw and played matches not on badmintonportalen yet, as
 // fetch-portalen.mjs's files: { tournamentId, name, startDate, endDate, provisional, matches }. For a
 // tournament badmintonportalen has, only the events (class and discipline) its file has no matches in
-// (results that came late), unless the tournament wasn't played (cancelled in its analysis).
+// (results that came late), unless the tournament wasn't played (cancelled in its analysis). Not before DRAW_MATCHES_FROM.
 export function provisionalTournaments() {
   if (!existsSync(RAW)) return [];
   const tournaments = [];
   for (const file of readdirSync(RAW).filter((f) => f.endsWith(".json")).sort()) {
     const raw = JSON.parse(readFileSync(`${RAW}/${file}`, "utf8"));
-    if (!raw.portalenId || !raw.info?.startDate) continue;
+    if (!raw.portalenId || !raw.info?.startDate || raw.info.startDate < DRAW_MATCHES_FROM) continue;
     const portalenFile = `${DIR}data/portalen/${raw.portalenId}.json`;
     let onPortalen = null; // "class|discipline" of the events badmintonportalen has matches in
     if (existsSync(portalenFile)) {

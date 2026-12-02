@@ -8,6 +8,12 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.30 (2026-12-02)
+
+- Tournaments: the tournaments played since January 2026 (the rest of the 2025/26 season) have their pages too, with their draws, draw luck and how the predictions turned out, so the whole year is there.
+- Tournaments: "How the predictions turned out" (and the front page's "This season" line) counts only this season's tournaments, and says which season.
+- For those running the pipeline: a manual run can fetch an earlier season's draws from a given day (`from`), one season at a time. Draws before 2026 are kept for analysis only, without pages on the site; earlier seasons' draws never change the ratings, and a finished season's tournaments are analysed once instead of every night.
+
 ## v1.39.29 (2026-12-02)
 
 - For those running the site: the nightly run starts an hour later, at 02:15 UTC (03:15 in Norway in winter, 04:15 in summer), and so does its deploy of the day's changes.

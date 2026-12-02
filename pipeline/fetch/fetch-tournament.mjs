@@ -12,16 +12,45 @@ const DELAY_MS = 250;
 // mixed-gender singles under 0 or 2 as well.
 const SINGLES_EVENTS = new Set(["0", "2"]);
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url, attempt = 1) {
-  await sleep(DELAY_MS);
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
-  if (!res.ok) {
-    if (attempt < 3) return get(url, attempt + 1);
-    throw new Error(`${res.status} for ${url}`);
+// At most LANES requests at a time, each after DELAY_MS: as LANES crawlers asking one page at a time each (a handful
+// of requests a second, a tournament's draw in ~20 s instead of ~50 s), so a season's draws fit in a run. Callers that
+// ask one page at a time still go one at a time; upcoming.mjs asks for a tournament's events together.
+const LANES = 3;
+let active = 0;
+const waiting = [];
+async function lane(fn) {
+  if (active < LANES) active++;
+  else await new Promise((r) => waiting.push(r)); // (the lane is handed over: active stays)
+  try {
+    await sleep(DELAY_MS);
+    return await fn();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else active--;
   }
-  return res.text();
+}
+
+// Failures (a busy server, a dropped connection) are tried again after 2, 4 and 8 s, outside the lanes, so the server
+// isn't asked again at once; a refusal (4xx, other than a timeout or too many requests) isn't
+async function get(url) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await lane(async () => {
+        const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+        if (!res.ok) throw Object.assign(new Error(`${res.status} for ${url}`), { status: res.status });
+        return res.text();
+      });
+    } catch (err) {
+      const refused = err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;
+      if (refused || attempt >= 4) throw err;
+      await sleep(1000 * 2 ** attempt);
+    }
+  }
 }
 
 // Returns null for tournaments that don't exist (empty body).

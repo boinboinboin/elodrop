@@ -807,6 +807,8 @@ export interface ClubTeamMatchesFile {
 
 export interface TournamentsIndex {
   generatedAt: string;
+  /** The season (its first year) the evaluation sums: this season's tournaments only (missing in older exports) */
+  season?: number;
   evaluation: Evaluation;
   tournaments: TournamentSummary[];
 }
