@@ -7,12 +7,13 @@
 // the list): the members' squads, its tables, most picked players, members, and sharing the link, leaving, and for the
 // owner a new code (the old link stops working) and making it public or private. The database keeps the limits
 // (supabase/migrations/*_elostonk.sql, *_league_codes_public.sql) and shows a league only to its members (a public one's
-// name and size to everyone signed in). Opening a league slides it in from the side, and back slides the list back:
-// the page doesn't jump to its top. A league opens from its own top (scrolled to only if that's above the screen), and
-// back returns to where the list was left (the browser's back button too).
+// name and size to everyone, *_public_leagues_anon.sql). Signed out, the public leagues and the forms are there too
+// (read once the tab is opened), and joining or making one asks to sign in first. Opening a league slides it in from
+// the side, and back slides the list back: the page doesn't jump to its top. A league opens from its own top (scrolled
+// to only if that's above the screen), and back returns to where the list was left (the browser's back button too).
 import { AnimatePresence, motion } from "motion/react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAccount } from "@/components/account/AccountProvider";
 import LeagueView, { type League, type Person, type Pick } from "@/components/elostonk/LeagueView";
@@ -23,6 +24,7 @@ import CheckToggle from "@/components/ui/CheckToggle";
 import CodeFields from "@/components/ui/CodeFields";
 import Link from "@/components/ui/Link";
 import { EASE } from "@/components/ui/Motion";
+import { useTabShown } from "@/components/ui/Tabs";
 import { TEXT_LINK } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { accountError } from "@/utils/account";
@@ -81,6 +83,12 @@ async function readLeagues(client: SupabaseClient, current: string, me: string):
   };
 }
 
+/** For a visitor signed out: the public leagues, and nothing of their own */
+async function readPublic(client: SupabaseClient): Promise<Read> {
+  const { data } = await client.from("stonk_public_leagues").select("id, name, members").limit(50);
+  return { leagues: [], open: (data as PublicLeague[] | null) ?? [], people: [], last: null, scores: [], picks: [], places: [] };
+}
+
 /** An invite code's length (supabase/migrations/*_league_codes_public.sql: new_league_code) */
 const CODE = 4;
 
@@ -99,6 +107,11 @@ export default function Leagues() {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Signed out and pressed to join or make a league: how many times, so each press brings the message into view
+  const [needSignIn, setNeedSignIn] = useState(0);
+  const signInAlert = useRef<HTMLParagraphElement>(null);
+  const tabShown = useTabShown();
+  const signedOut = status === "signedOut" || status === "noProfile";
   const [copied, setCopied] = useState<number | null>(null);
   const now = useNow();
   const current = now ? currentRound(now) : null;
@@ -129,6 +142,28 @@ export default function Leagues() {
     };
   }, [status, join, setJoin, load, current, me, t]);
 
+  // Signed out: the public leagues, once the tab is opened (every tab's panel is rendered)
+  useEffect(() => {
+    if (!signedOut || !tabShown) return;
+    let live = true;
+    void (async () => {
+      const data = await readPublic(await load());
+      if (live) setRead(data);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [signedOut, tabShown, load]);
+  // Below the sticky header's full height: scrolling up brings it back on phones (SiteHeader), where it hides on the way
+  // down, so the page's scroll-padding (0 while it's away) would leave the message under it
+  useEffect(() => {
+    const box = needSignIn ? signInAlert.current?.getBoundingClientRect() : null;
+    if (!box) return;
+    const header = document.querySelector("header")?.offsetHeight ?? 0;
+    if (box.top < header + 16) window.scrollBy({ top: box.top - header - 16, behavior: "smooth" });
+    else if (box.bottom > window.innerHeight) window.scrollBy({ top: box.bottom - window.innerHeight + 16, behavior: "smooth" });
+  }, [needSignIn]);
+
   // A league open (one of the member's): where the list was as it opened (from a card or the browser's forward
   // button, before the slide scrolls), to come back to
   const leagueOpen = !!read?.leagues.some((l) => l.id === opened);
@@ -138,10 +173,12 @@ export default function Leagues() {
   }, [leagueOpen]);
 
   if (status === "off") return null;
-  if (status !== "ready" || !profile) return <p className="text-lg">{rich("elostonk.leagues.signIn", { link: (text) => <Link href="/account" className={TEXT_LINK}>{text}</Link> })}</p>;
+  if (!signedOut && (status !== "ready" || !profile)) return <p className="text-gray-600">{t("common.loading")}</p>;
+  const signInLink = (text: ReactNode) => <Link href="/account" className={TEXT_LINK}>{text}</Link>;
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    if (!profile) return setNeedSignIn((n) => n + 1);
     setError(null);
     const client = await load();
     const { error } = await client.from("stonk_leagues").insert({ name: name.trim(), owner: profile.user_id, is_public: open });
@@ -153,6 +190,7 @@ export default function Leagues() {
   const typed = code.replace(/\s/g, "");
   const joinByCode = async (e: FormEvent) => {
     e.preventDefault();
+    if (!profile) return setNeedSignIn((n) => n + 1);
     setError(null);
     const client = await load();
     const { data, error } = await client.rpc("join_league", { code: typed });
@@ -163,12 +201,14 @@ export default function Leagues() {
     await reread();
   };
   const joinPublic = async (id: number) => {
+    if (!profile) return setNeedSignIn((n) => n + 1);
     setError(null);
     const client = await load();
     const { error } = await client.rpc("join_public_league", { league: id });
     if (error) return setError(t(`account.errors.${accountError(error) ?? "unknown"}`));
     await reread();
   };
+  // The rest is a member's own leagues (LeagueView): only signed in
   const setPublic = async (id: number, value: boolean) => {
     setError(null);
     const client = await load();
@@ -177,6 +217,7 @@ export default function Leagues() {
     await reread();
   };
   const leave = async (id: number) => {
+    if (!profile) return;
     const client = await load();
     await client.from("stonk_league_members").delete().eq("league_id", id).eq("user_id", profile.user_id);
     void setOpened(null);
@@ -228,7 +269,7 @@ export default function Leagues() {
         members={read.people.filter((p) => p.league_id === shown.id)}
         winner={winnerOf(shown.id)}
         picks={read.picks.filter((p) => p.league_id === shown.id)}
-        owned={shown.owner === profile.user_id}
+        owned={shown.owner === profile?.user_id}
         copied={copied === shown.id}
         onBack={() => void setOpened(null)}
         onShare={() => void share(shown)}
@@ -241,9 +282,12 @@ export default function Leagues() {
   const list = (
     <div>
       {error && <p role="alert" className={`${ERROR} mb-4`}>{error}</p>}
-      {read === null ? (
+      {needSignIn > 0 && <p ref={signInAlert} role="alert" className="text-lg mb-4">{rich("elostonk.leagues.signInToJoin", { link: signInLink })}</p>}
+      {signedOut && !needSignIn ? (
+        <p className="text-lg mb-6">{rich("elostonk.leagues.signIn", { link: signInLink })}</p>
+      ) : read === null ? (
         <p className="text-gray-600">{t("common.loading")}</p>
-      ) : !read.leagues.length ? (
+      ) : signedOut ? null : !read.leagues.length ? (
         <p className="text-gray-700 mb-6">{t("elostonk.leagues.none")}</p>
       ) : (
         <>

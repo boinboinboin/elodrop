@@ -34,7 +34,7 @@
     "note": "EloStonk is free, with no stake and no prizes."
   },
   "squad": {
-    "signIn": "<link>Sign in</link> to pick your squad. The leaderboards and statistics are open to everyone.",
+    "signIn": "<link>Sign in</link> to pick your squad. It's completely free :) The leaderboards and statistics are open to everyone.",
     "title": "Your squad for {date}",
     "locks": "Locks {time} · {hours}",
     "hours": {
@@ -131,7 +131,8 @@
     "winsTitle": "Rounds won in the league"
   },
   "leagues": {
-    "signIn": "<link>Sign in</link> to make or join a league.",
+    "signIn": "<link>Sign in</link> to make or join a league. It's completely free :)",
+    "signInToJoin": "You need to be signed in to join or make a league. <link>Sign in</link> to get going. It's completely free :)",
     "members": {
       "one": "{count} member",
       "other": "{count} members"
@@ -149,7 +150,7 @@
     "join": "Join a league",
     "codeLabel": "Code",
     "public": "Public league",
-    "publicHelp": "Listed for everyone signed in, and anyone can join.",
+    "publicHelp": "Listed for everyone, and anyone can join.",
     "privateHelp": "Private: only those with the link or code can join.",
     "publicTitle": "Public leagues",
     "isPublic": "A public league: anyone can join.",

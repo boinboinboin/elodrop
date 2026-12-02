@@ -50,6 +50,15 @@
     "pair": "{a} mot {b}",
     "link": "Sammenlign to spillere"
   },
+  "elostonk": {
+    "title": "EloStonk",
+    "description": "Fantasyspillet på Elo-rating: velg 5 spillere, gjør én til kaptein, og få poeng fra hvor mye bedre enn ventet de spiller hver runde.",
+    "teaser": "Hver kamp gir 100 × (resultatet − sjansen for å vinne)",
+    "win": "Seier",
+    "loss": "Tap",
+    "captain": "Kapteinens poeng teller dobbelt.",
+    "link": "Spill EloStonk"
+  },
   "howItWorks": {
     "title": "Hvordan fungerer Elodrop?",
     "description": "Hvordan en rating regnes ut, på vanlig norsk, og alle formlene bak for de store nerdene.",

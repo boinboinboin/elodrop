@@ -1,8 +1,8 @@
 "use client";
 
 // Tabs: buttons (role="tab") that each show one panel. With `param`, the selected tab is kept in
-// the URL query (?discipline=mixedDoubles, via nuqs), so a link can open a given tab; the first
-// tab leaves the URL clean. Without it, the choice is just local state. Changing tabs neither
+// the URL query (?discipline=mixedDoubles, via nuqs), so a link can open a given tab; the default
+// tab (the first, or `defaultTab`) leaves the URL clean. Without it, the choice is just local state. Changing tabs neither
 // scrolls, reloads the page nor adds to the history. Arrow keys, Home and End move between tabs.
 //
 // Reading the URL (useSearchParams, under nuqs) can't happen when a page is prerendered, and would
@@ -44,6 +44,8 @@ interface Props {
   label: string;
   /** The query parameter that keeps the selected tab, e.g. "discipline" */
   param?: string;
+  /** With `param`: the tab shown when the URL names none (its id), if not the first */
+  defaultTab?: string;
   /** Prefix for the element ids, when tabs with the same ids appear more than once on a page */
   id?: string;
   /** Classes of the tab list (spacing) */
@@ -61,11 +63,11 @@ interface Props {
 }
 
 export default function Tabs(props: Props) {
-  const { tabs, param } = props;
+  const { tabs, param, defaultTab } = props;
   if (tabs.length === 1) return <>{tabs[0].content}</>;
   if (!param) return <LocalTabs {...props} />;
   return (
-    <Suspense fallback={<TabsView {...props} index={0} onSelect={() => {}} />}>
+    <Suspense fallback={<TabsView {...props} index={Math.max(0, tabs.findIndex((t) => t.id === defaultTab))} onSelect={() => {}} />}>
       <UrlTabs {...props} param={param} />
     </Suspense>
   );
@@ -80,7 +82,7 @@ function UrlTabs(props: Props & { param: string }) {
   const ids = props.tabs.map((t) => t.id);
   const [selected, setSelected] = useQueryState(
     props.param,
-    parseAsStringLiteral(ids).withDefault(ids[0]).withOptions({ history: "replace", scroll: false, clearOnDefault: true }),
+    parseAsStringLiteral(ids).withDefault(props.defaultTab && ids.includes(props.defaultTab) ? props.defaultTab : ids[0]).withOptions({ history: "replace", scroll: false, clearOnDefault: true }),
   );
   return <TabsView {...props} index={Math.max(0, ids.indexOf(selected))} onSelect={(i) => setSelected(ids[i])} />;
 }

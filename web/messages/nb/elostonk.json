@@ -34,7 +34,7 @@
     "note": "EloStonk er gratis, uten innsats og uten premier."
   },
   "squad": {
-    "signIn": "<link>Logg inn</link> for å velge laget ditt. Tabellene og statistikken er åpne for alle.",
+    "signIn": "<link>Logg inn</link> for å velge laget ditt. Det er helt gratis :) Tabellene og statistikken er åpne for alle.",
     "title": "Laget ditt for {date}",
     "locks": "Låses {time} · {hours}",
     "hours": {
@@ -131,7 +131,8 @@
     "winsTitle": "Runder vunnet i ligaen"
   },
   "leagues": {
-    "signIn": "<link>Logg inn</link> for å lage eller bli med i en liga.",
+    "signIn": "<link>Logg inn</link> for å lage eller bli med i en liga. Det er helt gratis :)",
+    "signInToJoin": "Du må være logget inn for å bli med i eller lage en liga. <link>Logg inn</link>, så er du i gang. Det er helt gratis :)",
     "members": {
       "one": "{count} medlem",
       "other": "{count} medlemmer"
@@ -149,7 +150,7 @@
     "join": "Bli med i en liga",
     "codeLabel": "Kode",
     "public": "Åpen liga",
-    "publicHelp": "Står på listen for alle som er logget inn, og hvem som helst kan bli med.",
+    "publicHelp": "Står på listen for alle, og hvem som helst kan bli med.",
     "privateHelp": "Privat: bare de med lenken eller koden kan bli med.",
     "publicTitle": "Åpne ligaer",
     "isPublic": "En åpen liga: hvem som helst kan bli med.",

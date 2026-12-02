@@ -23,8 +23,8 @@
       "description": "En gratis konto gir deg ting bare for deg.",
       "link": "Logg inn eller lag en konto"
     },
-    "player": "Er dette deg? <link>Logg inn</link> for din egen oversikt og et varsel når du er med i en trekning.",
-    "draw": "<link>Logg inn</link> for å få et varsel på mobilen når du er med i en trekning."
+    "player": "Er dette deg? <link>Logg inn</link> for din egen oversikt og et varsel når du er med i en trekning. Det er helt gratis :)",
+    "draw": "<link>Logg inn</link> for å få et varsel på mobilen når du er med i en trekning. Det er helt gratis :)"
   },
   "signIn": {
     "intro": "Gratis, og alle sidene er fortsatt åpne for alle. En konto gir deg ting bare for deg.",
@@ -230,7 +230,7 @@
     "voted": "Stemt",
     "unvote": "Trekk stemmen din for «{title}»",
     "voteFor": "Stem på «{title}»",
-    "signIn": "<link>Logg inn</link> for å stemme og foreslå ideer.",
+    "signIn": "<link>Logg inn</link> for å stemme og foreslå ideer. Det er helt gratis :)",
     "status": {
       "pending": "Venter på å bli sett på",
       "open": "Åpen",

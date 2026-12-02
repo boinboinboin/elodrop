@@ -2,7 +2,7 @@
 -- Run with `pnpm dlx supabase test db` (the local stack running).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(59);
 
 insert into auth.users (id, email, created_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@example.com', now() - interval '40 days', 'authenticated', 'authenticated'),
@@ -135,6 +135,10 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 update stonk_leagues set is_public = true;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c3');
 select is((select members from stonk_public_leagues), 2, 'a public league is listed, with its size');
+select set_config('role', 'anon', true), set_config('request.jwt.claims', '', true);
+select is((select members from stonk_public_leagues), 2, 'and to those signed out');
+select throws_ok($$select count(*) from public.stonk_leagues$$, '42501', null, 'who can''t read the leagues themselves');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c3');
 select lives_ok($$select join_public_league((select id from stonk_public_leagues))$$, 'and joined without its code');
 select is((select count(*)::integer from stonk_leagues), 1, 'the new member sees it');
 select pg_temp.as_owner();

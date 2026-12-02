@@ -23,8 +23,8 @@
       "description": "A free account adds things just for you.",
       "link": "Sign in or create an account"
     },
-    "player": "Is this you? <link>Sign in</link> for your own overview and a notification when you're in a draw.",
-    "draw": "<link>Sign in</link> to get a notification on your phone when you're in a draw."
+    "player": "Is this you? <link>Sign in</link> for your own overview and a notification when you're in a draw. It's completely free :)",
+    "draw": "<link>Sign in</link> to get a notification on your phone when you're in a draw. It's completely free :)"
   },
   "signIn": {
     "intro": "Free, and every page stays open to everyone. An account adds things just for you.",
@@ -230,7 +230,7 @@
     "voted": "Voted",
     "unvote": "Take back your vote for “{title}”",
     "voteFor": "Vote for “{title}”",
-    "signIn": "<link>Sign in</link> to vote and suggest ideas.",
+    "signIn": "<link>Sign in</link> to vote and suggest ideas. It's completely free :)",
     "status": {
       "pending": "Waiting to be looked at",
       "open": "Open",
