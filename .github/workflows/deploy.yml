@@ -1,0 +1,60 @@
+# Production deploys, batched: pushes and merges don't build on Vercel (web/vercel.json: git.deploymentEnabled false;
+# no previews either), as builds were the biggest cost (Dec 2026: two a PR, a preview and production). Instead this
+# deploys main once a day, at the end of the nightly run (pipeline.yml, job "deploy"), on the night's fresh data, and
+# only when something the site uses changed since the live deployment. One deploy for all of a day's merges also
+# starts the pages' cache afresh once, not once a PR.
+#
+# For an urgent fix: Actions → Deploy → Run workflow (the same check: it deploys only what's new). An unchanged main
+# (a new environment variable, say) is redeployed from Vercel's dashboard instead.
+#
+# Secret: VERCEL_DEPLOY_HOOK (the project's deploy hook for main: Vercel → Settings → Git → Deploy Hooks), VERCEL_TOKEN
+# (as for the traffic watch: it reads which commit is live). Variables: VERCEL_TEAM_ID, VERCEL_PROJECT_ID.
+name: Deploy
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # What the site uses: as web/vercel.json's ignoreCommand, which Vercel still runs on the hook's build
+      - name: Deploy if the site changed
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "::error title=No deploy hook::Set the secret VERCEL_DEPLOY_HOOK (Vercel → Settings → Git → Deploy Hooks, branch main)"
+            exit 1
+          fi
+          live=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_TEAM_ID&target=production&state=READY&limit=1" \
+            | jq -r '.deployments[0].meta.githubCommitSha // empty') || live=""
+          # Unknown (no token, no answer, a commit not on main): deploy, and Vercel's ignoreCommand still skips a build
+          # with nothing new
+          if [ -n "$live" ] && git cat-file -e "$live^{commit}" 2>/dev/null \
+            && git diff --quiet "$live" HEAD -- web CHANGELOG.md package.json pnpm-lock.yaml pnpm-workspace.yaml .nvmrc patches; then
+            echo "Nothing the site uses changed since the live deployment (${live:0:7})"
+            exit 0
+          fi
+          echo "Deploying $(git rev-parse --short HEAD) (live: ${live:0:7})"
+          git log --oneline "${live:+$live..}HEAD" -- web CHANGELOG.md package.json pnpm-lock.yaml pnpm-workspace.yaml .nvmrc patches | head -20
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null
+          echo "::notice title=Deploy started::$(git rev-parse --short HEAD) is building on Vercel"
