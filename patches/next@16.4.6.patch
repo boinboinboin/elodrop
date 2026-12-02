@@ -1,0 +1,34 @@
+diff --git a/dist/client/route-params.js b/dist/client/route-params.js
+index f708e41e3a0ddb0e7e87f92cf1b90d028adcb592..e749f80879c26eea27d61794f630ef7d53b3baac 100644
+--- a/dist/client/route-params.js
++++ b/dist/client/route-params.js
+@@ -89,7 +89,11 @@ function getRenderedPathname(response) {
+     // the response will include a header that gives the rewritten pathname.
+     const rewrittenPath = response.headers.get(_approuterheaders.NEXT_REWRITTEN_PATH_HEADER);
+     if (rewrittenPath !== null) {
+-        return rewrittenPath;
++        // Patched (elodrop, patches/): behind a config rewrite, Vercel sends the rewritten path of the output file
++        // that answered, a prefetch's suffix included ("/nb/players/1.segments/_tree.segment.rsc"), and the params read
++        // from it then take the suffix ("1.segments"). The navigation mismatches its prefetch and is retried, which
++        // scrolls to the top despite scroll={false}. The page's own path, as without a rewrite.
++        return rewrittenPath.replace(/\.(?:segments\/.*|prefetch\.rsc|rsc)$/, '');
+     }
+     const pathname = urlToUrlWithoutFlightMarker(new URL(response.url)).pathname;
+     return (0, _hasbasepath.hasBasePath)(pathname) ? (0, _removebasepath.removeBasePath)(pathname) : pathname;
+diff --git a/dist/esm/client/route-params.js b/dist/esm/client/route-params.js
+index 32ec9ca8935ba7f9294e970ef544ee78c541da58..d692302890f95e47a2500e3db02589ae751cabb1 100644
+--- a/dist/esm/client/route-params.js
++++ b/dist/esm/client/route-params.js
+@@ -31,7 +31,11 @@ export function getRenderedPathname(response) {
+     // the response will include a header that gives the rewritten pathname.
+     const rewrittenPath = response.headers.get(NEXT_REWRITTEN_PATH_HEADER);
+     if (rewrittenPath !== null) {
+-        return rewrittenPath;
++        // Patched (elodrop, patches/): behind a config rewrite, Vercel sends the rewritten path of the output file
++        // that answered, a prefetch's suffix included ("/nb/players/1.segments/_tree.segment.rsc"), and the params read
++        // from it then take the suffix ("1.segments"). The navigation mismatches its prefetch and is retried, which
++        // scrolls to the top despite scroll={false}. The page's own path, as without a rewrite.
++        return rewrittenPath.replace(/\.(?:segments\/.*|prefetch\.rsc|rsc)$/, '');
+     }
+     const pathname = urlToUrlWithoutFlightMarker(new URL(response.url)).pathname;
+     return hasBasePath(pathname) ? removeBasePath(pathname) : pathname;

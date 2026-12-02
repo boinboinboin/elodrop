@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.25 (2026-12-02)
+
+- Switching between a tournament's classes, table orders or views no longer jumps to the top of the page: you stay where you were, as on the English pages. The fix is in how Norwegian pages load after a click, so other links meant to keep your place there do too, and the browser no longer makes a round of extra requests after such clicks.
+
 ## v1.39.24 (2026-12-01)
 
 - For those running the site: the traffic watch now runs every 3 hours as meant, started from Supabase (GitHub started it every 9 hours or so), and each run looks back to the last one, judging by its busiest 6 hours, so a late run leaves no hours unseen. A scraper's one-hour burst on 30 November (half that day's ISR writes) fell between two runs 14 hours apart; it would now raise an ISR spike issue.
