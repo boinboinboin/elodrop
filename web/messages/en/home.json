@@ -50,6 +50,15 @@
     "pair": "{a} against {b}",
     "link": "Compare two players"
   },
+  "elostonk": {
+    "title": "EloStonk",
+    "description": "The fantasy game on Elo ratings: pick 5 players, make one captain, and score from how much better than expected they play each round.",
+    "teaser": "Each match scores 100 × (the result − the chance of winning)",
+    "win": "A win",
+    "loss": "A loss",
+    "captain": "Your captain's points count twice.",
+    "link": "Play EloStonk"
+  },
   "howItWorks": {
     "title": "How does Elodrop work?",
     "description": "How a rating is worked out, in plain words, and every formula behind it for the big nerds.",

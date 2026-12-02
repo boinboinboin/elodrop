@@ -2,7 +2,8 @@
 // same data as its page, and each shown its own way: the number ones as a list, the strongest clubs
 // with their logos, the predicted Eliteserien table as bars, the week's biggest upset as one big
 // chance, the next tournament's luckiest draw, and the top two men head to head as a split bar. Players are
-// linked through PlayerName.
+// linked through PlayerName. EloStonk's is the exception: its tables are read in the browser, so it shows its scoring,
+// the examples in its rules (How it works), and reads nothing.
 import { ArrowRight } from "@/components/SVG";
 import Team from "@/components/clubs/Team";
 import ChanceBar from "@/components/head-to-head/ChanceBar";
@@ -191,6 +192,40 @@ export async function HeadToHeadGlimpse() {
       <p className="mt-4">
         <Link href={headToHeadHref(a.id, b.id, "men")} className={TEXT_LINK}>{t("home.headToHead.pair", { a: a.name, b: b.name })} <ArrowRight /></Link>
       </p>
+    </>
+  );
+}
+
+// EloStonk's examples (its rules, "Points"): a win at a 20 % chance, a win at 90 % and a loss at 90 %, each match
+// scoring STONK_SCALE × (the result − the chance), as the pipeline scores it (pipeline/site/elostonk.mjs)
+const STONK_SCALE = 100;
+const STONK_EXAMPLES = [
+  { result: 1, chance: 0.2 },
+  { result: 1, chance: 0.9 },
+  { result: 0, chance: 0.9 },
+] as const;
+
+/** EloStonk: what a match scores, a surprise far more than an expected win */
+export async function EloStonkGlimpse() {
+  const { t, signed, pct } = await getI18n();
+  return (
+    <>
+      <Teaser>{t("home.elostonk.teaser")}</Teaser>
+      <ul>
+        {STONK_EXAMPLES.map(({ result, chance }) => {
+          const points = Math.round(STONK_SCALE * (result - chance));
+          return (
+            <li key={`${result}-${chance}`} className={`${ROW} py-2 flex items-baseline justify-between gap-3`}>
+              <span className="min-w-0">
+                <span className="font-semibold">{t(result ? "home.elostonk.win" : "home.elostonk.loss")}</span>
+                <span className="block text-sm text-gray-600">{t("home.howItWorks.chance", { chance: pct(chance) })}</span>
+              </span>
+              <span className={`text-xl font-semibold tabular-nums ${toneClass(points)}`}>{signed(points, 0)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-gray-600 mt-3">{t("home.elostonk.captain")}</p>
     </>
   );
 }

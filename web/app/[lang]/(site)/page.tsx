@@ -6,7 +6,7 @@ import { ArrowRight, Instagram } from "@/components/SVG";
 import FollowingCard from "@/components/account/FollowingCard";
 import SignUpCard from "@/components/account/SignUpCard";
 import { HowItWorksGlimpse, WhatsNewGlimpse } from "@/components/home/AboutGlimpses";
-import { ClubsGlimpse, EliteserienGlimpse, HeadToHeadGlimpse, RankingsGlimpse, TournamentsGlimpse, UpsetsGlimpse } from "@/components/home/Glimpses";
+import { ClubsGlimpse, EliteserienGlimpse, EloStonkGlimpse, HeadToHeadGlimpse, RankingsGlimpse, TournamentsGlimpse, UpsetsGlimpse } from "@/components/home/Glimpses";
 import HomeCard from "@/components/home/HomeCard";
 import JsonLd from "@/components/seo/JsonLd";
 import Link from "@/components/ui/Link";
@@ -16,6 +16,7 @@ import { BUTTON, ICON_BUTTON, TEXT_LINK } from "@/components/ui/styles";
 import SiteStats from "@/components/content/SiteStats";
 import { getSiteNumbers, SITE_NUMBERS } from "@/data/siteNumbers";
 import { getI18n } from "@/messages/server";
+import { ACCOUNTS } from "@/utils/account";
 import { PALETTE, SIDE_COLORS } from "@/utils/chart";
 import { LAUNCH_YEAR } from "@/utils/changelog";
 import { absoluteUrl, pageMetadata } from "@/utils/metadata";
@@ -23,7 +24,8 @@ import { INSTAGRAM_URL } from "@/utils/hrefs";
 import { hyphenate } from "@/utils/hyphenate";
 
 // Each card's colour: the first five chart colours, which are apart in every pair, and head to head
-// its two sides' (the first two), so no card shares a colour with one next to it, in two columns or three
+// its two sides' (the first two), so no card shares a colour with one next to it, in two columns or three. EloStonk,
+// last and only where the site has accounts (its page is), the sixth.
 const CARDS = [
   { key: "rankings", href: "/rankings", Glimpse: RankingsGlimpse, colors: [PALETTE[0]] },
   { key: "clubs", href: "/clubs", Glimpse: ClubsGlimpse, colors: [PALETTE[1]] },
@@ -31,6 +33,7 @@ const CARDS = [
   { key: "upsets", href: "/upsets", Glimpse: UpsetsGlimpse, colors: [PALETTE[3]] },
   { key: "tournaments", href: "/tournaments", Glimpse: TournamentsGlimpse, colors: [PALETTE[4]] },
   { key: "headToHead", href: "/head-to-head", Glimpse: HeadToHeadGlimpse, colors: SIDE_COLORS },
+  ...(ACCOUNTS ? ([{ key: "elostonk", href: "/elostonk", Glimpse: EloStonkGlimpse, colors: [PALETTE[5]] }] as const) : []),
 ] as const;
 // The pages about the site, below: colours apart from the cards above them in two columns
 const ABOUT_CARDS = [

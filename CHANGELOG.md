@@ -8,6 +8,13 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.26 (2026-12-02)
+
+- EloStonk opens on the leaderboard when you're not signed in (your squad when you are).
+- EloStonk's leagues are open to look at without signing in: the public leagues, and the forms to make or join one. Joining or making a league asks you to sign in first.
+- The front page has an EloStonk card, with what a match scores.
+- Every invitation to sign in now says it's completely free :)
+
 ## v1.39.25 (2026-12-02)
 
 - Switching between a tournament's classes, table orders or views no longer jumps to the top of the page: you stay where you were, as on the English pages. The fix is in how Norwegian pages load after a click, so other links meant to keep your place there do too, and the browser no longer makes a round of extra requests after such clicks.
