@@ -15,6 +15,7 @@
 # Every night (any of these) also refreshes what changed in the Studio (clubs, badges, halls, tournaments), and
 # everything if the last run's refresh failed.
 # Sundays also rescan the whole season's tournament draws.
+# Last, it deploys the site's code merged since the live deployment (deploy.yml): merges don't deploy on their own.
 #
 # When: 01:15 UTC (02:15 Norwegian winter time, 03:15 summer time), started by Supabase's cron job
 # (supabase/migrations/20261130120000_pipeline_nightly.sql) as a dispatch with `nightly`, which runs as a
@@ -342,3 +343,11 @@ jobs:
       - name: Save the fingerprint
         if: steps.build.outputs.mode != 'none'
         run: cp fingerprint.txt data/build-fingerprint.txt && rclone copyto data/build-fingerprint.txt "$RAW/build-fingerprint.txt"
+
+  # The day's merges, built once on the night's data (deploy.yml; it deploys only when the site's code changed). Also
+  # after a failed run: the code doesn't wait on the data.
+  deploy:
+    needs: pipeline
+    if: ${{ !cancelled() && needs.pipeline.result != 'skipped' }}
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
