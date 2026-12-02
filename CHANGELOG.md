@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.29 (2026-12-02)
+
+- For those running the site: the nightly run starts an hour later, at 02:15 UTC (03:15 in Norway in winter, 04:15 in summer), and so does its deploy of the day's changes.
+
 ## v1.39.28 (2026-12-02)
 
 - For those running the site: changes reach the site once a day instead of with every merge. The nightly run deploys at its end when the site's code changed, on that night's data, and an urgent fix can be deployed at once from GitHub Actions (Deploy → Run workflow). Branches no longer get preview builds. Builds were Vercel's biggest cost, two for every change.
