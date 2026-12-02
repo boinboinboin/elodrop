@@ -299,19 +299,27 @@ for (const n of flagged) {
   );
 }
 
-// Networks quiet for long enough
+// Networks quiet for long enough. Only asked once an open issue is QUIET_DAYS old: the month of firewall hits is a heavy
+// query, and Vercel times out on it now and then (408 query_timeout, Dec 2026). Then the networks wait for the next
+// run, and this one still keeps the rules and checks for an ISR spike.
 const ruleId = rules.find((r) => r.name === SCRAPER_RULE)?.id;
-if (ruleId) {
-  const hits = await query("vercel.firewall_action.count", {
-    filter: `waf_rule_id eq '${ruleId}'`,
-    groupBy: ["asn_id"],
-    from: hoursAgo(QUIET_DAYS * 24),
-  });
-  const active = new Set(hits.filter((h) => h.value > 0).map((h) => String(h.asn_id)));
-  for (const issue of open) {
+const ageInDays = (issue) => (Date.now() - Date.parse(issue.created_at)) / 86400_000;
+const due = open.filter((issue) => asnOf(issue) && ageInDays(issue) >= QUIET_DAYS);
+if (ruleId && due.length) {
+  let hits = null;
+  try {
+    hits = await query("vercel.firewall_action.count", {
+      filter: `waf_rule_id eq '${ruleId}'`,
+      groupBy: ["asn_id"],
+      from: hoursAgo(QUIET_DAYS * 24),
+    });
+  } catch (error) {
+    console.warn(`Couldn't read the firewall hits of ${QUIET_DAYS} days, so no network is let go this run: ${error.message}`);
+  }
+  const active = new Set((hits ?? []).filter((h) => h.value > 0).map((h) => String(h.asn_id)));
+  for (const issue of hits ? due : []) {
     const asn = asnOf(issue);
-    const age = (Date.now() - Date.parse(issue.created_at)) / 86400_000;
-    if (!asn || age < QUIET_DAYS || active.has(asn)) continue;
+    if (active.has(asn)) continue;
     console.log(`Quiet for ${QUIET_DAYS} days: AS${asn}`);
     challenged.delete(asn);
     await closeIssue(issue, `No requests from AS${asn} in ${QUIET_DAYS} days: taken out of "${SCRAPER_RULE}".`);
