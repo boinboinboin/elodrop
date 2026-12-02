@@ -17,10 +17,10 @@
 # Sundays also rescan the whole season's tournament draws.
 # Last, it deploys the site's code merged since the live deployment (deploy.yml): merges don't deploy on their own.
 #
-# When: 01:15 UTC (02:15 Norwegian winter time, 03:15 summer time), started by Supabase's cron job
-# (supabase/migrations/20261130120000_pipeline_nightly.sql) as a dispatch with `nightly`, which runs as a
-# scheduled run. GitHub's own schedule started it 7 to 9 hours late (Nov 2026), so it's only the
-# fallback now: it stops at once when a dispatched run already succeeded that day (UTC).
+# When: 02:15 UTC (03:15 Norwegian winter time, 04:15 summer time), started by Supabase's cron job
+# (supabase/migrations/20261130120000_pipeline_nightly.sql, the time in *_pipeline_nightly_later.sql) as a dispatch
+# with `nightly`, which runs as a scheduled run. GitHub's own schedule started it 7 to 9 hours late (Nov 2026), so it's
+# only the fallback now: it stops at once when a dispatched run already succeeded that day (UTC).
 #
 # Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (an R2 API token with read and
 # write on both buckets), REVALIDATE_SECRET (as on the site), SANITY_WRITE_TOKEN (an Editor token
@@ -32,7 +32,7 @@ name: Pipeline
 
 on:
   schedule:
-    - cron: "15 1 * * *" # the fallback for Supabase's start (see the top); hours late in practice
+    - cron: "15 2 * * *" # the fallback for Supabase's start (see the top); hours late in practice
   workflow_dispatch:
     inputs:
       rescan:
