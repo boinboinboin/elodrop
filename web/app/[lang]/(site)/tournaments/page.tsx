@@ -1,6 +1,6 @@
 // Tournaments with a published draw and draw luck (pipeline/draws/upcoming.mjs): the ones being played,
-// upcoming ones, played ones by month (tagged when results are still missing), and how the
-// predictions turned out over the season.
+// upcoming ones, played ones by month (tagged when results are still missing; earlier seasons' too), and how the
+// predictions turned out over this season (its tournaments only).
 import type { Metadata } from "next";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import PredictionStats, { luckFit } from "@/components/tournaments/PredictionStats";
@@ -10,6 +10,7 @@ import Section from "@/components/ui/Section";
 import { getTournamentsIndex } from "@/data/tournaments";
 import { getI18n } from "@/messages/server";
 import type { TournamentSummary } from "@/types";
+import { seasonLabel } from "@/utils/format";
 import { tournamentHref } from "@/utils/hrefs";
 import { pageMetadata } from "@/utils/metadata";
 import { cancelledReason } from "@/utils/tournament";
@@ -87,12 +88,13 @@ async function Content() {
     months.set(month, [...(months.get(month) ?? []), tour]);
   }
   const season = index?.evaluation;
+  const seasonTitle = index?.season ? t("tournaments.predictions.titleSeason", { season: seasonLabel(index.season) }) : t("tournaments.predictions.title");
   const fit = season ? luckFit(season) : null;
 
   return (
     <>
       {season && season.winners > 0 && (
-        <Section title={t("tournaments.predictions.title")}>
+        <Section title={seasonTitle}>
           <PredictionStats ev={season} />
           <div className="text-gray-700 max-w-3xl space-y-3">
             {blocks("tournaments.list.predictionsExplained")}

@@ -29,6 +29,7 @@
   },
   "predictions": {
     "title": "Hvordan prediksjonene gikk",
+    "titleSeason": "Hvordan prediksjonene gikk, {season}",
     "eventsPlayed": "Klasser ferdigspilt",
     "ofTotal": "av {total}",
     "favouritesWon": "Favoritter som vant",

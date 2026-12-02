@@ -29,6 +29,7 @@
   },
   "predictions": {
     "title": "How the predictions turned out",
+    "titleSeason": "How the predictions turned out, {season}",
     "eventsPlayed": "Events played",
     "ofTotal": "of {total}",
     "favouritesWon": "Favourites who won",

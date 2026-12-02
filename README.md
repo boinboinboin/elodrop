@@ -24,7 +24,7 @@ The nightly run starts at 02:15 UTC (03:15 in Norway in winter, 04:15 in summer)
 
 - **Tournament results**: a tournament once its end date has passed (end dates are remembered; rechecked on Mondays), and again each night for up to a week while badmintonportalen has no results for it yet. Until then, the matches played so far come from the tournament's draw (`pipeline/draws/cup2000-results.mjs`), so a weekend's matches are rated the night after they're played.
 - **Team matches**: a league group when one of its ties, by date, was played in the last 14 days and isn't in yet (results registered late). Mondays also list the groups again and sweep every ongoing group (postponed ties).
-- **Tournament draws**: after the registration deadline, until the tournament has ended and been fetched once more for its final results. Sundays rescan the whole season.
+- **Tournament draws**: after the registration deadline, until the tournament has ended and been fetched once more for its final results. Sundays rescan the whole season. An earlier season's draws are fetched by hand, one season per run (Pipeline → Run workflow with `from`, e.g. 2026-01-01); before 2026 they are kept for analysis only, without pages (`DRAW_PAGES_FROM` in `pipeline/draws/cup2000-results.mjs`).
 - **Official ranking**: Wednesday to Friday, when it's published; the lists only when a new version is out.
 - **Player register and clubs**: Mondays.
 - **Birth years**: every night, for players not seen before.

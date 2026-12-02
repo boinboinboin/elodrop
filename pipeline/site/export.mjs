@@ -44,6 +44,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { achievements, achievementStats } from "./achievements.mjs";
 import { osloToday, stonkFiles } from "./elostonk.mjs";
+import { DRAW_PAGES_FROM } from "../draws/cup2000-results.mjs";
 import { rankedIn } from "../rating/rules.mjs";
 import { fillFromMerged, mergedIds } from "../rating/same-players.mjs";
 import { PIPELINE as DIR } from "../paths.mjs";
@@ -135,8 +136,10 @@ const tooYoung = (id) => birthYears[id] != null && thisYear - birthYears[id] <= 
 const RECENT_MATCHES = 20;
 // The badges each player has earned, newest first (achievements.mjs)
 const awards = achievements();
-// Tournaments with a draw, and their pages: badmintonportalen tournament id -> Cup2000 id
-const tournaments = optional("upcoming.json");
+// Tournaments with a draw, and their pages: badmintonportalen tournament id -> Cup2000 id. Earlier seasons' draws
+// before DRAW_PAGES_FROM are kept for analysis only (data/upcoming), without pages or links
+const drawsIndex = optional("upcoming.json");
+const tournaments = drawsIndex.tournaments ? { ...drawsIndex, tournaments: drawsIndex.tournaments.filter((t) => !t.startDate || t.startDate >= DRAW_PAGES_FROM) } : drawsIndex;
 const tournamentLinks = new Map((tournaments.tournaments ?? []).filter((t) => t.portalenId).map((t) => [String(t.portalenId), t.cup2000Id]));
 /**
  * The tournament pages a player's matches and badges link to: only their own tournaments, so a tournament page added
@@ -225,9 +228,7 @@ if (existsSync(`${DATA}/team-matches`)) {
 
 // Tournaments with a draw
 write("tournaments/index.json", tournaments);
-if (existsSync(`${DATA}/upcoming`)) {
-  for (const f of readdirSync(`${DATA}/upcoming`).filter((f) => f.endsWith(".json"))) write(`tournaments/${f}`, read(`upcoming/${f}`));
-}
+for (const { cup2000Id } of tournaments.tournaments ?? []) write(`tournaments/${cup2000Id}.json`, read(`upcoming/${cup2000Id}.json`));
 // Tournaments whose draw moved to another Cup2000 tournament (upcoming.mjs dropMovedDraws): old id → new, so
 // their old page sends visitors on
 write("tournaments/moved.json", optional("upcoming-moved.json"));

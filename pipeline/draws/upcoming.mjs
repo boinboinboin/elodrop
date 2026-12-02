@@ -12,18 +12,24 @@
 //                                             registration has closed, played ones too (finished
 //                                             ones already fetched after they ended are kept,
 //                                             unless results are still missing: the weekly check)
+//        node draws/upcoming.mjs --season 2025 --from 2026-01-01   the same, only the tournaments starting on
+//                                             or after that day (filling in an earlier season's draws)
 //        node draws/upcoming.mjs --portalen 7076    one tournament by its badmintonportalen id
 //        node draws/upcoming.mjs --cup2000 11094    one tournament by its Cup2000 id (the badmintonportalen
 //                                             tournament is found by its link to the draw)
 //        node draws/upcoming.mjs --portalen 7111 --cup2000 11120   both, for a tournament whose page on
 //                                             badmintonportalen doesn't link to its draw
-//        node draws/upcoming.mjs --offline          recalculate every saved tournament from its saved draw
-//                                             and entry list (after rate.mjs), without fetching
+//        node draws/upcoming.mjs --offline          recalculate the saved tournaments from their saved draw
+//                                             and entry list (after rate.mjs), without fetching: this
+//                                             season's, and earlier seasons' only when not analysed yet
+//                                             or on an earlier rating scale (finished seasons are kept)
+//        --all                                with --offline: every saved tournament, earlier seasons
+//                                             too (after the parsing or the analysis changes)
 //        node draws/upcoming.mjs --fetch-only       only download the draws (with --season too), without
 //                                             analysing them (then --offline does that)
 //        --refetch                            fetch finished tournaments again
 //        --unlock                             analyse started tournaments again (with --offline:
-//                                             every saved one), locking them as they are now
+//                                             every saved one, as --all), locking them as they are now
 // Run after rate.mjs. Writes data/upcoming/<cup2000 id>.json and the list data/upcoming.json; the
 // fetched Cup2000 pages and entry list are kept in data/upcoming/raw/<cup2000 id>.json. A tournament
 // whose draw moved to another Cup2000 tournament keeps only the new one (data/upcoming-moved.json:
@@ -137,16 +143,15 @@ const stagePlaces = (title) => {
   return one ? [+one[1], +one[1] + 1] : null;
 };
 
-// The service pages of one event (class c, event code e): its groups and knockout stages
+// The service pages of one event (class c, event code e): its groups and knockout stages, in order (asked for
+// together: fetch-tournament.mjs keeps to a few requests at a time)
 async function fetchEventPages(id, c, e) {
   const top = await service(id, { c, e });
   if (top.renderMethod !== 2) return [{ ...top, stage: 0, stageTitle: unescape(top.data[0]) }];
-  const pages = [];
-  for (const [p, groups, title] of top.data) {
-    if (groups > 0) for (let g = 1; g <= groups; g++) pages.push({ ...(await service(id, { c, e, p, g })), stage: p, stageTitle: unescape(title) });
-    else pages.push({ ...(await service(id, { c, e, p })), stage: p, stageTitle: unescape(title) });
-  }
-  return pages;
+  const asks = top.data.flatMap(([p, groups, title]) =>
+    (groups > 0 ? Array.from({ length: groups }, (_, i) => ({ c, e, p, g: i + 1 })) : [{ c, e, p }]).map((params) => ({ params, title })),
+  );
+  return Promise.all(asks.map(async ({ params, title }) => ({ ...(await service(id, params)), stage: params.p, stageTitle: unescape(title) })));
 }
 
 // One event as a draw-sim event, with its entries' names and, once played, its results: the
@@ -301,11 +306,10 @@ async function fetchDraws(id) {
   if (!front) throw new Error(`Cup2000 tournament ${id} not found`);
   const events = [];
   for (const [, cls, links] of front.data.matchAll(/<tr><td>([^<]+)<\/td><td>(.*?)<\/td><\/tr>/g)) {
-    for (const [, c, e] of links.matchAll(/[?&]c=(\d+)&e=(\d+)"/g)) {
-      if (EVENTS[e]) events.push({ className: unescape(cls).trim(), e: +e, pages: await fetchEventPages(id, c, e) });
-    }
+    for (const [, c, e] of links.matchAll(/[?&]c=(\d+)&e=(\d+)"/g)) if (EVENTS[e]) events.push({ className: unescape(cls).trim(), c, e: +e });
   }
-  return events;
+  // (all events together, in order)
+  return Promise.all(events.map(async ({ className, c, e }) => ({ className, e, pages: await fetchEventPages(id, c, e) })));
 }
 
 // ---- Official seeding: the ranking points ----
@@ -608,6 +612,13 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
     // No draw yet, or nothing to play (a single entry)
     if (!parsed || parsed.entries.length < 2) continue;
     const { event, results } = parsed;
+    // A second group stage (Ålesundsvippen 2026's SEN C men's singles: the three group winners in a final group, not
+    // a knockout) can't be simulated: the event is left out, the rest of the tournament kept
+    const grouped = event.groups.flatMap((g) => g.slots);
+    if (new Set(grouped).size !== grouped.length) {
+      console.error(`  ${d.className} ${EVENTS[d.e]?.discipline ?? d.e}: entries in two group stages, left out (not supported)`);
+      continue;
+    }
     // An X class's stages decide places also when their titles don't say so ("Semi-/Finale",
     // "Sluttspill 2"): the main knockout 1–4, then each further stage the next two
     if (/\sX$/.test(d.className) && event.stages.length > 1) {
@@ -846,6 +857,12 @@ const offline = process.argv.includes("--offline");
 const fetchOnly = process.argv.includes("--fetch-only");
 const refetch = process.argv.includes("--refetch");
 const unlock = process.argv.includes("--unlock");
+// With --season: only the tournaments starting on or after this day
+const from = arg("--from");
+if (from && (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !arg("--season"))) throw new Error("--from takes a day (YYYY-MM-DD), with --season");
+// This season's first day (1 July): tournaments that ended before it are of a finished season
+const season = +seasonId(today).slice(3);
+const seasonStart = `${season}-07-01`;
 const savedRaw = (cupId) => (existsSync(`${OUT}/raw/${cupId}.json`) ? JSON.parse(readFileSync(`${OUT}/raw/${cupId}.json`, "utf8")) : null);
 
 // Moved draws: a tournament whose page on badmintonportalen links to another Cup2000 tournament than
@@ -900,13 +917,17 @@ if (!offline) {
     const lateResults = new Set(
       [...analysesByPortalen().values()].filter((a) => recheckDue(a.endDate, weekly) && missingResults(a).length).map((a) => a.portalenId),
     );
-    const candidates = plan.filter((t) => t.deadline <= today && (weekly || t.deadline >= addDays(today, -45) || lateResults.has(t.tournamentId)));
+    // (--from: the registration closes days or weeks before the start, so one that closed long before can't start after it)
+    const candidates = plan.filter(
+      (t) => t.deadline <= today && (weekly || t.deadline >= addDays(today, -45) || lateResults.has(t.tournamentId)) && (!from || t.deadline >= addDays(from, -60)),
+    );
     for (const t of candidates) {
       const info = await entryList(t.classId);
       const missing = lateResults.has(t.tournamentId);
       // Not a season: the ones not over yet, and the ones that ended in the last week (fetched once
       // more after they ended, for the final results; after that the saved draw is used, below)
       if (!info.endDate || (!weekly && !missing && info.endDate < addDays(today, -7))) continue;
+      if (from && (info.startDate ?? info.endDate) < from) continue;
       if (arg("--cup2000") && info.cup2000Id !== +arg("--cup2000")) continue;
       if (!info.cup2000Id) info.cup2000Id = findCup2000(info, t.title);
       if (!info.cup2000Id) {
@@ -928,7 +949,18 @@ if (!offline) {
     }
   }
 } else {
-  targets = readdirSync(`${OUT}/raw`).filter((f) => f.endsWith(".json")).map((f) => ({ raw: JSON.parse(readFileSync(`${OUT}/raw/${f}`, "utf8")) }));
+  // A finished season's tournament (backfilled with --season … --from …) is analysed once and then left as it is,
+  // so earlier seasons don't add to every night's run: unless it's on an earlier rating scale, or with --all/--unlock
+  const all = process.argv.includes("--all") || unlock;
+  const finished = (f) => {
+    if (all || !existsSync(`${OUT}/${f}`)) return false;
+    const a = JSON.parse(readFileSync(`${OUT}/${f}`, "utf8"));
+    return !!a.endDate && a.endDate < seasonStart && a.ratingScale === R.RATING_SCALE;
+  };
+  const files = readdirSync(`${OUT}/raw`).filter((f) => f.endsWith(".json"));
+  const kept = files.filter(finished);
+  if (kept.length) console.error(`${kept.length} tournaments of finished seasons kept as they are (--all analyses them again)`);
+  targets = files.filter((f) => !kept.includes(f)).map((f) => ({ raw: JSON.parse(readFileSync(`${OUT}/raw/${f}`, "utf8")) }));
 }
 
 for (const target of targets) {
@@ -1005,7 +1037,7 @@ if (!offline) {
 
 if (fetchOnly) process.exit(0);
 
-// The list of tournaments, newest first, and the season's evaluation summed over them. A file
+// The list of tournaments, newest first, and this season's evaluation summed over its tournaments (below). A file
 // without its organiser (analysed before organisers were kept, or before Cup2000's list had it) gets
 // it once the list has it: played tournaments aren't analysed again
 const tournaments = readdirSync(OUT)
@@ -1027,10 +1059,12 @@ const tournaments = readdirSync(OUT)
     missing: events.filter((e) => e.resultsMissing).length,
   }))
   .sort((a, b) => (b.startDate ?? "").localeCompare(a.startDate ?? ""));
+// The season's evaluation: this season's tournaments only (from 1 July), as the site calls it this season's; earlier
+// seasons' tournaments (--season 2025 --from …) don't count
 const total = { events: 0, winners: 0, favouritesWon: 0, favouritesExpected: 0, winnerChance: 0, logLoss: 0, luck: { rounds: { n: 0, xx: 0, xy: 0, yy: 0 }, places: { n: 0, xx: 0, xy: 0, yy: 0 } } };
-for (const { evaluation: ev } of tournaments) {
-  if (!ev) continue;
+for (const { evaluation: ev, startDate } of tournaments) {
+  if (!ev || !startDate || startDate < seasonStart) continue;
   for (const k of ["events", "winners", "favouritesWon", "favouritesExpected", "winnerChance", "logLoss"]) total[k] = round(total[k] + ev[k], 3);
   for (const m of ["rounds", "places"]) for (const k of ["n", "xx", "xy", "yy"]) total.luck[m][k] = round(total.luck[m][k] + ev.luck[m][k], 3);
 }
-writeFileSync(`${DIR}data/upcoming.json`, JSON.stringify({ generatedAt: new Date().toISOString(), evaluation: total, tournaments }, null, 1));
+writeFileSync(`${DIR}data/upcoming.json`, JSON.stringify({ generatedAt: new Date().toISOString(), season, evaluation: total, tournaments }, null, 1));
