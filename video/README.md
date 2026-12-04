@@ -40,6 +40,26 @@ Compositions: `<race>-portrait` (1080×1920, Reels/TikTok/Shorts) and `<race>-la
   clubs, by club strength (combined: the average standard score in all five pools), every club, also those since
   closed
 
+The club races also come as **v2**, portrait only, with who makes up each club's strength:
+- `clubs-v2-lines-<pool>-portrait` (`src/LineRace.tsx`): a line race. The clubs' strength over the last three years (the
+  window scrolls with the week shown, fixed while the first three years fill it), each line ending in its club's logo,
+  and under it the top 10 as a list with the players or pairs counted in each club's strength that week (surnames, a
+  pair joined by "/": "Flåtten/J. Østhassel · Bøhn/Marum · S. Østhassel/Smith"). `clubs-v2-lines-combined-portrait`
+  shows each club's rank in the five pools instead ("HS 2 · DS 1 · HD 1 · DD 1 · MD 1").
+- `clubs-v2-bars-<pool>-portrait`: the bar race with the players counted on a second line in each bar, cut short with
+  … on the shorter bars.
+
+`export-races.mjs` saves what they need in the club races' JSON: `contributors` (each club's players or pairs counted,
+as periods `[firstWeek, [[id], [id, id], ...]]`, from the same `clubStrength` result as its strength) with `names`, and
+for the combined race `poolRanks` (its rank in men's, women's singles, men's, women's doubles and mixed doubles, as
+periods `[firstWeek, ranks]`). Rendering them:
+
+```sh
+for pool in men women mensDoubles womensDoubles mixedDoubles combined; do
+  npx remotion render clubs-v2-lines-$pool-portrait out/clubs-v2/clubs-v2-lines-$pool-portrait.mp4
+done
+```
+
 A player who leaves a list altogether (aged out, or not played for 12 months) fades out where they stood; one who
 drops below 10th slides down out of view.
 

@@ -126,6 +126,12 @@ for (const f of readdirSync(`${PIPELINE}data/history`)) {
 const seniorActive = activeByWeek(senior);
 const juniorActive = activeByWeek(junior);
 const clubStrengths = {}; // pool -> week -> Map(club -> strength), for the check and the combined score
+// pool -> week -> Map(club -> the players or pairs counted, best first, as ids), for the club videos (v2) to show
+const clubContributors = {};
+// week -> Map(club -> its rank in each pool, as POOL_ORDER), for the clubs in the combined list: the combined v2 video
+const POOL_ORDER = ["men", "women", "mensDoubles", "womensDoubles", "mixedDoubles"];
+const clubPoolRanks = [];
+const playerNames = new Map();
 
 for (let w = 0; w < weekCount; w++) {
   const day = weekEnd(w);
@@ -146,15 +152,19 @@ for (let w = 0; w < weekCount; w++) {
       });
     }
     // Clubs: members by the week's rating, the places a club can't fill at the lowest of the week's active players
-    const shown = byWeek[w].map((e) => ({ club: e.club, rating: e.shown, gender: e.gender }));
+    const shown = byWeek[w].map((e) => ({ id: e.id, name: e.name, club: e.club, rating: e.shown, gender: e.gender }));
     const byClub = Map.groupBy(shown.filter((e) => e.club), (e) => e.club);
     const replacement = replacementRating(pool, shown);
     const list = [];
+    const counted = new Map();
     for (const [club, members] of byClub) {
       members.sort((a, b) => b.rating - a.rating);
       const result = clubStrength(pool, members, replacement);
-      if (result) list.push([club, Math.round(result.strength)]);
+      if (!result) continue;
+      list.push([club, Math.round(result.strength)]);
+      counted.set(club, result.filled.map((slot) => slot.map((m) => (playerNames.set(m.id, m.name), m.id))));
     }
+    ((clubContributors[pool] ??= [])[w] = counted);
     list.sort((a, b) => b[1] - a[1]);
     strengths[pool] = new Map(list);
     ((clubStrengths[pool] ??= [])[w] = strengths[pool]);
@@ -178,6 +188,9 @@ for (let w = 0; w < weekCount; w++) {
       for (const club of listed) scores.set(club, scores.get(club) + (strengths[pool].get(club) - mean) / sd / pools.length);
     }
     add("clubs-combined", w, [...scores].map(([club, s]) => [club, hundredths(s)]).sort((a, b) => b[1] - a[1]));
+    // (each pool's strengths are in ranking order)
+    const ranksIn = Object.fromEntries(POOL_ORDER.map((pool) => [pool, new Map([...strengths[pool].keys()].map((club, i) => [club, i + 1]))]));
+    clubPoolRanks[w] = new Map(listed.map((club) => [club, POOL_ORDER.map((pool) => ranksIn[pool].get(club))]));
   } else add("clubs-combined", w, []);
 
   // Combined players: a discipline not ranked in counts with its rating from when it was last played as an adult
@@ -241,8 +254,15 @@ console.log(`club strengths checked against rate.mjs: ${clubChecked}, different:
 // The current week is the club ranking itself, as in rate.mjs's club history, so the race ends on the site's list.
 // That ranking counts each player for their registered club, so a recent club change shows as a step in the last week.
 const { clubs: clubRanking } = read("ratings.json");
-for (const [pool, list] of Object.entries(clubRanking))
+for (const [pool, list] of Object.entries(clubRanking)) {
   races[`clubs-${pool}`][weekCount - 1] = list.slice(0, KEEP).map((c) => [c.club, pool === "combined" ? hundredths(c.score) : Math.round(c.strength)]);
+  if (pool === "combined") {
+    clubPoolRanks[weekCount - 1] = new Map(list.map((c) => [c.club, POOL_ORDER.map((p) => c.pools[p].rank)]));
+    continue;
+  }
+  // ... and its players counted
+  clubContributors[pool][weekCount - 1] = new Map(list.map((c) => [c.club, c.top.map((slot) => slot.map((m) => (playerNames.set(m.id, m.name), m.id)))]));
+}
 
 // Each race as the videos read it (prepare.mjs adds the logos): the weeks, everyone ever in its top 10 with their
 // value each week (null outside the top KEEP) and their club as periods [firstWeek, club], and each week's top 10
@@ -285,7 +305,39 @@ for (const [race, [group, decimals]] of Object.entries(RACES)) {
     clubs: group === "clubs" ? [[0, key]] : clubPeriods(key, pools),
   }));
   const top = byWeek.map((list) => list.slice(0, 10).map(([key]) => ids.get(key)));
-  writeFileSync(`${OUT}/${race}.json`, JSON.stringify({ list: race, group, decimals, weeks, players, top }));
+  // A club race of one pool: each club's players or pairs counted, as periods [firstWeek, [[id], [id, id], ...]] that
+  // start whenever they change, and the names of everyone in them
+  const extra = {};
+  const pool = race.replace(/^clubs-/, "");
+  if (group === "clubs" && clubContributors[pool]) {
+    const used = new Set();
+    extra.contributors = Object.fromEntries(
+      keys.map((club) => {
+        const periods = [];
+        clubContributors[pool].forEach((counted, w) => {
+          const slots = counted.get(club) ?? [];
+          if (JSON.stringify(periods.at(-1)?.[1]) !== JSON.stringify(slots)) periods.push([w, slots]);
+          slots.flat().forEach((id) => used.add(id));
+        });
+        return [ids.get(club), periods];
+      }),
+    );
+    extra.names = Object.fromEntries([...used].map((id) => [id, playerNames.get(id)]));
+  }
+  // The combined club race: each club's rank in the five pools, as periods [firstWeek, ranks] (POOL_ORDER)
+  if (race === "clubs-combined") {
+    extra.poolRanks = Object.fromEntries(
+      keys.map((club) => {
+        const periods = [];
+        clubPoolRanks.forEach((ranks, w) => {
+          const r = ranks?.get(club) ?? null;
+          if (JSON.stringify(periods.at(-1)?.[1]) !== JSON.stringify(r)) periods.push([w, r]);
+        });
+        return [ids.get(club), periods];
+      }),
+    );
+  }
+  writeFileSync(`${OUT}/${race}.json`, JSON.stringify({ list: race, group, decimals, weeks, players, top, ...extra }));
   // When the race fills up: the first week with ten in its top 10
   const full = top.findIndex((ids) => ids.length >= 10);
   console.log(`${race}: ${players.length} in its top 10, full from ${weeks[full] ?? "never"}`);

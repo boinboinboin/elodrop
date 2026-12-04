@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AbsoluteFill, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Mark } from "./Logo";
+import { contributorsAt, contributorsText } from "./contributors";
 import { fitSize, textWidth } from "./text";
 import { Outro } from "./Outro";
 import { TITLE_OUT_SECONDS, TITLE_SECONDS, TitleCard } from "./TitleCard";
@@ -56,6 +57,12 @@ export interface RaceData {
   top: number[][];
   /** Club name -> logo file in public/ */
   logos: Record<string, string>;
+  /** A club race of one pool: each club's players or pairs counted (by its id here), as periods [firstWeek, slots] */
+  contributors?: Record<string, [number, number[][]][]>;
+  /** The names of the players in contributors, by id */
+  names?: Record<string, string>;
+  /** The combined club race: each club's rank in the five pools (men, women, mensDoubles, womensDoubles, mixedDoubles), as periods [firstWeek, ranks] */
+  poolRanks?: Record<string, [number, number[] | null][]>;
 }
 export type RaceProps = {
   list: string;
@@ -64,28 +71,30 @@ export type RaceProps = {
   /** Video frames per week (30 fps): 5 is a week in about 0.17 s, about 2¾ minutes from autumn 2009 */
   framesPerWeek: number;
   data: RaceData | null;
+  /** v2 club races: under each club's name, the players or pairs counted in its strength that week */
+  contributors?: boolean;
 };
 
 // The site's chart colours (web/app/globals.css), and two more so ten bars can all differ
-const COLORS = ["#3061d8", "#ca5956", "#129495", "#a7951e", "#e761cc", "#008300", "#6250d6", "#e34948", "#b45309", "#334155"];
-const INK = "#111827";
-const MUTED = "#6b7280";
-const GRID = "#e7e5e4";
-const ROWS = 10;
+export const COLORS = ["#3061d8", "#ca5956", "#129495", "#a7951e", "#e761cc", "#008300", "#6250d6", "#e34948", "#b45309", "#334155"];
+export const INK = "#111827";
+export const MUTED = "#6b7280";
+export const GRID = "#e7e5e4";
+export const ROWS = 10;
 // Weeks either side averaged for the axis, so it glides instead of jumping with each result
 const AXIS_SMOOTHING = 12;
 // Places and ratings change over this many weeks (11 frames a week: about 0.9 s with the week itself), sampled this often
 const SWAP_WEEKS = 1.5;
 const SWAP_SAMPLES = 16;
 // A rating's gain or loss shows beside it for this many frames (popping in, fading out at the end)
-const DELTA_FRAMES = 50;
-const GAIN = "#15803d"; // the site's green-700 and red-700, for good and bad
-const LOSS = "#b91c1c";
+export const DELTA_FRAMES = 50;
+export const GAIN = "#15803d"; // the site's green-700 and red-700, for good and bad
+export const LOSS = "#b91c1c";
 
 // The ending: the race runs on until every bar has settled, the final standings hold, then fade into the logo
 const SETTLE_WEEKS = SWAP_WEEKS + 1;
 const HOLD_SECONDS = 5;
-const FADE_SECONDS = 0.8;
+export const FADE_SECONDS = 0.8;
 const OUTRO_SECONDS = 4.5;
 
 /**
@@ -103,13 +112,13 @@ export function timeline(data: RaceData, { from, framesPerWeek }: Pick<RaceProps
 // A value as shown: a rating or strength whole, a combined score with two decimals as on the site (2,35)
 const formatter = (decimals: number, fixed: boolean) =>
   new Intl.NumberFormat("nb-NO", { minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals });
-const show = (value: number, decimals: number, fixed = true) => formatter(decimals, fixed).format(Math.round(value) / 10 ** decimals || 0);
+export const show = (value: number, decimals: number, fixed = true) => formatter(decimals, fixed).format(Math.round(value) / 10 ** decimals || 0);
 
-const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
-const ease = (f: number) => f * f * (3 - 2 * f);
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+export const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
+export const ease = (f: number) => f * f * (3 - 2 * f);
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-function useFont() {
+export function useFont() {
   const [handle] = useState(() => delayRender("Loading Redaction"));
   useState(() => {
     const faces = [
@@ -122,12 +131,15 @@ function useFont() {
   });
 }
 
-function ClubLogo({ club, logo, size }: { club: string; logo?: string; size: number }) {
-  const box = { width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: "#fff", border: `2px solid ${GRID}` };
+/** A club's logo in a white circle, or its initials; `plain`: the logo alone, without the circle (the line races) */
+export function ClubLogo({ club, logo, size, plain }: { club: string; logo?: string; size: number; plain?: boolean }) {
+  const box = plain
+    ? { width: size, height: size, flexShrink: 0 }
+    : { width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: "#fff", border: `2px solid ${GRID}` };
   if (logo)
     return (
       <div style={{ ...box, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-        <Img src={staticFile(logo)} style={{ width: "78%", height: "78%", objectFit: "contain" }} />
+        <Img src={staticFile(logo)} style={{ width: plain ? "100%" : "78%", height: plain ? "100%" : "78%", objectFit: "contain" }} />
       </div>
     );
   const initials = club.replace(/[^\p{L} ]/gu, "").split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 3) || "?";
@@ -138,14 +150,28 @@ function ClubLogo({ club, logo, size }: { club: string; logo?: string; size: num
   );
 }
 
-function niceStep(range: number) {
+export function niceStep(range: number) {
   for (const step of [25, 50, 100, 200, 250, 500, 1000]) if (range / step <= 5) return step;
   return 1000;
 }
 
-export function Race({ data, from, framesPerWeek }: RaceProps) {
-  useFont();
-  const { width, height, fps } = useVideoConfig();
+/** The week shown as a date: its month, year and ISO week number */
+export function dateOf(d: RaceData, tw: number) {
+  const date = new Date(d.weeks[Math.round(tw)] + "T12:00:00Z");
+  const month = date.toLocaleDateString("nb-NO", { month: "long", timeZone: "UTC" });
+  const year = date.getUTCFullYear();
+  // The ISO week number (the week's Thursday decides its year), so the clock visibly moves in quiet weeks too
+  const thursday = new Date(date.getTime() - 3 * 86400000);
+  const week = 1 + Math.floor((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (7 * 86400000));
+  return { date, month, year, week };
+}
+
+/**
+ * A race's state at the current frame, shared by the bar races and the line races (LineRace.tsx): the week shown, the
+ * axis (the 10th's and the leader's values, smoothed), and the rows on screen with their place, value and colour
+ */
+export function useRaceCore({ data, from, framesPerWeek }: RaceProps) {
+  const { fps } = useVideoConfig();
   const d = data!;
   const last = d.weeks.length - 1;
   const times = timeline(d, { from, framesPerWeek }, fps);
@@ -195,24 +221,6 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
   const f = tw - w0;
   const lo = lerp(axis.lo[w0], axis.lo[w1], f);
   const hi = lerp(axis.hi[w0], axis.hi[w1], f);
-  // The axis starts below the 10th, so the 10th's bar is about half the leader's
-  const axisMin = lo - (hi - lo) * 1.1 - 40;
-  const axisMax = hi + (hi - lo) * 0.04 + 10;
-
-  const portrait = height > width;
-  const pad = portrait ? 64 : 80;
-  const headerH = portrait ? 330 : 250;
-  const footerH = portrait ? 260 : 110;
-  const chartTop = headerH;
-  const chartH = height - headerH - footerH;
-  const rowH = chartH / ROWS;
-  const barH = rowH * 0.78;
-  const rankW = portrait ? 64 : 70;
-  const logoSize = barH * 0.92;
-  const barLeft = pad + rankW + logoSize + 16;
-  const valueW = portrait ? 150 : 150;
-  const barMaxW = width - pad - valueW - barLeft;
-  const x = (v: number) => clamp(((v - axisMin) / (axisMax - axisMin)) * barMaxW, 0, barMaxW);
 
   const inTop = (w: number, id: number) => d.top[Math.max(start, w)].indexOf(id);
   // Below the top 10: under the last row. No longer ranked at all (aged out of a junior list, or stopped playing):
@@ -267,17 +275,38 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
     })
     .filter((r) => r !== null)
     .sort((a, b) => b.pos - a.pos);
+  return { d, times, start, last, frame, t, tw, w0, w1, f, lo, hi, axis, colorOf, windowed, rankOf, valueAt, rows };
+}
+
+export function Race(props: RaceProps) {
+  useFont();
+  const { width, height, fps } = useVideoConfig();
+  const { d, times, start, last, frame, tw, lo, hi, rows } = useRaceCore(props);
+  const showContributors = props.contributors && d.contributors;
+  // The axis starts below the 10th, so the 10th's bar is about half the leader's
+  const axisMin = lo - (hi - lo) * 1.1 - 40;
+  const axisMax = hi + (hi - lo) * 0.04 + 10;
+
+  const portrait = height > width;
+  const pad = portrait ? 64 : 80;
+  const headerH = portrait ? 330 : 250;
+  const footerH = portrait ? 260 : 110;
+  const chartTop = headerH;
+  const chartH = height - headerH - footerH;
+  const rowH = chartH / ROWS;
+  const barH = rowH * 0.78;
+  const rankW = portrait ? 64 : 70;
+  const logoSize = barH * 0.92;
+  const barLeft = pad + rankW + logoSize + 16;
+  const valueW = portrait ? 150 : 150;
+  const barMaxW = width - pad - valueW - barLeft;
+  const x = (v: number) => clamp(((v - axisMin) / (axisMax - axisMin)) * barMaxW, 0, barMaxW);
 
   const step = niceStep(axisMax - axisMin);
   const ticks = [];
   for (let v = Math.ceil(axisMin / step) * step; v <= axisMax; v += step) ticks.push(v);
 
-  const date = new Date(d.weeks[Math.round(tw)] + "T12:00:00Z");
-  const month = date.toLocaleDateString("nb-NO", { month: "long", timeZone: "UTC" });
-  const year = date.getUTCFullYear();
-  // The ISO week number (the week's Thursday decides its year), so the clock visibly moves in quiet weeks too
-  const thursday = new Date(date.getTime() - 3 * 86400000);
-  const week = 1 + Math.floor((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (7 * 86400000));
+  const { date, month, year, week } = dateOf(d, tw);
   const nameSize = portrait ? barH * 0.34 : barH * 0.4;
   const decimals = d.decimals ?? 0;
   const { title, subtitle } = RACES[d.list];
@@ -348,6 +377,13 @@ export function Race({ data, from, framesPerWeek }: RaceProps) {
             <div style={{ position: "absolute", left: logoSize + 16 + 18, top: 0, width: room, height: barH, display: "flex", flexDirection: "column", justifyContent: "center", color: "#fff", whiteSpace: "nowrap", textShadow: "0 1px 3px rgba(0,0,0,0.35)" }}>
               <div style={{ fontSize: size, fontWeight: 700, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
               {d.group !== "clubs" && <div style={{ fontSize: nameSize * 0.68, lineHeight: 1.15, opacity: 0.92, overflow: "hidden", textOverflow: "ellipsis" }}>{club}</div>}
+              {/* v2: the players or pairs counted, shrunk to fit (to 75%) and cut short with … beyond that */}
+              {showContributors && (() => {
+                const text = contributorsText(d, contributorsAt(d, p.id, Math.round(tw)) ?? []);
+                const full = nameSize * 0.7;
+                const small = Math.max(full * 0.75, Math.min(full, (full * room * 0.94) / textWidth(text, full, 400)));
+                return <div style={{ fontSize: small, lineHeight: 1.2, opacity: 0.95, overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>;
+              })()}
             </div>
           </div>
           );
