@@ -8,6 +8,11 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.34 (2026-12-07)
+
+- Tournaments: the group stage's results. In the "By group" view each group now has its standings (matches, sets and, on wider screens, points won and lost, those who went through to the knockout marked), and under them its matches, sliding open on a click, with the sets and upsets, or each side's chance before they're played; an event that is one group shows them under its table.
+- Pipeline: the draws' analysis keeps each group match's result (`matches` in an event's groups).
+
 ## v1.39.33 (2026-12-07)
 
 - Front page: the Following card now lists every player you follow, the ones whose rating changed the most since last week (up or down) first, in a box that scrolls with its header staying put, instead of only the first four by name.

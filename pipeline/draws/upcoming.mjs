@@ -172,6 +172,7 @@ function parseEvent(pages) {
   const stages = new Map();
   const finals = new Map(); // stage -> its final, once played
   const winners = {}; // match no -> 1 | 2 (0: not played)
+  const scores = {}; // match no -> its score as Cup2000 gives it ("21/15 18/21 21/19", side 1's points first; "" before)
   const walkovers = new Set();
   const groupOrder = []; // group index -> slots in final order, once played
   const withdrawals = new Map(); // slot -> number of the first match it lost by walkover
@@ -180,6 +181,7 @@ function parseEvent(pages) {
   // A match's result; `sides` (slots of side 1 and 2, if known) to note who lost by walkover
   const record = (m, sides = []) => {
     winners[String(m[0])] = m[5] === 1 || m[5] === 2 ? m[5] : 0;
+    scores[String(m[0])] = m[3] ?? "";
     if (/w\.?\s*o/i.test(m[3] ?? "") && (m[5] === 1 || m[5] === 2)) {
       walkovers.add(String(m[0]));
       const loser = sides[m[5] === 1 ? 1 : 0];
@@ -296,6 +298,8 @@ function parseEvent(pages) {
     entries,
     event,
     results: done ? { winners, groupOrder, walkovers: [...walkovers], withdrawals: [...withdrawals], unplayed } : null,
+    // Each match's winner and score so far, also while it's played (the groups' results: groupMatchesOf)
+    played: { winners, scores },
     final: done ? final : null,
     unknownPlaceholders: [...unknownPlaceholders],
   };
@@ -552,6 +556,25 @@ function lockedEntries(lock, className, discipline, entries) {
 const drawLuck = ({ draw, withdrawals, ...luck }) => ({ ...luck, score: draw ?? luck.score });
 
 // An event's knockout stages for the site's bracket (/tournaments/<id>/<class>/<pool>/bracket), the main one first.
+// A match's result for the site (the bracket's and the groups' matches): the winner (1 or 2; 0 not played yet), the sets
+// from side 1 (none for a walkover), `walkover`, and `chance`: side 1's chance from the ratings (the analysis's, so a
+// locked event's from before the start) when both entries (`a`, `b`) are known, also once played (the upsets)
+function matchResult(winner, score, a, b, ratings, pool) {
+  const walkover = /w\.?\s*o/i.test(score ?? "");
+  return {
+    winner: winner ?? 0,
+    sets: walkover ? [] : [...(score ?? "").matchAll(/(\d+)\s*[/-]\s*(\d+)/g)].map(([, x, y]) => [+x, +y]),
+    walkover,
+    chance: a !== undefined && a !== null && b !== undefined && b !== null ? round(R.expectedScore(ratings[a], ratings[b], pool)) : null,
+  };
+}
+
+// Each group's matches in Cup2000's order, with their results so far: both sides' entries, and matchResult's. Rebuilt
+// from the draw on every run, as the bracket, so the results come in while the groups are played.
+function groupMatchesOf(group, played, ratings, pool) {
+  return group.matches.map(([a, b, no]) => ({ no, sides: [a, b], ...matchResult(played.winners[no], played.scores[no], a, b, ratings, pool) }));
+}
+
 // Each stage's matches from its final down, in draw order (a match before its feeders, side 1's feeders before side
 // 2's, so each round lists its matches top to bottom), then any not leading to the final (a play-off for third,
 // `third`). Each match: its round (0 the final, 1 the semi-finals and so on; null outside the tree), its sides, `from`:
@@ -578,7 +601,6 @@ function bracketOf(event, ratings, pool) {
     const match = (m) => {
       const sides = m.sides.map((src, i) => side(src, m.at?.[i] ?? null));
       const [a, b] = sides.map((s) => s?.entry);
-      const walkover = /w\.?\s*o/i.test(m.score ?? "");
       return {
         no: m.no,
         round: level.get(m.no) ?? null,
@@ -586,10 +608,7 @@ function bracketOf(event, ratings, pool) {
         sides,
         // The match each side comes from (its winner), also once the side names the player: the tree's lines
         from: m.sides.map((src) => src?.winnerOf ?? null),
-        winner: m.winner ?? 0,
-        sets: walkover ? [] : [...(m.score ?? "").matchAll(/(\d+)\s*[/-]\s*(\d+)/g)].map(([, x, y]) => [+x, +y]),
-        walkover,
-        chance: a !== undefined && b !== undefined ? round(R.expectedScore(ratings[a], ratings[b], pool)) : null,
+        ...matchResult(m.winner, m.score, a, b, ratings, pool),
       };
     };
     return { title: stage.title, main: stage.main, places: stage.places ?? null, matches: [...tree, ...stage.matches.filter((m) => !tree.includes(m))].map(match) };
@@ -681,7 +700,14 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
       // The seeds, best first: by the official ranking points, or by rating where there's no list
       seeds,
       seededBy: official.seeds ? "ranking" : "rating",
-      groups: event.groups.map((g) => ({ name: g.name, number: g.number, entries: g.slots, rating: Math.round(g.slots.reduce((s, e) => s + ratings[e], 0) / g.slots.length) })),
+      groups: event.groups.map((g) => ({
+        name: g.name,
+        number: g.number,
+        entries: g.slots,
+        rating: Math.round(g.slots.reduce((s, e) => s + ratings[e], 0) / g.slots.length),
+        // Its matches and their results so far (groupMatchesOf)
+        matches: groupMatchesOf(g, parsed.played, ratings, pool),
+      })),
       knockout: event.stages.length > 0,
       stages: event.stages.map((s) => ({ title: s.title, main: s.main, places: s.places })),
       // The knockout's matches, for the bracket view (bracketOf)

@@ -90,6 +90,23 @@
     "strongestGroup": "pulje {number} ({rating})",
     "order": "Rekkefølge"
   },
+  "groups": {
+    "title": "Resultater",
+    "standings": "Tabellen i pulje {number}",
+    "place": "#",
+    "matches": "V–T",
+    "matchesTitle": "Kamper vunnet–tapt",
+    "sets": "Sett",
+    "setsTitle": "Sett vunnet–tapt",
+    "points": "Poeng",
+    "pointsTitle": "Poeng vunnet–tapt",
+    "showMatches": "Kamper ({count})",
+    "through": "(videre til sluttspillet)",
+    "notPlayed": "ikke spilt",
+    "legend": "Puljeresultater",
+    "legendText": "Hver puljes tabell (kamper og sett vunnet–tapt) og kampene, med settene når de er spilt, og før det hver sides sjanse fra ratingene.",
+    "legendKnockout": "Hver puljes tabell (kamper og sett vunnet–tapt; en svart strek markerer dem som gikk videre til sluttspillet) og kampene, med settene når de er spilt, og før det hver sides sjanse fra ratingene."
+  },
   "bracket": {
     "tab": "Turneringstre",
     "intro": "Hver kamp i sluttspillet, med resultatet når den er spilt. Før det: hver sides sjanse for å vinne, fra ratingene. En overraskelse er en kamp vunnet med under 30 % sjanse.",

@@ -12,6 +12,7 @@ import { MapPin } from "@/components/SVG";
 import JsonLd from "@/components/seo/JsonLd";
 import Bracket from "@/components/tournaments/Bracket";
 import EntryNames from "@/components/tournaments/EntryNames";
+import GroupResults from "@/components/tournaments/GroupResults";
 import EventResult, { EventFavourite } from "@/components/tournaments/EventResult";
 import PredictionStats from "@/components/tournaments/PredictionStats";
 import Badge from "@/components/ui/Badge";
@@ -48,6 +49,7 @@ import {
   eventTitle,
   formatDescription,
   hasBracket,
+  hasGroupResults,
   noLuck,
   onlyWinners,
   orders,
@@ -315,6 +317,9 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
   const maxLuck = single ? 1 : Math.max(0.01, ...event.entries.map((e) => Math.abs(e.luck?.score ?? 0)));
   const toughest = grouped ? [...event.groups].sort((a, b) => b.rating - a.rating).slice(0, 3) : [];
   const withdrawals = event.entries.some((e) => e.withdrew);
+  // The groups' results shown (GroupResults): in the "By group" order, or under the table of an event that is one group
+  const singleGroupResults = event.groups.length === 1 && hasGroupResults(event, event.groups[0]);
+  const groupResults = singleGroupResults || (order === "group" && event.groups.some((g) => hasGroupResults(event, g)));
   const head = "hidden sm:table-cell py-2 px-4 font-normal text-right";
   const ofMax = (n: number) => <span className="whitespace-nowrap">{t("tournaments.table.ofMax", { max: n })}</span>;
 
@@ -413,6 +418,12 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
               <dd>{seedsText(i18n, event, tour.rankingVersion)}</dd>
             </>
           )}
+          {groupResults && (
+            <>
+              <dt className="font-semibold">{t("tournaments.groups.legend")}</dt>
+              <dd>{t(event.knockout ? "tournaments.groups.legendKnockout" : "tournaments.groups.legendText")}</dd>
+            </>
+          )}
           {played && (
             <>
               <dt className="font-semibold">{t("tournaments.legend.result")}</dt>
@@ -475,6 +486,13 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
                       {row.header} {row.detail && <span className="font-normal text-sm text-gray-600">· {row.detail}</span>}
                     </th>
                   </tr>
+                ) : "results" in row ? (
+                  // The group's standings and matches, across the table under its rows
+                  <tr key={`r${i}`} className="bg-gray-50 border-b border-gray-200">
+                    <td colSpan={columns} className="py-3 px-2 sm:px-4">
+                      <GroupResults event={event} group={row.results} clubs={clubs} />
+                    </td>
+                  </tr>
                 ) : (
                   <EntryRow key={i} entry={row.entry} place={row.place} event={event} order={order} clubs={clubs} columns={{ numbered, groupColumn, knockoutColumn }} maxLuck={maxLuck} short={short} />
                 ),
@@ -482,6 +500,14 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* One group: its standings and matches under the table (the "By group" order is for several) */}
+      {!showBracket && singleGroupResults && (
+        <section className="mt-8">
+          <h3 className="text-2xl mb-3">{t("tournaments.groups.title")}</h3>
+          <GroupResults event={event} group={event.groups[0]} clubs={clubs} />
+        </section>
       )}
     </Section>
   );
