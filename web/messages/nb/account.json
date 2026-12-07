@@ -125,10 +125,6 @@
       "mixed": "Mix",
       "unfollow": "Slutt å følge"
     },
-    "more": {
-      "one": "{count} til på kontosiden din",
-      "other": "{count} til på kontosiden din"
-    },
     "comingUp": "Snart",
     "toWin": "{chance} sjanse for å vinne",
     "toWinTitle": "Sjansen for å vinne klassen, fra trekningen og ratingene",

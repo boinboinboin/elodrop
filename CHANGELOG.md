@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.33 (2026-12-07)
+
+- Front page: the Following card now lists every player you follow, the ones whose rating changed the most since last week (up or down) first, in a box that scrolls with its header staying put, instead of only the first four by name.
+
 ## v1.39.32 (2026-12-07)
 
 - EloStonk: a manager's squad opened in the leaderboards (a league's too) now shows the round you're looking at; it stayed on the round it was opened in (often the newest) when you chose another round, and the season's table showed the round last chosen instead of the newest.

@@ -3,7 +3,8 @@
 // The followed players as a table, on the front page's Following card and the account page: a row a player, the user's
 // own first (marked "You"), and three columns, singles, doubles and mixed (men's and women's in one, as a player has
 // only one of each), each with the rating and its change since last week, linking to that discipline on their page.
-// Wider than a phone with the account page's unfollow crosses: it scrolls in its own box, its cells on one line.
+// Wider than a phone with the account page's unfollow crosses: it scrolls in its own box, its cells on one line. With
+// `boxClassName` giving it a height (the front page's card), it scrolls down in that box too, its header staying put.
 import type { PlayerSummary } from "@/app/api/players/[id]/summary/route";
 import UnfollowButton from "@/components/account/UnfollowButton";
 import { WeekChange } from "@/components/rankings/RankMovement";
@@ -20,15 +21,27 @@ const COLUMNS = [
   { key: "mixed", pools: ["mixedDoubles"] },
 ] as const satisfies { key: string; pools: Pool[] }[];
 
-export default function FollowedTable({ players, me, unfollow = false }: { players: PlayerSummary[]; me: PlayerSummary | null; unfollow?: boolean }) {
+export default function FollowedTable({
+  players,
+  me,
+  unfollow = false,
+  boxClassName = "",
+}: {
+  players: PlayerSummary[];
+  me: PlayerSummary | null;
+  unfollow?: boolean;
+  /** The box's own classes, such as a height to scroll down in */
+  boxClassName?: string;
+}) {
   const { t, num, pools: poolNames } = useI18n();
   const rows = [...(me ? [{ player: me, you: true }] : []), ...players.map((player) => ({ player, you: false }))];
   if (!rows.length) return null;
 
   return (
-    <div className="overflow-x-auto">
+    <div className={`overflow-x-auto ${boxClassName}`}>
       <table className="w-full text-left">
-        <thead>
+        {/* Staying put when the box scrolls down (on white, so the rows pass under it) */}
+        <thead className="sticky top-0 z-10 bg-white">
           <tr className="text-sm text-gray-600 border-b border-gray-200">
             <th scope="col" className="py-1 pr-3 font-normal">{t("account.following.columns.player")}</th>
             {COLUMNS.map((c) => (
