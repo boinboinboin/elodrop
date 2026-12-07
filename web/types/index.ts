@@ -777,7 +777,8 @@ export interface TournamentSummary extends Omit<Tournament, "events" | "unmatche
 export interface DrawnFile {
   generatedAt: string;
   tournaments: Record<string, [string, string, string]>;
-  players: Record<string, [number, string, Pool, number][]>;
+  /** Each event: [Cup2000 id, class, discipline, chance of winning, their group's number (null: none; missing in older files), how many groups] */
+  players: Record<string, [number, string, Pool, number, (number | null)?, number?][]>;
 }
 
 /** A club's next team match (pipeline/site/team-matches.mjs team-matches/clubs.json); `time` a day, or a day and a time */
@@ -886,3 +887,20 @@ export * from "./head-to-head";
 // The Eliteserien files are large and only read by their own pages, so they are typed loosely
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Loose = any;
+
+/**
+ * How the ratings predict against the official ranking (pipeline/tools/compare-ranking.mjs, weekly): in the games after
+ * each season's official list between two players on it, how often each one's favourite won (percentages to a tenth)
+ */
+export interface RankingComparison {
+  /** The first list's end date: the games are after it */
+  from: string;
+  games: number;
+  /** The share won by the higher rated, and by the one with more official points */
+  elo: number;
+  official: number;
+  /** The games they disagree on, and the share of those the higher rated won */
+  disagree: { games: number; elo: number };
+  /** The games between players with `minGames` or more rated games each before the list's date */
+  established: { minGames: number; games: number; elo: number; official: number };
+}

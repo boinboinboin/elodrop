@@ -48,6 +48,7 @@ import {
   eventsByClass,
   eventTitle,
   formatDescription,
+  groupAnchor,
   hasBracket,
   hasGroupResults,
   noLuck,
@@ -166,10 +167,12 @@ export default async function TournamentPage({ params }: PageProps<"/[lang]/tour
         {tour.cancelled && <p className="mt-4 inline-block px-3 py-2 border border-red-700 text-red-700">{rich("tournaments.page.cancelled", { strong }, { reason: cancelledReason(i18n, tour.cancelled) })}</p>}
         {/* Still to be played: draw notifications, for a signed-out visitor (in the browser) */}
         {!tour.cancelled && tour.events.some((e) => !e.played) && <SignInPrompt message="account.prompts.draw" until={tour.endDate ?? tour.startDate} className="mt-4" />}
-        {/* Two views: the event tables (default) and the tournament's summary */}
+        {/* Two views: the event tables (default) and the tournament's summary. Moving within the tournament (views,
+            events, table orders) replaces the page in the history: the back button goes to where the visitor came from */}
         <LinkTabs
           label={t("tournaments.page.views")}
           className="flex gap-2 mt-6"
+          replace
           current={view}
           tabs={[
             { key: "events", href: tournamentHref(tour.cup2000Id), label: t("tournaments.page.events") },
@@ -336,8 +339,9 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
                   key={i}
                   // In the view shown (a table order, the bracket) where the other event has it, else its default
                   href={eventHref(tour.cup2000Id, e, viewIn(i18n, e, showBracket ? BRACKET : order))}
-                  // Another event of the tournament, where the visitor is (as LinkTabs)
+                  // Another event of the tournament, where the visitor is (as LinkTabs), in this page's place in the history
                   scroll={false}
+                  replace
                   className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1 border border-black transition-colors duration-200 ${i === eventIndex ? "bg-black text-white" : "hover:bg-black hover:text-white"}`}
                   aria-current={i === eventIndex ? "page" : undefined}
                   title={e.resultsMissing ? t("tournaments.list.eventResultsMissing") : undefined}
@@ -444,6 +448,7 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
         <LinkTabs
           label={t("tournaments.event.order")}
           size="sm"
+          replace
           className="flex flex-wrap gap-2 mb-4"
           current={showBracket ? BRACKET : order}
           tabs={[
@@ -481,7 +486,8 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
             <tbody>
               {tableRows(i18n, event, order).map((row, i) =>
                 "header" in row ? (
-                  <tr key={`h${i}`} className="bg-gray-50 border-b border-gray-200">
+                  // A group's header is its anchor (groupHref), clear of the site's header when scrolled to
+                  <tr key={`h${i}`} id={row.group ? groupAnchor(row.group) : undefined} className="bg-gray-50 border-b border-gray-200 scroll-mt-20">
                     <th scope="colgroup" colSpan={columns} className="py-2 px-2 sm:px-4 text-left font-semibold">
                       {row.header} {row.detail && <span className="font-normal text-sm text-gray-600">· {row.detail}</span>}
                     </th>
@@ -504,7 +510,7 @@ async function Events({ tour, clubs, eventIndex, requestedOrder }: { tour: Tourn
 
       {/* One group: its standings and matches under the table (the "By group" order is for several) */}
       {!showBracket && singleGroupResults && (
-        <section className="mt-8">
+        <section id={groupAnchor(event.groups[0].number)} className="mt-8 scroll-mt-20">
           <h3 className="text-2xl mb-3">{t("tournaments.groups.title")}</h3>
           <GroupResults event={event} group={event.groups[0]} clubs={clubs} />
         </section>

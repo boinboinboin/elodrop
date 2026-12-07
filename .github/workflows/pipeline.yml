@@ -235,6 +235,12 @@ jobs:
         if: steps.build.outputs.mode == 'full'
         run: node site/gender-gap.mjs
 
+      # The comparison with the official ranking, for How it works: weekly (Monday's run, a full rebuild), and whenever
+      # its file is missing (kept between runs in data/ranking); uploaded only when a number changed
+      - name: Comparison with the official ranking
+        if: steps.build.outputs.mode == 'full' && (steps.mode.outputs.weekly == 'true' || hashFiles('pipeline/data/ranking/comparison.json') == '')
+        run: node tools/compare-ranking.mjs > /dev/null
+
       # Team strengths and the season so far with its forecast (after each day played; eliteserien-forecast.mjs)
       - name: Eliteserien team strengths and forecast
         if: steps.build.outputs.eliteserien == 'true'

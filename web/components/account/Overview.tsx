@@ -20,7 +20,7 @@ import type { Chemistry, Dashboard, NextTournament, Partner, Record3, SeasonRevi
 import { seasonLabel, toneClass } from "@/utils/format";
 import { headToHeadHref, playerHref, tournamentHref } from "@/utils/hrefs";
 import type { TournamentEvent } from "@/types";
-import { eventHref, eventTitle, rounds } from "@/utils/tournament";
+import { eventHref, eventTitle, groupHref, rounds } from "@/utils/tournament";
 
 const loaded = new Map<string, Promise<Dashboard | null>>();
 /** The numbers, in the page's language (the badges' titles), once per visit */
@@ -117,7 +117,8 @@ function NextCard({ next, me }: { next: NextTournament; me: number }) {
         {next.events.map((e) => (
           <div key={`${e.className}-${e.pool}`} className="border-t border-gray-200 pt-4">
             <h4 className="text-lg">
-              <Link href={eventHref(next.cup2000Id, e)} className="link hover:text-blue-600">{eventTitle(i18n, e)}</Link>
+              {/* At their group, its matches opened, where they're in one */}
+              <Link href={e.group ? groupHref(next.cup2000Id, e, e.group.number, e.group.several) : eventHref(next.cup2000Id, e)} className="link hover:text-blue-600">{eventTitle(i18n, e)}</Link>
             </h4>
             <p className="text-sm text-gray-600">
               {e.partner && (

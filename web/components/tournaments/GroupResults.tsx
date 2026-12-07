@@ -2,18 +2,19 @@
 // group's rows, and under the table of an event that is one group: a quiet card with the group's standings (matches,
 // sets and, from tablet width, points won and lost, from its matches; by the official places once it's played:
 // groupStandings; before the first result the ratings, best first), the ones who went on to the knockout marked by a
-// black bar on the left, and under them its matches, sliding open (SlideDisclosure), in the bracket's style
+// black bar on the left, and under them its matches, sliding open (GroupMatches: by themselves when linked to or
+// holding the member's players), in the bracket's style
 // (MatchSides: the winner in bold, the sets, an upset badge; before they're played each side's chance, without the
 // bracket's bar, as a group has many), two columns of them from desktop width. Nothing without results to show
 // (hasGroupResults: older exports, results only from badmintonportalen).
 import Badge from "@/components/ui/Badge";
-import { SlideDisclosure } from "@/components/ui/Motion";
 import { getI18n } from "@/messages/server";
 import type { ClubEntry, TournamentEvent } from "@/types";
 import { isSingles } from "@/utils/pools";
-import { groupStandings, hasGroupResults, upsetChance } from "@/utils/tournament";
+import { groupAnchor, groupStandings, hasGroupResults, upsetChance } from "@/utils/tournament";
 import { MatchSides } from "./Bracket";
 import EntryNames from "./EntryNames";
+import GroupMatches from "./GroupMatches";
 
 export default async function GroupResults({ event, group, clubs }: { event: TournamentEvent; group: TournamentEvent["groups"][number]; clubs: Record<string, ClubEntry> }) {
   const i18n = await getI18n();
@@ -73,10 +74,10 @@ export default async function GroupResults({ event, group, clubs }: { event: Tou
         </table>
       </div>
       {/* Its matches, sliding open under the standings; two columns from desktop width */}
-      <SlideDisclosure
+      <GroupMatches
         summary={t("tournaments.groups.showMatches", { count: matches.length })}
-        className="border-t border-gray-100 px-3 py-2"
-        contentClassName="pt-2"
+        anchor={groupAnchor(group.number)}
+        players={group.entries.flatMap((i) => event.entries[i].players.flatMap((p) => (p.id ? [p.id] : [])))}
       >
         <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
           {matches.map((m) => {
@@ -101,7 +102,7 @@ export default async function GroupResults({ event, group, clubs }: { event: Tou
             );
           })}
         </ul>
-      </SlideDisclosure>
+      </GroupMatches>
     </div>
   );
 }

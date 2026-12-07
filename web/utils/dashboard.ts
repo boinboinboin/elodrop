@@ -37,8 +37,8 @@ export interface NextEvent {
   /** The chance of winning the event, and the draw luck (points; + lucky), from the tournament's analysis */
   winChance: number;
   luck: number | null;
-  /** Their group, with the chance of beating each of its other entries */
-  group: { name: string; opponents: Opponent[] } | null;
+  /** Their group (its number, and whether the event has several, for a link to it), with the chance of beating each of its other entries */
+  group: { name: string; number: number; several: boolean; opponents: Opponent[] } | null;
 }
 /** A group opponent: their rating, the member's chance against them, their meetings before and their form */
 export interface Opponent {
@@ -484,6 +484,8 @@ function nextTournaments(id: number, today: string, upcoming: Tournament[], matc
           group
             ? {
                 name: group.name,
+                number: group.number,
+                several: e.groups.length > 1,
                 opponents: group.entries
                   .filter((i) => i !== index && !e.entries[i].withdrew)
                   .map((i) => {

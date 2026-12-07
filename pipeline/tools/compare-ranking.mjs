@@ -1,5 +1,10 @@
 // Compare our Elo ratings with the official NBF ranking lists (fetch-ranking.mjs, then rate.mjs).
 // Usage: node tools/compare-ranking.mjs
+// Run by the pipeline once a week (Monday's run, and whenever its file is missing), for the "Does it work?" part of
+// the site's How it works: the totals go to data/ranking/comparison.json (kept between runs with the lists; exported
+// as ranking-comparison.json): the day the first list ends (the games are after it), the games, each favourite's
+// share won (percentages to a tenth), the games they disagree on and Elo's share of those, and the established
+// players' games. No timestamp in it, so it's only uploaded (and the page refreshed) when a number changes.
 //
 // For each season's final official list, both systems pick a favourite for every game in the
 // 12 months after the list date between two players on that list: the one with more official
@@ -7,7 +12,7 @@
 // Also prints the Spearman rank correlation between official points and Elo, and both systems'
 // results on the games between established players: ESTABLISHED_GAMES or more rated games each in
 // the discipline before the list date, so their ratings had time to settle.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { collectGames } from "../rating/rate.mjs";
 import { PIPELINE } from "../paths.mjs";
 
@@ -43,6 +48,7 @@ function spearman(xs, ys) {
 
 const percent = (a, b) => (b ? `${((100 * a) / b).toFixed(1)}%` : "-").padStart(6);
 const total = { n: 0, official: 0, elo: 0, disagree: 0, eloRight: 0 };
+let from = null; // The first list's end date
 const established = { n: 0, official: 0, elo: 0 };
 console.log("season   pool   games  official  elo     | disagree: elo right | spearman (players)");
 // Each season's final list (<season id>.json); the seeding lists and earlier versions are in subfolders
@@ -50,6 +56,7 @@ for (const file of readdirSync(`${DIR}ranking`).filter((f) => /^\d+\.json$/.test
   const list = JSON.parse(readFileSync(`${DIR}ranking/${file}`, "utf8"));
   const end = list.period.split(" til ")[1].split(".").reverse().join("-"); // "30.06.2026" -> "2026-06-30"
   const until = new Date(Date.parse(end) + 365 * DAY_MS).toISOString().slice(0, 10);
+  if (!from || end < from) from = end;
   for (const pool of ["men", "women"]) {
     const points = new Map(list[pool].map((p) => [p.id, p.points]));
     const elo = new Map(list[pool].map((p) => [p.id, eloAt(pool, p.id, end)]));
@@ -96,4 +103,22 @@ console.log(
 console.log(
   `Between established players (${ESTABLISHED_GAMES}+ rated games each before the list date): ${established.n} games, ` +
     `official favourite won ${percent(established.official, established.n).trim()}, Elo favourite ${percent(established.elo, established.n).trim()}.`
+);
+
+// For the site (see the top)
+const share = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : null);
+writeFileSync(
+  `${DIR}ranking/comparison.json`,
+  JSON.stringify(
+    {
+      from,
+      games: total.n,
+      elo: share(total.elo, total.n),
+      official: share(total.official, total.n),
+      disagree: { games: total.disagree, elo: share(total.eloRight, total.disagree) },
+      established: { minGames: ESTABLISHED_GAMES, games: established.n, elo: share(established.elo, established.n), official: share(established.official, established.n) },
+    },
+    null,
+    1,
+  ),
 );
