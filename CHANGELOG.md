@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.32 (2026-12-07)
+
+- EloStonk: a manager's squad opened in the leaderboards (a league's too) now shows the round you're looking at; it stayed on the round it was opened in (often the newest) when you chose another round, and the season's table showed the round last chosen instead of the newest.
+
 ## v1.39.31 (2026-12-03)
 
 - For those running the pipeline: a new analysis in `archive/` lists the top 20 of U17, U15 and U13 in each discipline and in the combined score, from all their matches, senior and junior, with their rank from junior matches only beside it, also as a spreadsheet to share.

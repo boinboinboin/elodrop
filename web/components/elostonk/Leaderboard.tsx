@@ -4,7 +4,8 @@
 // started: its scores so far until it's final) and all time, by nickname, the signed-in member's own row marked. Worked
 // out once a week (the database's stonk_refresh), and only the top TOP read, with the member's own row below them when
 // they're further down: a small read whatever the number of players. A
-// nickname opens their squad in that round (the newest for the season and all time), with each player's points.
+// nickname opens their squad in that round (the season's newest for the season, the newest for all time), with each
+// player's points, and it follows when another round, season or view is chosen.
 // With `league`, a league's own tables (Leagues): its season, with the rounds each member won in the league, and its
 // rounds; no all time, and every member (at most 100) read. Each table read fades its rows up one after another, and
 // a squad slides open under its row.
@@ -47,6 +48,9 @@ export default function Leaderboard({ league }: { league?: number }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   // Each table read, so its rows come in afresh (the table's body is made anew)
   const [reads, setReads] = useState(0);
+  const [newest, setNewest] = useState<string | null>(null);
+  // The nickname whose squad is open, and their squad in the round it was read for (read again when the round changes)
+  const [opened, setOpened] = useState<string | null>(null);
   const [open, setOpen] = useState<{ nickname: string; players: number[]; captain: number; round: string } | null>(null);
 
   // The rounds that have started, and the newest with points to show first
@@ -54,11 +58,12 @@ export default function Leaderboard({ league }: { league?: number }) {
     if (!now) return;
     let live = true;
     void load().then(async (client) => {
-      const [{ data }, newest] = await Promise.all([client.from("stonk_rounds").select("round").lte("round", currentRound(now)).order("round", { ascending: false }), newestScoredRound(client)]);
+      const [{ data }, scored] = await Promise.all([client.from("stonk_rounds").select("round").lte("round", currentRound(now)).order("round", { ascending: false }), newestScoredRound(client)]);
       if (!live) return;
       const list = ((data as { round: string }[] | null) ?? []).map((r) => r.round);
       setRounds(list);
-      setRound((r) => r ?? newest ?? list[0] ?? null);
+      setNewest(scored ?? list[0] ?? null);
+      setRound((r) => r ?? scored ?? list[0] ?? null);
     });
     return () => {
       live = false;
@@ -110,14 +115,22 @@ export default function Leaderboard({ league }: { league?: number }) {
     };
   }, [load, view, round, season, nickname, league]);
 
-  const showSquad = async (nickname: string) => {
-    if (open?.nickname === nickname) return setOpen(null);
-    const client = await load();
-    // The round shown, or (season, all time) the newest with points
-    const at = round ?? rounds[0] ?? "";
-    const { data } = await client.from("stonk_locked_squads").select("players, captain").eq("round", at).eq("nickname", nickname).maybeSingle<{ players: number[]; captain: number }>();
-    setOpen(data ? { nickname, ...data, round: at } : null);
-  };
+  // The round a squad opens in: the round shown, the season's newest with points, or (all time) the newest with points
+  const at =
+    view === "round" ? round : view === "season" ? (rounds.find((r) => seasonOfRound(r) === season && (!newest || r <= newest)) ?? null) : newest;
+  const showSquad = (nickname: string) => setOpened((o) => (o === nickname ? null : nickname));
+  // The open squad, read again in another round (another round or season chosen, or another view)
+  useEffect(() => {
+    if (!opened || !at) return;
+    let live = true;
+    void load().then(async (client) => {
+      const { data } = await client.from("stonk_locked_squads").select("players, captain").eq("round", at).eq("nickname", opened).maybeSingle<{ players: number[]; captain: number }>();
+      if (live) setOpen(data ? { nickname: opened, ...data, round: at } : null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [load, opened, at]);
 
   const seasons = [...new Set(rounds.map(seasonOfRound))];
   // A league's season table has its round wins too
@@ -169,7 +182,8 @@ export default function Leaderboard({ league }: { league?: number }) {
             <tbody key={reads}>
               {rows.map((r, i) => {
                 const me = r.nickname === profile?.nickname;
-                const shown = open?.nickname === r.nickname && data;
+                // Only a squad read for the round shown (not the last round's while the new one is read)
+                const shown = opened === r.nickname && open?.nickname === r.nickname && open.round === at && data;
                 const gap = i > 0 && r.rank > rows[i - 1].rank + 1 && i === rows.length - 1;
                 return (
                   <Fragment key={r.nickname}>
@@ -187,7 +201,7 @@ export default function Leaderboard({ league }: { league?: number }) {
                   >
                     <td className="py-2 px-3 tabular-nums text-gray-600">{r.rank}</td>
                     <td className="py-2 px-3">
-                      <button type="button" aria-expanded={open?.nickname === r.nickname} onClick={() => void showSquad(r.nickname)} className="link font-semibold hover:text-blue-600 cursor-pointer text-left break-all">
+                      <button type="button" aria-expanded={opened === r.nickname} onClick={() => showSquad(r.nickname)} className="link font-semibold hover:text-blue-600 cursor-pointer text-left break-all">
                         {r.nickname}
                       </button>
                       {me && <Badge className="ml-2">{t("account.me.you")}</Badge>}
