@@ -125,10 +125,6 @@
       "mixed": "Mixed",
       "unfollow": "Stop following"
     },
-    "more": {
-      "one": "{count} more on your account page",
-      "other": "{count} more on your account page"
-    },
     "comingUp": "Coming up",
     "toWin": "{chance} to win",
     "toWinTitle": "Chance of winning the event, from the draw and the ratings",
