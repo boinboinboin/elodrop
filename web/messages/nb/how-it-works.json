@@ -148,7 +148,7 @@
   "tested": {
     "title": "Virker det?",
     "p1": "Hver regel er der fordi den predikerer resultater bedre. For å sjekke lar vi ratingene velge vinneren av kamper de ikke ble justert på, og teller hvor ofte de har rett.",
-    "p2": "Mot den offisielle rankingen, som belønner poeng samlet de siste 12 månedene, gjorde ratingene det klart bedre: i 41 285 kamper mellom to spillere på den offisielle listen siden 2015 vant spilleren med høyest rating langt oftere enn den med flest rankingpoeng.",
+    "p2": "Mot den offisielle rankingen, som belønner poeng samlet de siste 12 månedene, gjorde ratingene det klart bedre: i {games} kamper mellom to spillere på den offisielle listen siden {since} vant spilleren med høyest rating langt oftere enn den med flest rankingpoeng.",
     "elo": "Høyest rating vant",
     "official": "Flest rankingpoeng vant",
     "nerd1": "Endringer vurderes etter log loss på kamper innstillingene ikke ble justert på (lavere er bedre): den belønner sikre riktige prediksjoner og straffer sikre gale. De nåværende reglene ble justert på sesongene 2025/26 og 2026/27, med 2023–25 holdt utenfor, og sjekket på hver sesong siden 2017/18.",

@@ -38,6 +38,7 @@
 //   tournaments/<Cup2000 id>.json
 //   tournaments/drawn.json        who is drawn in a tournament not over yet, by player
 //   gender-gap.json               how women's ratings compare with men's (gender-gap.mjs)
+//   ranking-comparison.json       how the ratings predict against the official ranking (tools/compare-ranking.mjs, weekly)
 //   elostonk/players.json, elostonk/rounds/<Friday>.json  the EloStonk game's players and points (elostonk.mjs)
 //   manifest.json                 every file with its size and hash (written last)
 import { createHash } from "node:crypto";
@@ -235,8 +236,9 @@ write("tournaments/moved.json", optional("upcoming-moved.json"));
 
 // Who is drawn in a tournament not over yet (the same ones as EloStonk's upcoming), for the Following card and the
 // account page (web/components/account/useFollowed.ts): by player id, each event they're in, [Cup2000 id, class,
-// discipline, chance of winning it] (as its event page shows; not for a player who withdrew), and the tournaments'
-// [name, first day, last day]. Read by the browser straight from the data bucket: no page reads it.
+// discipline, chance of winning it (as its event page shows), their group's number (null: none), how many groups the
+// event has] (for a link straight to their group; not for a player who withdrew), and the tournaments' [name, first
+// day, last day]. Read by the browser straight from the data bucket: no page reads it.
 {
   const today = osloToday();
   const drawn = { generatedAt, tournaments: {}, players: {} };
@@ -247,7 +249,7 @@ write("tournaments/moved.json", optional("upcoming-moved.json"));
         if (entry.withdrew) continue;
         for (const p of entry.players) {
           if (!p.id) continue;
-          (drawn.players[p.id] ??= []).push([t.cup2000Id, e.className, e.pool, Math.round(entry.actual.win * 1000) / 1000]);
+          (drawn.players[p.id] ??= []).push([t.cup2000Id, e.className, e.pool, Math.round(entry.actual.win * 1000) / 1000, entry.group ?? null, e.groups.length]);
           drawn.tournaments[t.cup2000Id] ??= [t.name, t.startDate, t.endDate ?? t.startDate];
         }
       }
@@ -257,6 +259,8 @@ write("tournaments/moved.json", optional("upcoming-moved.json"));
 }
 
 if (existsSync(`${DATA}/gender-gap.json`)) write("gender-gap.json", read("gender-gap.json"));
+// The comparison with the official ranking, for How it works (tools/compare-ranking.mjs, weekly)
+if (existsSync(`${DATA}/ranking/comparison.json`)) write("ranking-comparison.json", read("ranking/comparison.json"));
 
 // EloStonk: the players who can be picked and their points per round (elostonk.mjs)
 for (const { path, value } of stonkFiles({

@@ -8,6 +8,14 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.35 (2026-12-07)
+
+- Tournaments: a draw on the front page's Following card and your next tournament on the account page now link straight to the group, with its matches opened. A group with you or a player you follow opens its matches by itself.
+- Tournaments: moving between a tournament's disciplines, views and table orders no longer fills the browser's history; the back button goes back to where you came from.
+- EloStonk: a squad opened in the leaderboards for a round more than eight weeks back now shows its players' points; they showed ±0.0.
+- How it works: the comparison with the official ranking ("Does it work?") is now worked out again every week, so its numbers stay current (now 41,993 matches, the higher rating winning 77.9% against 64.3% for more ranking points); before, they were set by hand.
+- Pipeline: `tools/compare-ranking.mjs` writes its totals to `data/ranking/comparison.json` and runs on Mondays; the export adds `ranking-comparison.json`.
+
 ## v1.39.34 (2026-12-07)
 
 - Tournaments: the group stage's results. In the "By group" view each group now has its standings (matches, sets and, on wider screens, points won and lost, those who went through to the knockout marked), and under them its matches, sliding open on a click, with the sets and upsets, or each side's chance before they're played; an event that is one group shows them under its table.

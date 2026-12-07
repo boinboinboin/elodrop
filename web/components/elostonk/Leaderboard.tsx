@@ -51,7 +51,8 @@ export default function Leaderboard({ league }: { league?: number }) {
   const [newest, setNewest] = useState<string | null>(null);
   // The nickname whose squad is open, and their squad in the round it was read for (read again when the round changes)
   const [opened, setOpened] = useState<string | null>(null);
-  const [open, setOpen] = useState<{ nickname: string; players: number[]; captain: number; round: string } | null>(null);
+  // With its players' points read from the game's database for a round older than the players' file (its last 8)
+  const [open, setOpen] = useState<{ nickname: string; players: number[]; captain: number; round: string; points?: Map<number, number> } | null>(null);
 
   // The rounds that have started, and the newest with points to show first
   useEffect(() => {
@@ -120,17 +121,29 @@ export default function Leaderboard({ league }: { league?: number }) {
     view === "round" ? round : view === "season" ? (rounds.find((r) => seasonOfRound(r) === season && (!newest || r <= newest)) ?? null) : newest;
   const showSquad = (nickname: string) => setOpened((o) => (o === nickname ? null : nickname));
   // The open squad, read again in another round (another round or season chosen, or another view)
+  // Whether the players' file has the round (null until it's loaded): else the points come from the database, as the
+  // member's own rounds (Squad)
+  const inFile = data ? data.rounds.includes(at ?? "") : null;
   useEffect(() => {
-    if (!opened || !at) return;
+    if (!opened || !at || inFile === null) return;
     let live = true;
     void load().then(async (client) => {
-      const { data } = await client.from("stonk_locked_squads").select("players, captain").eq("round", at).eq("nickname", opened).maybeSingle<{ players: number[]; captain: number }>();
-      if (live) setOpen(data ? { nickname: opened, ...data, round: at } : null);
+      const { data: squad } = await client.from("stonk_locked_squads").select("players, captain").eq("round", at).eq("nickname", opened).maybeSingle<{ players: number[]; captain: number }>();
+      if (!squad) return live && setOpen(null);
+      const points = inFile
+        ? undefined
+        : new Map(
+            (((await client.from("stonk_points").select("player_id, points").eq("round", at).in("player_id", squad.players)).data as { player_id: number; points: number }[] | null) ?? []).map((p) => [
+              p.player_id,
+              Number(p.points),
+            ]),
+          );
+      if (live) setOpen({ nickname: opened, ...squad, round: at, points });
     });
     return () => {
       live = false;
     };
-  }, [load, opened, at]);
+  }, [load, opened, at, inFile]);
 
   const seasons = [...new Set(rounds.map(seasonOfRound))];
   // A league's season table has its round wins too
@@ -216,7 +229,7 @@ export default function Leaderboard({ league }: { league?: number }) {
                     {shown && open && (
                       <>
                         <p className="text-sm text-gray-600 py-2">{t("elostonk.squad.roundOf", { date: date(open.round) })}</p>
-                        <SquadLine appear players={open.players} captain={open.captain} byId={data.byId} index={data.rounds.indexOf(open.round)} />
+                        <SquadLine appear players={open.players} captain={open.captain} byId={data.byId} index={data.rounds.indexOf(open.round)} points={open.points} />
                       </>
                     )}
                   </Collapse>

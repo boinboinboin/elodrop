@@ -187,11 +187,31 @@ export function Collapse({
 /**
  * Disclosure's look (a summary with a chevron that turns down while open) sliding its content open and shut as Collapse
  * does (the EloStonk tables' squads, the FAQ), for details under something: a group's matches under its standings. The
- * content stays in the page while shut (Collapse's `keep`), for search engines and the browser's find.
+ * content stays in the page while shut (Collapse's `keep`), for search engines and the browser's find. With `autoOpen`
+ * turning true (known only in the browser: a link to it, the member's players in it), it slides open by itself, and
+ * can still be shut.
  */
-export function SlideDisclosure({ summary, className = "", contentClassName = "", children }: { summary: ReactNode; className?: string; contentClassName?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function SlideDisclosure({
+  summary,
+  autoOpen = false,
+  className = "",
+  contentClassName = "",
+  children,
+}: {
+  summary: ReactNode;
+  autoOpen?: boolean;
+  className?: string;
+  contentClassName?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(autoOpen);
   const id = useId();
+  // Opening when `autoOpen` turns true (set while rendering, as React advises for state following a prop)
+  const [wasAuto, setWasAuto] = useState(autoOpen);
+  if (autoOpen !== wasAuto) {
+    setWasAuto(autoOpen);
+    if (autoOpen) setOpen(true);
+  }
   return (
     <div className={className}>
       <button

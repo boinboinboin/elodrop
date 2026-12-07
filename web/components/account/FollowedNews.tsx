@@ -14,7 +14,7 @@ import { useI18n } from "@/messages/client";
 import type { ClubFixture, ClubResult } from "@/types";
 import { toneClass } from "@/utils/format";
 import { clubHref, playerHref, teamDivisionHref, teamMatchHref } from "@/utils/hrefs";
-import { eventHref, eventTitle } from "@/utils/tournament";
+import { eventHref, eventTitle, groupHref } from "@/utils/tournament";
 
 // A row of a part's list, as the site's tables' rows
 const ITEM = "py-2 border-b border-gray-100 last:border-0";
@@ -31,7 +31,7 @@ export function FollowedDraws({ players, me, limit }: { players: PlayerSummary[]
   const drawn = useDrawn(list.length > 0);
   if (!drawn) return null;
   const items = list
-    .flatMap((p) => (drawn.players[p.id] ?? []).map(([cup2000Id, className, pool, win]) => ({ p, cup2000Id, className, pool, win, tournament: drawn.tournaments[cup2000Id] })))
+    .flatMap((p) => (drawn.players[p.id] ?? []).map(([cup2000Id, className, pool, win, group, groups]) => ({ p, cup2000Id, className, pool, win, group, groups, tournament: drawn.tournaments[cup2000Id] })))
     .filter((x) => x.tournament)
     .sort((a, b) => a.tournament[1].localeCompare(b.tournament[1]) || a.p.name.localeCompare(b.p.name, "nb"));
   if (!items.length) return null;
@@ -39,7 +39,7 @@ export function FollowedDraws({ players, me, limit }: { players: PlayerSummary[]
     <div className="mt-5">
       <Teaser>{t("account.following.comingUp")}</Teaser>
       <ul>
-        {items.slice(0, limit).map(({ p, cup2000Id, className, pool, win, tournament: [name, start, end] }) => (
+        {items.slice(0, limit).map(({ p, cup2000Id, className, pool, win, group, groups, tournament: [name, start, end] }) => (
           <li key={`${p.id}-${cup2000Id}-${className}-${pool}`} className={ITEM}>
             <p>
               <Link href={playerHref(p.id, pool)} className={`${LINK} font-semibold`}>{p.name}</Link>{" "}
@@ -48,7 +48,8 @@ export function FollowedDraws({ players, me, limit }: { players: PlayerSummary[]
               </span>
             </p>
             <p className="text-sm text-gray-600">
-              <Link href={eventHref(cup2000Id, { className, pool })} className={LINK}>
+              {/* At their group, its matches opened, where they're in one (missing in older files) */}
+              <Link href={group ? groupHref(cup2000Id, { className, pool }, group, (groups ?? 1) > 1) : eventHref(cup2000Id, { className, pool })} className={LINK}>
                 {name} · {eventTitle(i18n, { className, pool })}
               </Link>{" "}
               · <span className="whitespace-nowrap">{dateRange(start, end)}</span>

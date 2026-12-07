@@ -40,6 +40,16 @@ export const classSlug = (className: string) => className.toLowerCase().replace(
 export const eventHref = (cup2000Id: number, e: Pick<TournamentEvent, "className" | "pool">, order?: string) =>
   `/tournaments/${cup2000Id}/${classSlug(e.className)}/${e.pool}${order && order !== "default" ? `/${order}` : ""}`;
 
+/** A group's anchor on its event's page (the group's header row in the "By group" order, or an event of one group's results) */
+export const groupAnchor = (number: number) => `group-${number}`;
+
+/**
+ * An event's page at one of its groups, its matches opened (GroupResults): the "By group" order where the event has
+ * several groups (`several`), else its first page, whose group's results are under the table
+ */
+export const groupHref = (cup2000Id: number, e: Pick<TournamentEvent, "className" | "pool">, group: number, several: boolean) =>
+  `${eventHref(cup2000Id, e, several ? "group" : undefined)}#${groupAnchor(group)}`;
+
 /**
  * A match's page, from its key: a league match's team match ("L123 ..."), or a tournament match's event ("T7075 ...":
  * its class from the event name, "... (SEN A)", and its pool) when the tournament has a page (`cup2000Id`, from the
@@ -271,7 +281,7 @@ export function orders({ t }: I18n, event: TournamentEvent): Partial<Record<Orde
   };
 }
 
-export type Row = { header: string; detail: string } | { entry: Entry; place?: number } | { results: TournamentEvent["groups"][number] };
+export type Row = { header: string; detail: string; group?: number } | { entry: Entry; place?: number } | { results: TournamentEvent["groups"][number] };
 
 const luckScore = (e: Entry) => e.luck?.score ?? e.luck?.progress ?? 0;
 
@@ -281,7 +291,7 @@ export function tableRows({ t }: I18n, event: TournamentEvent, order: Order): Ro
     // A header row per group (in number order), then its players by rating; players who start in the knockout last
     const rows: Row[] = [];
     for (const g of [...event.groups].sort((a, b) => a.number - b.number)) {
-      rows.push({ header: t("tournaments.table.groupHeader", { number: g.number }), detail: t("tournaments.table.groupDetail", { rating: g.rating }) });
+      rows.push({ header: t("tournaments.table.groupHeader", { number: g.number }), detail: t("tournaments.table.groupDetail", { rating: g.rating }), group: g.number });
       rows.push(...g.entries.map((i) => event.entries[i]).sort(byRating).map((entry) => ({ entry })));
       // Then its results (GroupResults), where the export has its matches
       if (hasGroupResults(event, g)) rows.push({ results: g });

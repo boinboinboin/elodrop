@@ -15,6 +15,7 @@ import { Lead, MotionPage, Title } from "@/components/ui/Motion";
 import Section from "@/components/ui/Section";
 import StatCard from "@/components/ui/StatCard";
 import { ROW } from "@/components/ui/styles";
+import { getComparison } from "@/data/comparison";
 import { getDistributions } from "@/data/distribution";
 import type { en } from "@/messages/en";
 import type { MessageKey } from "@/messages/i18n";
@@ -53,9 +54,6 @@ const TIERS = [
   { weight: 17, singles: 700, doubles: 550 },
 ];
 
-// The comparison with the official ranking (pipeline/README.md, "Comparison with the official ranking")
-const COMPARISON = { elo: 76.7, official: 64.3 };
-
 // The plain-words parts as questions and answers, for search and answer engines (FAQPage): each
 // question (seo.faq) is answered with its part's paragraphs, without their markup
 type FaqPart = keyof typeof en.seo.faq;
@@ -70,16 +68,20 @@ const FAQ: Record<FaqPart, MessageKey[]> = {
 };
 const strong = (text: React.ReactNode) => <strong>{text}</strong>;
 /** A part's text: a paragraph, or several and lists (the part spaces them) */
-async function P({ k }: { k: MessageKey }) {
+async function P({ k, values }: { k: MessageKey; values?: Record<string, string | number> }) {
   const { blocks } = await getI18n();
-  return <>{blocks(k, { strong })}</>;
+  return <>{blocks(k, { strong }, values)}</>;
 }
 const Sub = ({ children }: { children: React.ReactNode }) => <sub>{children}</sub>;
 
 export default async function HowItWorksPage() {
-  const { t, rich, num } = await getI18n();
-  // Without markup, and with paragraphs and list items run together as sentences
-  const plain = (key: MessageKey) => t(key).replace(/<[^>]+>/g, "").replace(/\s*\n+(- )?/g, " ");
+  const { t, rich, num, pct } = await getI18n();
+  // The comparison with the official ranking, worked out weekly (pipeline/README.md, "Comparison with the official
+  // ranking"); before the pipeline has made it, the part says how it's tested without the numbers
+  const comparison = await getComparison();
+  const tested = comparison ? { games: num(comparison.games), since: comparison.from.slice(0, 4) } : undefined;
+  // Without markup, and with paragraphs and list items run together as sentences (with the comparison's numbers)
+  const plain = (key: MessageKey) => t(key, tested).replace(/<[^>]+>/g, "").replace(/\s*\n+(- )?/g, " ");
   return (
     // The title's words rise in, then the intro; each part fades up as it scrolls into view (Part)
     <MotionPage>
@@ -89,7 +91,8 @@ export default async function HowItWorksPage() {
           mainEntity: (Object.entries(FAQ) as [FaqPart, MessageKey[]][]).map(([part, keys]) => ({
             "@type": "Question",
             name: t(`seo.faq.${part}`),
-            acceptedAnswer: { "@type": "Answer", text: keys.map(plain).join(" ") },
+            // The comparison's paragraph only with its numbers
+            acceptedAnswer: { "@type": "Answer", text: keys.filter((k) => comparison || k !== "howItWorks.tested.p2").map(plain).join(" ") },
           })),
         }}
       />
@@ -309,11 +312,15 @@ export default async function HowItWorksPage() {
 
             <Part id="tested" number={number("tested")} color={color("tested")} title={t("howItWorks.tested.title")}>
               <P k="howItWorks.tested.p1" />
-              <P k="howItWorks.tested.p2" />
-              <dl className="grid grid-cols-2 gap-2 md:gap-4">
-                <StatCard label={t("howItWorks.tested.elo")}>{COMPARISON.elo}%</StatCard>
-                <StatCard label={t("howItWorks.tested.official")}>{COMPARISON.official}%</StatCard>
-              </dl>
+              {comparison && (
+                <>
+                  <P k="howItWorks.tested.p2" values={tested} />
+                  <dl className="grid grid-cols-2 gap-2 md:gap-4">
+                    <StatCard label={t("howItWorks.tested.elo")}>{pct(comparison.elo / 100, 1)}</StatCard>
+                    <StatCard label={t("howItWorks.tested.official")}>{pct(comparison.official / 100, 1)}</StatCard>
+                  </dl>
+                </>
+              )}
               <Nerdy color={color("tested")}>
                 <p>{t("howItWorks.tested.nerd1")}</p>
                 <p>{t("howItWorks.tested.nerd2")}</p>
