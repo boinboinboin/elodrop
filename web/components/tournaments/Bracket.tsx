@@ -11,7 +11,7 @@ import Tabs from "@/components/ui/Tabs";
 import type { I18n } from "@/messages/i18n";
 import { getI18n } from "@/messages/server";
 import type { BracketMatch, BracketStage, ClubEntry, TournamentEvent } from "@/types";
-import { bracketLayout, roundTitle, sideLabel, stageTitle, UPSET_CHANCE } from "@/utils/tournament";
+import { bracketLayout, roundTitle, sideLabel, stageTitle, upsetChance } from "@/utils/tournament";
 import EntryNames from "./EntryNames";
 
 /** The lines joining the tree's matches */
@@ -123,56 +123,100 @@ async function MatchCard({
   i18n: I18n;
 }) {
   const { t, chance } = i18n;
-  const played = match.winner > 0;
-  const winnerChance = played && match.chance !== null ? (match.winner === 1 ? match.chance : 1 - match.chance) : null;
-  const upset = winnerChance !== null && !match.walkover && winnerChance < UPSET_CHANCE;
-  // Not played yet, both known: each side's chance
-  const chances = !played && match.chance !== null ? [match.chance, 1 - match.chance] : null;
+  // An upset: the winner's chance (null otherwise)
+  const upset = upsetChance(match);
   const names = match.sides.map((side) => sideLabel(i18n, side, event, stage));
   return (
     <div className="bg-white border border-gray-200 text-sm">
       <div className="flex items-center justify-between gap-2 px-3 pt-2 text-xs text-gray-500">
         <span>{t("tournaments.bracket.matchNo", { no: match.no })}</span>
-        {upset && (
-          <span title={t("tournaments.bracket.upsetTitle", { chance: chance(winnerChance) })}>
+        {upset !== null && (
+          <span title={t("tournaments.bracket.upsetTitle", { chance: chance(upset) })}>
             <Badge>{t("tournaments.bracket.upset")}</Badge>
           </span>
         )}
       </div>
-      {/* grid-cols-1: a bare grid's column would grow to the names on one line instead of cutting them short */}
-      <div className="grid grid-cols-1 gap-1.5 px-3 pt-1 pb-2.5">
-        {match.sides.map((side, i) => {
-          const won = match.winner === i + 1;
-          const entry = side && "entry" in side ? event.entries[side.entry] : null;
-          const seed = side && "entry" in side ? seedOf.get(side.entry) : undefined;
-          return (
-            <div key={i} className={`flex items-start gap-2 ${won ? "font-semibold" : played ? "text-gray-600" : ""}`}>
-              <span className="w-4 shrink-0 font-mono text-xs leading-5 text-gray-500 font-normal" title={seed ? t("tournaments.entry.seed", { seed }) : undefined}>
-                {seed ?? ""}
-              </span>
-              <span className="min-w-0 flex-1">{entry ? <EntryNames e={entry} clubs={clubs} pool={event.pool} compact /> : <span className="italic text-gray-500 font-normal">{names[i]}</span>}</span>
-              <span className="shrink-0 flex gap-2 tabular-nums">
-                {played && match.walkover
-                  ? won && <span title={t("tournaments.bracket.walkoverTitle")}>{t("tournaments.bracket.walkover")}</span>
-                  : played
-                    ? match.sets.map((set, s) => (
-                        <span key={s} className="w-5 text-right">
-                          {set[i]}
-                        </span>
-                      ))
-                    : chances && <span className="font-normal text-gray-600">{chance(chances[i])}</span>}
-              </span>
-            </div>
-          );
-        })}
-        {chances && (
-          <SplitBar
-            chance={chances[0]}
-            className="mt-1"
-            label={t("tournaments.bracket.chance", { first: names[0], firstChance: chance(chances[0]), secondChance: chance(chances[1]), second: names[1] })}
-          />
-        )}
-      </div>
+      <MatchSides
+        match={match}
+        entries={match.sides.map((side) => (side && "entry" in side ? side.entry : null))}
+        names={names}
+        event={event}
+        clubs={clubs}
+        seedOf={seedOf}
+        i18n={i18n}
+        className="px-3 pt-1 pb-2.5"
+      />
+    </div>
+  );
+}
+
+/**
+ * A match's two sides, one row each (the bracket's MatchCard and a group's matches, GroupResults): the seed, the
+ * players (an entry) or where the side comes from (`names`), and once played the sets, the winner in bold and the loser
+ * in grey (a walkover marked on the winner's row); before that, each side's chance when both are known, with a bar
+ * under them unless `bar` is off.
+ */
+export function MatchSides({
+  match,
+  entries,
+  names,
+  event,
+  clubs,
+  seedOf,
+  i18n,
+  bar = true,
+  className = "",
+}: {
+  match: Pick<BracketMatch, "winner" | "sets" | "walkover" | "chance">;
+  /** Each side's entry (an index into the event's entries), or null where the side isn't known yet */
+  entries: (number | null)[];
+  /** Each side's label where it has no entry (a group place, a match's winner, a bye) */
+  names: string[];
+  event: TournamentEvent;
+  clubs: Record<string, ClubEntry>;
+  seedOf: Map<number, number>;
+  i18n: I18n;
+  bar?: boolean;
+  className?: string;
+}) {
+  const { t, chance } = i18n;
+  const played = match.winner > 0;
+  // Not played yet, both known: each side's chance
+  const chances = !played && match.chance !== null ? [match.chance, 1 - match.chance] : null;
+  return (
+    // grid-cols-1: a bare grid's column would grow to the names on one line instead of cutting them short
+    <div className={`grid grid-cols-1 gap-1.5 ${className}`}>
+      {entries.map((index, i) => {
+        const won = match.winner === i + 1;
+        const entry = index !== null ? event.entries[index] : null;
+        const seed = index !== null ? seedOf.get(index) : undefined;
+        return (
+          <div key={i} className={`flex items-start gap-2 ${won ? "font-semibold" : played ? "text-gray-600" : ""}`}>
+            <span className="w-4 shrink-0 font-mono text-xs leading-5 text-gray-500 font-normal" title={seed ? t("tournaments.entry.seed", { seed }) : undefined}>
+              {seed ?? ""}
+            </span>
+            <span className="min-w-0 flex-1">{entry ? <EntryNames e={entry} clubs={clubs} pool={event.pool} compact /> : <span className="italic text-gray-500 font-normal">{names[i]}</span>}</span>
+            <span className="shrink-0 flex gap-2 tabular-nums">
+              {played && match.walkover
+                ? won && <span title={t("tournaments.bracket.walkoverTitle")}>{t("tournaments.bracket.walkover")}</span>
+                : played
+                  ? match.sets.map((set, s) => (
+                      <span key={s} className="w-5 text-right">
+                        {set[i]}
+                      </span>
+                    ))
+                  : chances && <span className="font-normal text-gray-600">{chance(chances[i])}</span>}
+            </span>
+          </div>
+        );
+      })}
+      {bar && chances && (
+        <SplitBar
+          chance={chances[0]}
+          className="mt-1"
+          label={t("tournaments.bracket.chance", { first: names[0], firstChance: chance(chances[0]), secondChance: chance(chances[1]), second: names[1] })}
+        />
+      )}
     </div>
   );
 }

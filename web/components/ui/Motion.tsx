@@ -12,7 +12,7 @@
 // them as they end; search engines read the text either way.
 import { AnimatePresence, animate, motion, MotionConfig, useInView, useReducedMotion } from "motion/react";
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Check } from "@/components/SVG";
+import { Check, ChevronRight } from "@/components/SVG";
 
 /** The easing of every entrance: quick, then settling softly */
 export const EASE = [0.22, 1, 0.36, 1] as const;
@@ -181,6 +181,34 @@ export function Collapse({
           box
         ))}
     </AnimatePresence>
+  );
+}
+
+/**
+ * Disclosure's look (a summary with a chevron that turns down while open) sliding its content open and shut as Collapse
+ * does (the EloStonk tables' squads, the FAQ), for details under something: a group's matches under its standings. The
+ * content stays in the page while shut (Collapse's `keep`), for search engines and the browser's find.
+ */
+export function SlideDisclosure({ summary, className = "", contentClassName = "", children }: { summary: ReactNode; className?: string; contentClassName?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        id={`${id}-s`}
+        aria-expanded={open}
+        aria-controls={`${id}-c`}
+        onClick={() => setOpen(!open)}
+        className="link-host inline-flex items-center gap-1 cursor-pointer text-gray-700 hover:text-black"
+      >
+        <ChevronRight className={`transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? "rotate-90" : ""}`} />
+        <span className="link-group">{summary}</span>
+      </button>
+      <Collapse keep open={open} id={`${id}-c`} role="region" aria-labelledby={`${id}-s`} className={contentClassName}>
+        {children}
+      </Collapse>
+    </div>
   );
 }
 

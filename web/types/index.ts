@@ -653,7 +653,8 @@ export interface TournamentEvent {
   seeds: number[];
   /** What the seeds are by: the official ranking points, or (without a list) the ratings */
   seededBy?: "ranking" | "rating";
-  groups: { name: string; number: number; entries: number[]; rating: number }[];
+  /** Each group: its entries, their average rating and (missing in older exports) its matches with their results so far */
+  groups: { name: string; number: number; entries: number[]; rating: number; matches?: GroupMatch[] }[];
   knockout: boolean;
   stages: { title: string; main: boolean; places: [number, number] | null }[];
   maxRounds: number;
@@ -706,6 +707,12 @@ export interface BracketMatch {
   walkover: boolean;
   /** Side 1's chance from the ratings, when both entries are known (null otherwise) */
   chance: number | null;
+}
+
+/** A group match (pipeline/draws/upcoming.mjs groupMatchesOf), in Cup2000's order: both entries, and its result as a bracket match's */
+export interface GroupMatch extends Pick<BracketMatch, "no" | "winner" | "sets" | "walkover" | "chance"> {
+  /** The two entries (indices into the event's entries) */
+  sides: [number, number];
 }
 
 /** A knockout stage: its matches from the final down, in draw order (a match before its feeders, side 1's first) */

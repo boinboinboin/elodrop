@@ -100,6 +100,13 @@ export const viewIn = (i18n: I18n, e: TournamentEvent, view: string): string | u
 /** A match won with a smaller chance than this is an upset, as for team matches (pipeline/eliteserien/eliteserien.mjs TIE_UPSET) */
 export const UPSET_CHANCE = 0.3;
 
+/** A played match's winner's chance when it was an upset (under UPSET_CHANCE; not a walkover), else null */
+export function upsetChance(match: Pick<BracketMatch, "winner" | "walkover" | "chance">): number | null {
+  if (!match.winner || match.chance === null || match.walkover) return null;
+  const chance = match.winner === 1 ? match.chance : 1 - match.chance;
+  return chance < UPSET_CHANCE ? chance : null;
+}
+
 /** Where a match sits in its stage's full bracket: its round, and its place in units of the first round's matches */
 export interface BracketCell {
   match: BracketMatch;
@@ -264,7 +271,7 @@ export function orders({ t }: I18n, event: TournamentEvent): Partial<Record<Orde
   };
 }
 
-export type Row = { header: string; detail: string } | { entry: Entry; place?: number };
+export type Row = { header: string; detail: string } | { entry: Entry; place?: number } | { results: TournamentEvent["groups"][number] };
 
 const luckScore = (e: Entry) => e.luck?.score ?? e.luck?.progress ?? 0;
 
@@ -276,6 +283,8 @@ export function tableRows({ t }: I18n, event: TournamentEvent, order: Order): Ro
     for (const g of [...event.groups].sort((a, b) => a.number - b.number)) {
       rows.push({ header: t("tournaments.table.groupHeader", { number: g.number }), detail: t("tournaments.table.groupDetail", { rating: g.rating }) });
       rows.push(...g.entries.map((i) => event.entries[i]).sort(byRating).map((entry) => ({ entry })));
+      // Then its results (GroupResults), where the export has its matches
+      if (hasGroupResults(event, g)) rows.push({ results: g });
     }
     const rest = event.entries.filter((e) => e.group === null);
     if (rest.length) rows.push({ header: t("tournaments.table.straightToKnockout"), detail: "" }, ...rest.sort(byRating).map((entry) => ({ entry })));
@@ -323,4 +332,59 @@ export function allEntries(i18n: I18n, t: Tournament) {
 export function cancelledReason({ t }: I18n, reason: string): string {
   const key = ({ cancelled: "cancelled", Cancelled: "cancelled", kingMourning: "kingMourning", "Cancelled at the last minute, in mourning for the King": "kingMourning" } as Record<string, "cancelled" | "kingMourning">)[reason];
   return key ? t(`tournaments.page.cancelledReasons.${key}`) : reason;
+}
+
+/**
+ * A group with results to show (GroupResults): its matches are in the export, and once the event is played they have
+ * winners (an event whose results come only from badmintonportalen has none in its Cup2000 draw)
+ */
+export const hasGroupResults = (event: TournamentEvent, group: TournamentEvent["groups"][number]) =>
+  !!group.matches?.length && (!event.played || group.matches.some((m) => m.winner > 0));
+
+/** An entry's line in a group's standings: matches, sets and points won and lost, and whether it went on to the knockout */
+export interface GroupStanding {
+  entry: number;
+  won: number;
+  lost: number;
+  setsWon: number;
+  setsLost: number;
+  pointsWon: number;
+  pointsLost: number;
+  /** Known once its group is played: came through to the (main or another) knockout */
+  through: boolean;
+}
+
+/**
+ * A group's standings from its matches (a walkover a win and a loss, without sets or points): by the official group
+ * place once it's played, before that by matches won, the sets' and the points' difference and the rating
+ */
+export function groupStandings(event: TournamentEvent, group: TournamentEvent["groups"][number]): GroupStanding[] {
+  const rows = new Map(
+    group.entries.map((entry) => [entry, { entry, won: 0, lost: 0, setsWon: 0, setsLost: 0, pointsWon: 0, pointsLost: 0, through: event.entries[entry]?.result?.knockout === 1 }]),
+  );
+  for (const m of group.matches ?? []) {
+    if (!m.winner) continue;
+    m.sides.forEach((side, i) => {
+      const row = rows.get(side);
+      if (!row) return;
+      if (m.winner === i + 1) row.won++;
+      else row.lost++;
+      for (const set of m.sets) {
+        if (set[i] > set[1 - i]) row.setsWon++;
+        else if (set[i] < set[1 - i]) row.setsLost++;
+        row.pointsWon += set[i];
+        row.pointsLost += set[1 - i];
+      }
+    });
+  }
+  const place = (r: GroupStanding) => event.entries[r.entry]?.result?.groupRank ?? null;
+  const rating = (r: GroupStanding) => event.entries[r.entry]?.rating ?? 0;
+  return [...rows.values()].sort(
+    (a, b) =>
+      (place(a) ?? 99) - (place(b) ?? 99) ||
+      b.won - a.won ||
+      b.setsWon - b.setsLost - (a.setsWon - a.setsLost) ||
+      b.pointsWon - b.pointsLost - (a.pointsWon - a.pointsLost) ||
+      rating(b) - rating(a),
+  );
 }
