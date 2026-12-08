@@ -231,6 +231,50 @@ html[data-theme="lightsout"] .dark-invert {
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* The year in review (components/year-in-review) has its own loud colours, the same in every theme: inside it, every
+   variable a theme re-points is back to Yinyang's (Tailwind's own and the tokens above). Set on an element inside
+   <html>, these win over the theme's whatever its selector. Keep the list in step with the themes'. */
+.fixed-palette {
+  color-scheme: light;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-stone-100: oklch(97% 0.001 106.424);
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-blue-500: oklch(62.3% 0.214 259.815);
+  --color-blue-600: oklch(54.6% 0.245 262.881);
+  --color-blue-700: oklch(48.8% 0.243 264.376);
+  --color-green-600: oklch(62.7% 0.194 149.214);
+  --color-green-700: oklch(52.7% 0.154 150.069);
+  --color-red-600: oklch(57.7% 0.245 27.325);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-accent: #f97316;
+  --color-court: #00834d;
+  --color-court-floor: #00834d;
+  --color-chart-1: #3061d8;
+  --color-chart-2: #ca5956;
+  --color-chart-3: #129495;
+  --color-chart-4: #a7951e;
+  --color-chart-5: #e761cc;
+  --color-chart-6: #008300;
+  --color-chart-7: #6250d6;
+  --color-chart-8: #e34948;
+  --color-chart-other: #8a8984;
+  --color-chart-grid: #e7e5e4;
+  --color-chart-axis: #6b7280;
+  --color-chart-text: #111827;
+  --color-chart-crosshair: #9ca3af;
+  --color-chart-surface: #ffffff;
+}
+
 /* Page building blocks, as on the old site */
 @utility base-section {
   @apply my-12 md:my-16;

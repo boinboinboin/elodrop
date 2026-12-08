@@ -19,5 +19,6 @@ import teamMatches from "./team-matches.json";
 import tournaments from "./tournaments.json";
 import upsets from "./upsets.json";
 import whatsNew from "./whats-new.json";
+import year from "./year.json";
 
-export const nb: Messages = { common, layout, home, rankings, players, clubs, headToHead, eliteserien, tournaments, teamMatches, upsets, achievements, howItWorks, whatsNew, pages, account, elostonk, seo };
+export const nb: Messages = { common, layout, home, rankings, players, clubs, headToHead, eliteserien, tournaments, teamMatches, upsets, achievements, howItWorks, whatsNew, pages, account, elostonk, year, seo };

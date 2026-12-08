@@ -1,0 +1,231 @@
+{
+  "name": "{year} på banen",
+  "metadata": {
+    "title": "{year} på banen",
+    "description": "Norsk badminton i {year}: de travleste spillerne, de største overraskelsene, de som klatret mest, rivaliseringene og de ubestridte ener'ne."
+  },
+  "controls": {
+    "close": "Lukk",
+    "previous": "Forrige",
+    "next": "Neste",
+    "slide": "Side {n} av {count}"
+  },
+  "intro": {
+    "kicker": "Elodrop presenterer",
+    "title": "{year} på banen",
+    "lead": "Et år med norsk badminton, fortalt av resultatene.",
+    "start": "Trykk for å starte"
+  },
+  "numbers": {
+    "kicker": "Året i tall",
+    "matches": "kamper",
+    "tournaments": "turneringer",
+    "players": "spillere",
+    "newcomers": "spilte sin aller første kamp",
+    "gone": "spillere la racketen på hylla",
+    "points": "poeng spilt. Hvert eneste ett telte."
+  },
+  "missing": {
+    "kicker": "Savnet i {year}",
+    "title": "Hvor ble dere av?",
+    "men": "Herrer",
+    "women": "Damer",
+    "rank": "nr. {rank}",
+    "note": "Plassen i Samlet-rankingen da {last} var omme. Ingen kamper i {year}."
+  },
+  "moments": {
+    "kicker": "Øyeblikk",
+    "busiestWeek": "Den travleste uka",
+    "busiestWeekText": "{count} kamper på sju dager, fra {from}.",
+    "played": "Spilt den uka",
+    "league": "seriespill"
+  },
+  "longest": {
+    "kicker": "De lengste kampene",
+    "points": "{points} poeng",
+    "beat": "slo",
+    "pick": "Trykk på en kamp for å se den",
+    "spring": "Vår {year}: sett til 21",
+    "pity": "Synd at vi neppe får se slike tall igjen, i hvert fall på en stund: etter sommeren går settene til 15.",
+    "autumn": "Høst {year}: sett til 15",
+    "autumnLead": "Settene er kortere nå, men noen kamper ville likevel aldri ta slutt."
+  },
+  "busiest": {
+    "seniors": "Seniorer",
+    "juniors": "Juniorer",
+    "matches": {
+      "kicker": "Maratonløperne",
+      "title": "Alltid på banen",
+      "unit": {
+        "one": "kamp",
+        "other": "kamper"
+      },
+      "note": "Hver spiller spilte gjennomsnittlig {count} kamper i {year}."
+    },
+    "tournaments": {
+      "kicker": "Overgjennomsnittlig turneringsglade",
+      "title": "Med på det meste",
+      "unit": {
+        "one": "turnering",
+        "other": "turneringer"
+      },
+      "note": "Turneringer spilt i {year}, i alle klasser og øvelser."
+    }
+  },
+  "improved": {
+    "seniors": "Seniorer",
+    "juniors": "Juniorer U13+",
+    "seniorsTitle": "Seniorene som klatret mest",
+    "juniorsTitle": "Juniorene som klatret mest",
+    "points": "ratingpoeng i {year}",
+    "pick": "Trykk på en øvelse"
+  },
+  "newcomers": {
+    "kicker": "Årets nykommere",
+    "title": "Nye på banen, rett til topps",
+    "rating": "rating"
+  },
+  "streaks": {
+    "kicker": "Ustoppelig",
+    "title": "seire på rad i {year}",
+    "active": "Pågår fortsatt",
+    "others": "Også i flytsonen",
+    "note": "Seire på rad i årets kamper, i én øvelse. «Pågår»: ikke slått siden.",
+    "endedBy": "Stoppet {day} av {by}",
+    "ended": "Stoppet {day}"
+  },
+  "pairs": {
+    "kicker": "Årets par",
+    "title": "Sterkere sammen",
+    "record": "{wins}–{losses}"
+  },
+  "rivalries": {
+    "kicker": "Årets rivalisering",
+    "meetings": {
+      "one": "{count} oppgjør",
+      "other": "{count} oppgjør"
+    },
+    "points": "Poeng: {a}–{b}"
+  },
+  "metMost": {
+    "kicker": "Møttes oftest",
+    "title": "Igjen? Igjen.",
+    "meetings": "oppgjør",
+    "note": "Alle øvelser: et doubleoppgjør teller for hvert par på hver sin side av nettet."
+  },
+  "upsets": {
+    "kicker": "Årets største overraskelse",
+    "chance": "sjanse til å vinne",
+    "beat": "slo",
+    "others": "Også mot alle odds"
+  },
+  "hardest": {
+    "kicker": "Vanskeligst å vinne",
+    "lead": "Sjansen, før trekningen ble spilt, for at dette skulle bli vinneren:",
+    "underOneIn": "under 1 av {n}",
+    "oneIn": "1 av {n}",
+    "others": "Slo også oddsen",
+    "note": "Bare klasser der alle deltakerne var etablerte spillere (10+ kamper og en sikker rating), så prediksjonene holder mål."
+  },
+  "luck": {
+    "kicker": "Trekningsflaks",
+    "luckiestDraw": "Den heldigste trekningen",
+    "unluckiestDraw": "Den tøffeste trekningen",
+    "explain": "Flaks måles i runder: hvor mye lenger trekningen ventet at de skulle komme, mot en rettferdig trekning.",
+    "beatKicker": "Trosset trekningen",
+    "beatTitle": "Tøffeste trekning. Vant likevel.",
+    "beatText": "{value} runder i trekningen, og likevel øverst på pallen.",
+    "beatOthers": "Også vinnere mot trekningen",
+    "yearKicker": "Flaks hele året",
+    "luckiestYear": "Heldigst hele året",
+    "unluckiestYear": "Trekningsgudene var ikke nådige",
+    "yearNote": "Flaksen i alle årets trekninger lagt sammen (4+ trekninger).",
+    "favourites": "Favorittene vant {won} av {events} klasser. Prediksjonene våre ventet {expected}.",
+    "beatNote": "Bare klasser der alle deltakerne var etablerte spillere."
+  },
+  "tournaments": {
+    "kicker": "Turneringer",
+    "strongest": "Det sterkeste feltet",
+    "biggest": "De største turneringene",
+    "players": "{count} spillere",
+    "pairs": "{count} par",
+    "upsets": "Flest overraskelser",
+    "threeSetters": "Flest tresettere",
+    "note": "Overraskelser: kamper vunnet av den med under 25 % sjanse. Tresettere: kamper som gikk helt til tredje sett.",
+    "fieldsNote": "Snittratingen til de 8 beste i hver klasse med 8+ påmeldte (i double: parets snitt).",
+    "groups": {
+      "e": "E",
+      "x": "X",
+      "a": "A",
+      "b": "B",
+      "c": "C",
+      "d": "D",
+      "u19": "U19",
+      "local": "Lokal"
+    },
+    "groupText": {
+      "e": "SEN E: Elite, den øverste klassen.",
+      "x": "SEN X: grand prix.",
+      "a": "Senior A.",
+      "b": "Senior B.",
+      "c": "Senior C.",
+      "d": "Senior D.",
+      "u19": "U19-klassene.",
+      "local": "Verken NM, UBM eller ranking, alle klasser."
+    },
+    "none": "Ingen klasse med minst 8 påmeldte.",
+    "matches": "{count} kamper",
+    "upsetsTitle": "Mest drama"
+  },
+  "regions": {
+    "kicker": "Kretsene",
+    "title": "De sterkeste kretsene",
+    "note": "Snittratingen til kretsens topp 10 i hver øvelse. Trykk på en krets.",
+    "since": "{rank}. i januar",
+    "players": "{count} spillere",
+    "matchesEach": "{count} kamper hver",
+    "newcomers": "{count} nykommere",
+    "credit": "Kart: © Kartverket",
+    "clubs": "Sterkeste klubber: {names}"
+  },
+  "clubs": {
+    "kicker": "Klubbene",
+    "busiestTitle": "De travleste klubbene",
+    "busiestUnit": "kamper spilt av klubbens spillere",
+    "mostPlayers": "Flest spillere: {name} ({count}).",
+    "mostNewcomers": "Flest nykommere: {name} ({count}).",
+    "improvedTitle": "Klubbene som klatret mest",
+    "improvedUnit": "ratingpoeng i snitt, i single",
+    "improvedNote": "Snittet for klubbens singlespillere med 10+ kamper i år og 5+ i fjor (minst 8 spillere).",
+    "players": "{count} spillere"
+  },
+  "numberOne": {
+    "kicker": "Årets nummer én",
+    "title": "Uke etter uke på toppen",
+    "weeks": "{weeks}/{count} uker",
+    "leadHeader": "Rating foran nr. 2",
+    "lead": "+{lead}",
+    "mixed": {
+      "men": "Mixdouble, herrer",
+      "women": "Mixdouble, damer"
+    },
+    "took": "Overtok etter {weeks} uker med {name} på toppen"
+  },
+  "outro": {
+    "title": "Det var {year}.",
+    "lead": "Vi ses på banen i {next}.",
+    "share": "Del",
+    "again": "Se igjen"
+  },
+  "personal": {
+    "signInTitle": "Ditt eget {year} venter",
+    "signInText": "Logg inn for å se året ditt på banen: kampene dine, den største seieren, rivalen din og hvordan du står deg mot alle andre.",
+    "signInButton": "Logg inn",
+    "chooseTitle": "Hvilken spiller er du?",
+    "chooseText": "Velg deg selv under «Dette er meg» på kontoen din, så dukker året ditt opp her.",
+    "chooseButton": "Velg deg selv",
+    "comingTitle": "Ditt eget {year} er på vei",
+    "comingText": "Vi setter sammen året ditt på banen. Det kommer snart.",
+    "comingButton": "Året ditt"
+  }
+}

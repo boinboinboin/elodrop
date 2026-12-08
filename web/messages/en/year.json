@@ -1,0 +1,231 @@
+{
+  "name": "{year} on court",
+  "metadata": {
+    "title": "{year} on court",
+    "description": "Norwegian badminton's {year}: the busiest players, the biggest upsets, the most improved, the rivalries and the undisputed number ones."
+  },
+  "controls": {
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "slide": "Slide {n} of {count}"
+  },
+  "intro": {
+    "kicker": "Elodrop presents",
+    "title": "{year} on court",
+    "lead": "A year of Norwegian badminton, told by its results.",
+    "start": "Tap to start"
+  },
+  "numbers": {
+    "kicker": "The year in numbers",
+    "matches": "matches",
+    "tournaments": "tournaments",
+    "players": "players",
+    "newcomers": "played their first match ever",
+    "gone": "players hung up their racket",
+    "points": "points played. Every one of them counted."
+  },
+  "missing": {
+    "kicker": "Missed in {year}",
+    "title": "Where did you go?",
+    "men": "Men",
+    "women": "Women",
+    "rank": "no. {rank}",
+    "note": "Their place in the combined rankings at the end of {last}. No matches in {year}."
+  },
+  "moments": {
+    "kicker": "Moments",
+    "busiestWeek": "The busiest week",
+    "busiestWeekText": "{count} matches in seven days, from {from}.",
+    "played": "Played that week",
+    "league": "league"
+  },
+  "longest": {
+    "kicker": "The longest matches",
+    "points": "{points} points",
+    "beat": "beat",
+    "pick": "Tap a match to see it",
+    "spring": "Spring {year}: sets to 21",
+    "pity": "A pity we probably won't see scorelines like these again, at least for a while: since the summer, sets go to 15.",
+    "autumn": "Autumn {year}: sets to 15",
+    "autumnLead": "The sets are shorter now, but some matches still wouldn't end."
+  },
+  "busiest": {
+    "seniors": "Seniors",
+    "juniors": "Juniors",
+    "matches": {
+      "kicker": "The marathoners",
+      "title": "Always on court",
+      "unit": {
+        "one": "match",
+        "other": "matches"
+      },
+      "note": "Each player played {count} matches on average in {year}."
+    },
+    "tournaments": {
+      "kicker": "Above-average tournament lovers",
+      "title": "There for all of it",
+      "unit": {
+        "one": "tournament",
+        "other": "tournaments"
+      },
+      "note": "Tournaments played in {year}, in any class and discipline."
+    }
+  },
+  "improved": {
+    "seniors": "Seniors",
+    "juniors": "Juniors U13+",
+    "seniorsTitle": "The seniors who climbed the most",
+    "juniorsTitle": "The juniors who climbed the most",
+    "points": "rating points in {year}",
+    "pick": "Tap a discipline"
+  },
+  "newcomers": {
+    "kicker": "Newcomers of the year",
+    "title": "New on court, straight to the top",
+    "rating": "rating"
+  },
+  "streaks": {
+    "kicker": "Unstoppable",
+    "title": "wins in a row in {year}",
+    "active": "Still going",
+    "others": "Also on a roll",
+    "note": "Wins in a row among the year's matches, in one discipline. “Still going”: unbeaten since.",
+    "endedBy": "Ended {day} by {by}",
+    "ended": "Ended {day}"
+  },
+  "pairs": {
+    "kicker": "Pairs of the year",
+    "title": "Better together",
+    "record": "{wins}–{losses}"
+  },
+  "rivalries": {
+    "kicker": "Rivalry of the year",
+    "meetings": {
+      "one": "{count} meeting",
+      "other": "{count} meetings"
+    },
+    "points": "Points: {a}–{b}"
+  },
+  "metMost": {
+    "kicker": "Met most often",
+    "title": "Again? Again.",
+    "meetings": "meetings",
+    "note": "Every discipline: a doubles match counts for each pair of players across the net."
+  },
+  "upsets": {
+    "kicker": "The biggest upset",
+    "chance": "chance of winning",
+    "beat": "beat",
+    "others": "Also against the odds"
+  },
+  "hardest": {
+    "kicker": "Hardest to win",
+    "lead": "The chance, before the draw was played, that this would be the winner:",
+    "underOneIn": "under 1 in {n}",
+    "oneIn": "1 in {n}",
+    "others": "Also beat the odds",
+    "note": "Only classes where every entry was a settled player (10+ matches and a reliable rating), so the predictions hold."
+  },
+  "luck": {
+    "kicker": "Luck of the draw",
+    "luckiestDraw": "The luckiest draw",
+    "unluckiestDraw": "The toughest draw",
+    "explain": "Luck is counted in rounds: how much further the draw expected them to get than a fair draw would.",
+    "beatKicker": "Beat the draw",
+    "beatTitle": "Toughest draw. Won anyway.",
+    "beatText": "{value} rounds from the draw, and still on top of the podium.",
+    "beatOthers": "Also won against the draw",
+    "yearKicker": "Luck all year",
+    "luckiestYear": "Luckiest all year",
+    "unluckiestYear": "The draw gods weren't kind",
+    "yearNote": "The luck of all the year's draws added up (4+ draws).",
+    "favourites": "Favourites won {won} of {events} events. Our predictions expected {expected}.",
+    "beatNote": "Only classes where every entry was a settled player."
+  },
+  "tournaments": {
+    "kicker": "Tournaments",
+    "strongest": "The strongest field",
+    "biggest": "The biggest tournaments",
+    "players": "{count} players",
+    "pairs": "{count} pairs",
+    "upsets": "The most upsets",
+    "threeSetters": "The most three-setters",
+    "note": "Upsets: matches won by the one with under a 25% chance. Three-setters: matches that went to a third set.",
+    "fieldsNote": "The average rating of the top 8 in each class with 8+ entries (in doubles: the pair's average).",
+    "groups": {
+      "e": "E",
+      "x": "X",
+      "a": "A",
+      "b": "B",
+      "c": "C",
+      "d": "D",
+      "u19": "U19",
+      "local": "Local"
+    },
+    "groupText": {
+      "e": "SEN E: Elite, the top class.",
+      "x": "SEN X: grand prix.",
+      "a": "Senior A.",
+      "b": "Senior B.",
+      "c": "Senior C.",
+      "d": "Senior D.",
+      "u19": "The U19 classes.",
+      "local": "Neither a championship (NM, UBM) nor a ranking tournament, any class."
+    },
+    "none": "No class with 8 entries or more.",
+    "matches": "{count} matches",
+    "upsetsTitle": "The most drama"
+  },
+  "regions": {
+    "kicker": "The regions",
+    "title": "The strongest regions",
+    "note": "The average rating of each region's top 10 in every discipline. Tap a region.",
+    "since": "{rank}. in January",
+    "players": "{count} players",
+    "matchesEach": "{count} matches each",
+    "newcomers": "{count} newcomers",
+    "credit": "Map: © Kartverket",
+    "clubs": "Strongest clubs: {names}"
+  },
+  "clubs": {
+    "kicker": "The clubs",
+    "busiestTitle": "The busiest clubs",
+    "busiestUnit": "matches played by the club's players",
+    "mostPlayers": "Most players: {name} ({count}).",
+    "mostNewcomers": "Most newcomers: {name} ({count}).",
+    "improvedTitle": "The clubs that climbed the most",
+    "improvedUnit": "rating points on average, in singles",
+    "improvedNote": "The average of the club's singles players with 10+ matches this year and 5+ last year (8 players or more).",
+    "players": "{count} players"
+  },
+  "numberOne": {
+    "kicker": "The year's number one",
+    "title": "On top, week after week",
+    "weeks": "{weeks}/{count} weeks",
+    "leadHeader": "Rating ahead of no. 2",
+    "lead": "+{lead}",
+    "mixed": {
+      "men": "Mixed doubles, men",
+      "women": "Mixed doubles, women"
+    },
+    "took": "Took over after {weeks} weeks of {name} on top"
+  },
+  "outro": {
+    "title": "That was {year}.",
+    "lead": "See you on court in {next}.",
+    "share": "Share",
+    "again": "Watch again"
+  },
+  "personal": {
+    "signInTitle": "Your own {year} is waiting",
+    "signInText": "Sign in to see your year on court: your matches, your biggest win, your rival and how you compare with everyone else.",
+    "signInButton": "Sign in",
+    "chooseTitle": "Which player are you?",
+    "chooseText": "Choose yourself under “This is me” in your account, and your own year appears here.",
+    "chooseButton": "Choose yourself",
+    "comingTitle": "Your own {year} is on its way",
+    "comingText": "We're putting together your year on court. It'll be here soon.",
+    "comingButton": "Your year"
+  }
+}
