@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.38 (2026-12-08)
+
+- Ratings: 14 wrong scores from this autumn's tournaments are corrected (typos such as 115-13 for 15-13, and a 21-5, 21-5 in a season of sets to 15), and 10 extreme blowouts are checked and kept as played.
+
 ## v1.39.37 (2026-12-08)
 
 - Tournaments: the list and a tournament's link preview now show how many players take part, each counted once, instead of the number of entries, which counted a pair as one and a player in three events three times (Djerv Høsttreff 2026: 180 participants, not 219 entries).
