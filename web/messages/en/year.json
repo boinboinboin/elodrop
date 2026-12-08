@@ -224,8 +224,152 @@
     "chooseTitle": "Which player are you?",
     "chooseText": "Choose yourself under “This is me” in your account, and your own year appears here.",
     "chooseButton": "Choose yourself",
-    "comingTitle": "Your own {year} is on its way",
-    "comingText": "We're putting together your year on court. It'll be here soon.",
-    "comingButton": "Your year"
+    "readyTitle": "Your own {year} is ready",
+    "readyText": "Your matches, your biggest moments, your rating's journey and the people you shared the court with.",
+    "readyButton": "See your year"
+  },
+  "me": {
+    "metadata": {
+      "title": "Your {year} on court",
+      "description": "Your own year in Norwegian badminton: your matches, your biggest moments and your rating's journey."
+    },
+    "label": "Your {year} on court",
+    "loading": "Putting your year together…",
+    "noneTitle": "No matches in {year}",
+    "noneText": "We found no matches of yours in {year}. But the year on court has plenty more to see.",
+    "offTitle": "Your own {year}",
+    "offText": "Your own year on court isn't available here. The whole year in Norwegian badminton is.",
+    "story": "See {name}",
+    "intro": {
+      "kicker": "Elodrop presents",
+      "title": "Your {year}",
+      "lead": "Your year on court, told by your results."
+    },
+    "numbers": {
+      "kicker": "Your year in numbers",
+      "matches": "matches",
+      "wins": "wins",
+      "tournaments": {
+        "one": "tournament",
+        "other": "tournaments"
+      },
+      "teamMatches": {
+        "one": "team match",
+        "other": "team matches"
+      },
+      "points": "points played",
+      "opponents": "different opponents",
+      "moreThan": "More matches than {pct} of the players in {year}.",
+      "months": "Your matches month by month",
+      "busiestDay": "Your busiest day: {count} matches on {day}."
+    },
+    "streak": {
+      "kicker": "Unstoppable",
+      "title": "wins in a row",
+      "when": "{from} – {to}"
+    },
+    "rating": {
+      "kicker": "Your rating's journey",
+      "gain": "rating points in {year}",
+      "first": "rating in your first year",
+      "rank": "From no. {from} to no. {to} in the rankings",
+      "rankNow": "No. {rank} in the rankings",
+      "class": "Class {name}",
+      "peak": "Peak {rating}",
+      "record": "{wins}–{losses} in matches",
+      "pick": "Tap a discipline"
+    },
+    "upsets": {
+      "kicker": "Your biggest upsets",
+      "chance": "chance of winning. You won.",
+      "beat": "You beat",
+      "others": "Also against the odds"
+    },
+    "bestWins": {
+      "kicker": "Your strongest wins",
+      "rating": "the rating of the strongest player you beat",
+      "pairRating": "the average rating of the strongest pair you beat",
+      "others": "More scalps"
+    },
+    "with": "with {name}",
+    "longest": {
+      "kicker": "Your longest matches",
+      "points": "points",
+      "won": "And you won it.",
+      "against": "against",
+      "pick": "Tap a match to see it"
+    },
+    "tight": {
+      "kicker": "Nerves",
+      "title": "When it was on a knife's edge",
+      "threeSetters": "three-setters won and lost",
+      "sets": "sets decided by 2 points or fewer",
+      "comebacks": {
+        "one": "win after losing the first set",
+        "other": "wins after losing the first set"
+      },
+      "record": "{wins}–{losses}",
+      "threeSettersLead": "{count} of your matches went all the way to a third set."
+    },
+    "tournaments": {
+      "kicker": "Your tournaments",
+      "best": "The best",
+      "gain": "rating points at one tournament",
+      "record": "{wins} wins in {matches} matches",
+      "others": "The rest of the year",
+      "row": "{wins}–{losses}"
+    },
+    "podiums": {
+      "kicker": "Deep in the draws",
+      "title": "Finals and semi-finals",
+      "won": "Events you won",
+      "finals": {
+        "one": "final",
+        "other": "finals"
+      },
+      "semis": {
+        "one": "semi-final",
+        "other": "semi-finals"
+      },
+      "wonCount": {
+        "one": "title",
+        "other": "titles"
+      },
+      "finalsList": "Finals",
+      "semisList": "Semi-finals"
+    },
+    "luck": {
+      "kicker": "Luck of the draw",
+      "title": "Your luckiest draw",
+      "toughest": "Your toughest draw",
+      "others": "More draws",
+      "rounds": "rounds"
+    },
+    "partners": {
+      "kicker": "Your partners",
+      "title": "Stronger together",
+      "record": "{matches} matches · {wins} wins",
+      "matches": "{matches} matches together"
+    },
+    "opponents": {
+      "kicker": "Your opponents",
+      "title": "Again? Again.",
+      "meetings": "meetings",
+      "record": "You won {wins} of {count}"
+    },
+    "badges": {
+      "kicker": "Badges",
+      "title": {
+        "one": "The badge you earned in {year}",
+        "other": "The badges you earned in {year}"
+      },
+      "level": "Level {level}",
+      "next": "Next level: {title}, at {level}",
+      "top": "Highest level reached!"
+    },
+    "outro": {
+      "title": "That was your {year}.",
+      "lead": "See you on court in {next}."
+    }
   }
 }

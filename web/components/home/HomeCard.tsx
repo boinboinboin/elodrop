@@ -15,11 +15,18 @@ interface Props {
   /** The top edge's colours, CSS colours (utils/chart.ts PALETTE), side by side */
   colors: readonly string[];
   children: ReactNode;
+  /** Decoration behind the whole card (the year in review's fireworks), cut at its edges */
+  backdrop?: ReactNode;
 }
 
-export default function HomeCard({ href, title, description, link, colors, children }: Props) {
+export default function HomeCard({ href, title, description, link, colors, children, backdrop }: Props) {
   return (
-    <article className="bg-white px-5 pb-5 md:px-6 md:pb-6 flex flex-col h-full">
+    <article className={`bg-white px-5 pb-5 md:px-6 md:pb-6 flex flex-col h-full${backdrop ? " relative isolate overflow-hidden" : ""}`}>
+      {backdrop && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          {backdrop}
+        </div>
+      )}
       <div aria-hidden="true" className="flex h-1 -mx-5 md:-mx-6 mb-5 md:mb-6">
         {colors.map((c) => (
           <span key={c} className="flex-1" style={{ background: c }} />

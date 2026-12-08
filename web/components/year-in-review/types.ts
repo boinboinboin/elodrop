@@ -24,6 +24,8 @@ export type YearStory = {
   medianMatches: number;
   /** Matches per player, on average */
   meanMatches: number;
+  /** Matches per player, as percentiles (the 0th to the 100th) */
+  matchCounts: number[];
   newcomers: { pool: Pool; list: Ranked<{ rating: number }> }[];
   /** The number one week by week: each reign in order (the last is the number one now), the lead now over no. 2; mixed doubles twice, for men and for women (`gender`), as the site ranks it */
   numberOne: { pool: Pool; gender?: "men" | "women"; reigns: Ranked<{ weeks: number }>; lead: number; runnerUp: StoryPlayer }[];

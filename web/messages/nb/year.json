@@ -224,8 +224,152 @@
     "chooseTitle": "Hvilken spiller er du?",
     "chooseText": "Velg deg selv under «Dette er meg» på kontoen din, så dukker året ditt opp her.",
     "chooseButton": "Velg deg selv",
-    "comingTitle": "Ditt eget {year} er på vei",
-    "comingText": "Vi setter sammen året ditt på banen. Det kommer snart.",
-    "comingButton": "Året ditt"
+    "readyTitle": "Ditt eget {year} er klart",
+    "readyText": "Kampene dine, de største øyeblikkene, ratingreisen og folkene du delte banen med.",
+    "readyButton": "Se året ditt"
+  },
+  "me": {
+    "metadata": {
+      "title": "Ditt {year} på banen",
+      "description": "Ditt eget år i norsk badminton: kampene, de største øyeblikkene og ratingreisen."
+    },
+    "label": "Ditt {year} på banen",
+    "loading": "Setter sammen året ditt …",
+    "noneTitle": "Ingen kamper i {year}",
+    "noneText": "Vi fant ingen kamper for deg i {year}. Men året på banen har mye annet å by på.",
+    "offTitle": "Ditt eget {year}",
+    "offText": "Året ditt på banen er ikke tilgjengelig her. Hele året i norsk badminton er det.",
+    "story": "Se {name}",
+    "intro": {
+      "kicker": "Elodrop presenterer",
+      "title": "Ditt {year}",
+      "lead": "Året ditt på banen, fortalt av resultatene dine."
+    },
+    "numbers": {
+      "kicker": "Året ditt i tall",
+      "matches": "kamper",
+      "wins": "seire",
+      "tournaments": {
+        "one": "turnering",
+        "other": "turneringer"
+      },
+      "teamMatches": {
+        "one": "lagkamp",
+        "other": "lagkamper"
+      },
+      "points": "poeng spilt",
+      "opponents": "ulike motstandere",
+      "moreThan": "Flere kamper enn {pct} av spillerne i {year}.",
+      "months": "Kampene dine måned for måned",
+      "busiestDay": "Den travleste dagen: {count} kamper {day}."
+    },
+    "streak": {
+      "kicker": "Ustoppelig",
+      "title": "seire på rad",
+      "when": "{from} – {to}"
+    },
+    "rating": {
+      "kicker": "Ratingreisen",
+      "gain": "ratingpoeng i {year}",
+      "first": "rating i ditt første år",
+      "rank": "Fra nr. {from} til nr. {to} på rankingen",
+      "rankNow": "Nr. {rank} på rankingen",
+      "class": "Klasse {name}",
+      "peak": "Toppnotering {rating}",
+      "record": "{wins}–{losses} i kamper",
+      "pick": "Trykk på en øvelse"
+    },
+    "upsets": {
+      "kicker": "Dine største overraskelser",
+      "chance": "sjanse til å vinne. Du vant.",
+      "beat": "Du slo",
+      "others": "Også mot oddsen"
+    },
+    "bestWins": {
+      "kicker": "Dine sterkeste seire",
+      "rating": "ratingen til den sterkeste du slo",
+      "pairRating": "snittratingen til det sterkeste paret du slo",
+      "others": "Flere skalper"
+    },
+    "with": "med {name}",
+    "longest": {
+      "kicker": "Dine lengste kamper",
+      "points": "poeng",
+      "won": "Og du vant den.",
+      "against": "mot",
+      "pick": "Trykk på en kamp for å se den"
+    },
+    "tight": {
+      "kicker": "Nervene",
+      "title": "Når det sto og vippet",
+      "threeSetters": "tresettere vunnet og tapt",
+      "sets": "sett avgjort med 2 poeng eller mindre",
+      "comebacks": {
+        "one": "seier etter tapt første sett",
+        "other": "seire etter tapt første sett"
+      },
+      "record": "{wins}–{losses}",
+      "threeSettersLead": "{count} av kampene dine gikk helt til tredje sett."
+    },
+    "tournaments": {
+      "kicker": "Turneringene dine",
+      "best": "Den beste",
+      "gain": "ratingpoeng på én turnering",
+      "record": "{wins} seire på {matches} kamper",
+      "others": "Resten av året",
+      "row": "{wins}–{losses}"
+    },
+    "podiums": {
+      "kicker": "Langt i turneringene",
+      "title": "Finaler og semifinaler",
+      "won": "Klasser du vant",
+      "finals": {
+        "one": "finale",
+        "other": "finaler"
+      },
+      "semis": {
+        "one": "semifinale",
+        "other": "semifinaler"
+      },
+      "wonCount": {
+        "one": "seier",
+        "other": "seire"
+      },
+      "finalsList": "Finaler",
+      "semisList": "Semifinaler"
+    },
+    "luck": {
+      "kicker": "Trekningsflaks",
+      "title": "Din heldigste trekning",
+      "toughest": "Den tøffeste trekningen",
+      "others": "Flere trekninger",
+      "rounds": "runder"
+    },
+    "partners": {
+      "kicker": "Makkerne dine",
+      "title": "Sterkere sammen",
+      "record": "{matches} kamper · {wins} seire",
+      "matches": "{matches} kamper sammen"
+    },
+    "opponents": {
+      "kicker": "Motstanderne dine",
+      "title": "Igjen? Igjen.",
+      "meetings": "oppgjør",
+      "record": "Du vant {wins} av {count}"
+    },
+    "badges": {
+      "kicker": "Merker",
+      "title": {
+        "one": "Merket du tok i {year}",
+        "other": "Merkene du tok i {year}"
+      },
+      "level": "Nivå {level}",
+      "next": "Neste nivå: {title}, ved {level}",
+      "top": "Høyeste nivå nådd!"
+    },
+    "outro": {
+      "title": "Det var ditt {year}.",
+      "lead": "Vi ses på banen i {next}."
+    }
   }
 }

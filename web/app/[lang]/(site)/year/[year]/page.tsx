@@ -4,13 +4,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import preview from "@/components/year-in-review/preview-2026.json";
 import YearInReview from "@/components/year-in-review/Slides";
-import type { YearStory } from "@/components/year-in-review/types";
+import { STORIES } from "@/components/year-in-review/stories";
 import { getI18n } from "@/messages/server";
 import { pageMetadata } from "@/utils/metadata";
-
-const STORIES: Record<string, YearStory> = { "2026": preview as YearStory };
 
 // Allowed to block a navigation until the page is rendered: its URL (params) is read outside Suspense, on
 // purpose (no loading text first); without this, dev warns that the navigation isn't instant

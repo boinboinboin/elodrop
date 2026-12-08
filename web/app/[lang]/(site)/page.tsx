@@ -8,6 +8,7 @@ import SignUpCard from "@/components/account/SignUpCard";
 import { HowItWorksGlimpse, WhatsNewGlimpse } from "@/components/home/AboutGlimpses";
 import { ClubsGlimpse, EliteserienGlimpse, EloStonkGlimpse, HeadToHeadGlimpse, RankingsGlimpse, TournamentsGlimpse, UpsetsGlimpse } from "@/components/home/Glimpses";
 import HomeCard from "@/components/home/HomeCard";
+import YearReviewCard from "@/components/home/YearReviewCard";
 import JsonLd from "@/components/seo/JsonLd";
 import Link from "@/components/ui/Link";
 import Section from "@/components/ui/Section";
@@ -85,6 +86,10 @@ export default async function Home() {
         </div>
       </Section>
       <Section title={t("home.pages")} titleClassName="sr-only">
+        {/* The year in review: a countdown until it opens, then a way in (until its card's last day) */}
+        <div className="mb-4">
+          <YearReviewCard />
+        </div>
         {/* A signed-in user's players and clubs, filled in the browser (nothing for anyone else) */}
         <FollowingCard />
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -74,5 +74,30 @@
     "description": "Every new page, feature and fix on Elodrop, newest first.",
     "teaser": "The latest updates",
     "link": "All updates"
+  },
+  "yearReview": {
+    "description": "The year in Norwegian badminton, told as a story: the records, the upsets and the matches that wouldn't end. And your own year, if you're signed in.",
+    "opensIn": "Opens in",
+    "opens": "Opens {when}",
+    "open": "Open now!",
+    "link": "See {name}",
+    "units": {
+      "days": {
+        "one": "day",
+        "other": "days"
+      },
+      "hours": {
+        "one": "hour",
+        "other": "hours"
+      },
+      "minutes": {
+        "one": "min",
+        "other": "min"
+      },
+      "seconds": {
+        "one": "sec",
+        "other": "sec"
+      }
+    }
   }
 }

@@ -637,3 +637,111 @@ html[data-splash="out"] .app-splash {
     }
   }
 }
+
+/* The front page's year in review card (components/home/YearReviewCard.tsx): fireworks, one after another on a 3.2s
+   loop. A rocket rises to its spot (--rise below it) and goes out; the burst then flies out from there (rays, and a
+   ring of glitter) and falls a little as it fades. Sparks twinkle across the card, and the countdown's digits pop in
+   as they change. Without motion: all still, the bursts and sparks half faded, no rockets. */
+.firework {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: firework-burst 3.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+@keyframes firework-burst {
+  0%,
+  28% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  32% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.firework-fall {
+  animation: firework-fall 3.2s ease-in infinite;
+}
+@keyframes firework-fall {
+  0%,
+  32% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(9px);
+  }
+}
+.firework-rocket {
+  opacity: 0;
+  animation: firework-rocket 3.2s ease-out infinite;
+}
+@keyframes firework-rocket {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+  4% {
+    opacity: 1;
+  }
+  27% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  31%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+.firework-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: firework-twinkle 1.8s ease-in-out infinite;
+}
+@keyframes firework-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+.countdown-tick {
+  display: inline-block;
+  animation: countdown-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes countdown-tick {
+  0% {
+    opacity: 0.2;
+    transform: translateY(-35%) scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firework,
+  .firework-fall,
+  .firework-spark,
+  .countdown-tick {
+    animation: none;
+  }
+  .firework,
+  .firework-spark {
+    opacity: 0.5;
+  }
+  .firework-rocket {
+    display: none;
+  }
+}

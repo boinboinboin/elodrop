@@ -1,6 +1,7 @@
 // A badge's text and art as a player has earned it (components/players/Achievements.tsx, the achievements page, the
 // account's overview): its {placeholders} filled in, and a milestone's level. No server code, so any component can use it.
 import type { Achievement, Badge } from "@/types";
+import type { BadgeView, ViewBadge } from "@/utils/dashboard";
 
 /** Years as ranges, oldest first: [2015, 2016, 2017, 2019] → "2015–2017, 2019" */
 export function yearRanges(years: number[]): string {
@@ -38,3 +39,19 @@ export function levelView(badge: Badge, level: number | undefined) {
 
 /** The level a milestone's number reaches: the highest of the badge's levels at or below it (undefined: below them all) */
 export const levelReached = (badge: Badge, value: number) => badge.levels.filter((l) => l.level <= value).at(-1)?.level;
+
+/**
+ * How a player's badges are shown, as their player page shows them (the account's overview, the personal year in review) (components/players/Achievements.tsx): each in the
+ * Studio's words for the page's language (`badges`), a milestone at the level it reached and none below its first
+ */
+export function badgeViewer(badges: Badge[], num: (n: number) => string): ViewBadge {
+  const byKey = new Map(badges.filter((b) => b.key).map((b) => [b.key, b]));
+  return (award: Achievement): BadgeView | null => {
+    const badge = byKey.get(award.badge);
+    if (!badge) return null;
+    const level = award.value !== undefined ? levelReached(badge, award.value) : undefined;
+    if (award.value !== undefined && level === undefined) return null;
+    const view = levelView(badge, level);
+    return { title: fillBadgeText(view.title, [{ ...award, level }], num), art: view.art, ...(view.artInvert ? { artInvert: true as const } : {}), date: award.date };
+  };
+}
