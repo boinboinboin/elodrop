@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.1 (2026-12-08)
+
+- Elodrop Recap: until it opens, its page is the countdown card's night sky from top to bottom, the site's header and footer included, with the countdown, the tournaments still waited for and the way to get your account ready.
+
 ## v1.40.0 (2026-12-08)
 
 - New: 2026 Elodrop Recap (`/year/2026`), the year in Norwegian badminton told as a story: the records, the upsets, the longest matches, the most improved, the streaks, the rivalries, draw luck, the strongest fields, clubs and regions. It opens on 29 December at 18:00, after the year's last tournaments.
