@@ -1,7 +1,7 @@
 {
-  "name": "{year} på banen",
+  "name": "{year} Elodrop Recap",
   "metadata": {
-    "title": "{year} på banen",
+    "title": "{year} Elodrop Recap",
     "description": "Norsk badminton i {year}: de travleste spillerne, de største overraskelsene, de som klatret mest, rivaliseringene og de ubestridte ener'ne."
   },
   "controls": {
@@ -12,7 +12,7 @@
   },
   "intro": {
     "kicker": "Elodrop presenterer",
-    "title": "{year} på banen",
+    "title": "Elodrop Recap",
     "lead": "Et år med norsk badminton, fortalt av resultatene.",
     "start": "Trykk for å starte"
   },
@@ -230,10 +230,10 @@
   },
   "me": {
     "metadata": {
-      "title": "Ditt {year} på banen",
+      "title": "Din {year} Elodrop Recap",
       "description": "Ditt eget år i norsk badminton: kampene, de største øyeblikkene og ratingreisen."
     },
-    "label": "Ditt {year} på banen",
+    "label": "Din {year} Elodrop Recap",
     "loading": "Setter sammen året ditt …",
     "noneTitle": "Ingen kamper i {year}",
     "noneText": "Vi fant ingen kamper for deg i {year}. Men året på banen har mye annet å by på.",
@@ -371,5 +371,8 @@
       "title": "Det var ditt {year}.",
       "lead": "Vi ses på banen i {next}."
     }
-  }
+  },
+  "loading": "Gjør klar året …",
+  "unavailable": "Året kunne ikke lastes",
+  "retry": "Prøv igjen"
 }

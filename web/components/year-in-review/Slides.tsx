@@ -6,7 +6,7 @@
 // always in a solid colour that stands out from its slide (no faded text), names wrap rather than being cut short, and
 // the decorations stay out from behind the text. Everything enters once the slide is shown (each slide mounts afresh).
 import { motion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { SplitBar } from "@/components/head-to-head/SplitBar";
 import { Check, Share } from "@/components/SVG";
@@ -17,9 +17,9 @@ import { useShare } from "@/components/ui/useShare";
 import { useI18n } from "@/messages/client";
 import type { Pool } from "@/types";
 import { ACCENT } from "@/utils/logo";
-import { BLUE, Body, Chips, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
+import { BLUE, Body, Chips, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
 import Story, { type Slide } from "./Story";
-import type { Draw, LongMatch, Rivalry, StoryPlayer, StreakEnd, YearStory } from "./types";
+import type { Draw, LongMatch, Rivalry, StoryPlayer, StreakEnd, YearStory, YearWaiting } from "./types";
 import YearGate from "./YearGate";
 
 // ---------------------------------------------------------------- the way to your own year
@@ -34,7 +34,8 @@ export function PersonalPrompt({ year, size }: { year: number; size: "large" | "
   const { status, profile } = useAccount();
   if (status === "off" || status === "loading") return null;
   const state = status !== "ready" ? "signIn" : profile?.player_id == null ? "choose" : "ready";
-  const to = state === "ready" ? `/year/${year}/me` : "/account";
+  // Signing in or choosing yourself on the account page leads back to your year when done (AccountPage's ?next=)
+  const to = state === "ready" ? `/year/${year}/me` : `/account?next=${encodeURIComponent(`/year/${year}/me`)}`;
   if (size === "small")
     return (
       <div className="flex items-center justify-between gap-[3cqw] rounded-2xl border-2 border-white/30 bg-[#161616] py-[3cqw] pr-[3cqw] pl-[5cqw] text-white">
@@ -1180,11 +1181,42 @@ export function yearSlides(s: YearStory, path: string): Slide[] {
 }
 
 /** The year's story, playing (a countdown until it opens); closing it goes to the front page */
-export default function YearInReview({ story, path }: { story: YearStory; path: string }) {
+/** The story, read from /api/year/<year> once it's open (not in the page, so it can't be read before) */
+function PublicYear({ year, path }: { year: number; path: string }) {
   const { t, href } = useI18n();
+  // undefined: being read; null: couldn't be (not open yet by the server's clock, or offline)
+  const [story, setStory] = useState<YearStory | null>();
+  useEffect(() => {
+    let gone = false;
+    fetch(`/api/year/${year}`)
+      .then((r) => (r.ok ? (r.json() as Promise<YearStory>) : null))
+      .catch(() => null)
+      .then((s) => {
+        if (!gone) setStory(s);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [year]);
+  if (story === undefined) return <StoryWait text={t("year.loading")} />;
+  if (story === null)
+    return (
+      <StoryWait
+        text={t("year.unavailable")}
+        after={
+          <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-white px-6 py-2.5 font-semibold text-black transition hover:scale-105 active:scale-95">
+            {t("year.retry")}
+          </button>
+        }
+      />
+    );
+  return <Story slides={yearSlides(story, path)} closeHref={href("/")} label={t("year.name", { year })} />;
+}
+
+export default function YearInReview({ year, path, waiting }: { year: number; path: string; waiting: YearWaiting | null }) {
   return (
-    <YearGate>
-      <Story slides={yearSlides(story, path)} closeHref={href("/")} label={t("year.name", { year: story.year })} />
+    <YearGate waiting={waiting}>
+      <PublicYear year={year} path={path} />
     </YearGate>
   );
 }

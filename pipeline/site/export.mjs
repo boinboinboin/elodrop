@@ -40,6 +40,9 @@
 //   gender-gap.json               how women's ratings compare with men's (gender-gap.mjs)
 //   ranking-comparison.json       how the ratings predict against the official ranking (tools/compare-ranking.mjs, weekly)
 //   elostonk/players.json, elostonk/rounds/<Friday>.json  the EloStonk game's players and points (elostonk.mjs)
+//   year/<year>-<hash>.json, year/<year>-waiting.json  the year in review's story (under a name hashed with a secret,
+//                                 left out of the manifest: storyPath) and the tournaments it still waits for
+//                                 (year-story.mjs; kept in data/year-story)
 //   manifest.json                 every file with its size and hash (written last)
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -69,14 +72,27 @@ const POOL_ORDER = {
 
 const read = (file) => JSON.parse(readFileSync(`${DATA}/${file}`, "utf8"));
 const manifest = [];
-function write(path, value) {
+/** `hidden`: left out of the manifest (which is public), for a file whose name must stay unknown */
+function write(path, value, { hidden = false } = {}) {
   const body = JSON.stringify(value);
   const bytes = Buffer.byteLength(body);
   if (bytes > MAX_BYTES) throw new Error(`${path} is ${(bytes / 1e6).toFixed(2)} MB, over the 2 MB limit`);
   const file = `${OUT}/${path}`;
   mkdirSync(file.slice(0, file.lastIndexOf("/")), { recursive: true });
   writeFileSync(file, body);
-  manifest.push({ path, bytes, hash: createHash("sha1").update(body).digest("hex").slice(0, 16) });
+  if (!hidden) manifest.push({ path, bytes, hash: createHash("sha1").update(body).digest("hex").slice(0, 16) });
+}
+
+/**
+ * The year in review's story under a name only the pipeline and the site can work out: the data bucket is public and
+ * so is this code, so year/2026.json could be read before the story opens. The name ends in a hash of the year and
+ * REVALIDATE_SECRET (which the site has too: web/data/yearInReview.ts, storyPath). Without the secret: the plain name
+ * locally, and in GitHub Actions no story at all (never under a name anyone can guess).
+ */
+function storyPath(year) {
+  const secret = process.env.REVALIDATE_SECRET;
+  if (secret) return `year/${year}-${createHash("sha256").update(`year-story:${year}:${secret}`).digest("hex").slice(0, 32)}.json`;
+  return process.env.GITHUB_ACTIONS ? null : `year/${year}.json`;
 }
 
 rmSync(OUT, { recursive: true, force: true });
@@ -259,6 +275,14 @@ write("tournaments/moved.json", optional("upcoming-moved.json"));
 }
 
 if (existsSync(`${DATA}/gender-gap.json`)) write("gender-gap.json", read("gender-gap.json"));
+// The years in review (year-story.mjs): every year's, also those out of their window (kept as they were made). The
+// waiting list under its own name (the front page's, public); the story under its hidden one (storyPath)
+if (existsSync(`${DATA}/year-story`))
+  for (const f of readdirSync(`${DATA}/year-story`).filter((f) => f.endsWith(".json"))) {
+    const story = f.match(/^(\d{4})\.json$/);
+    if (!story) write(`year/${f}`, read(`year-story/${f}`));
+    else if (storyPath(story[1])) write(storyPath(story[1]), read(`year-story/${f}`), { hidden: true });
+  }
 // The comparison with the official ranking, for How it works (tools/compare-ranking.mjs, weekly)
 if (existsSync(`${DATA}/ranking/comparison.json`)) write("ranking-comparison.json", read("ranking/comparison.json"));
 

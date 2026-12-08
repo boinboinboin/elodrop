@@ -1,7 +1,7 @@
 {
-  "name": "{year} on court",
+  "name": "{year} Elodrop Recap",
   "metadata": {
-    "title": "{year} on court",
+    "title": "{year} Elodrop Recap",
     "description": "Norwegian badminton's {year}: the busiest players, the biggest upsets, the most improved, the rivalries and the undisputed number ones."
   },
   "controls": {
@@ -12,7 +12,7 @@
   },
   "intro": {
     "kicker": "Elodrop presents",
-    "title": "{year} on court",
+    "title": "Elodrop Recap",
     "lead": "A year of Norwegian badminton, told by its results.",
     "start": "Tap to start"
   },
@@ -230,10 +230,10 @@
   },
   "me": {
     "metadata": {
-      "title": "Your {year} on court",
+      "title": "Your {year} Elodrop Recap",
       "description": "Your own year in Norwegian badminton: your matches, your biggest moments and your rating's journey."
     },
-    "label": "Your {year} on court",
+    "label": "Your {year} Elodrop Recap",
     "loading": "Putting your year together…",
     "noneTitle": "No matches in {year}",
     "noneText": "We found no matches of yours in {year}. But the year on court has plenty more to see.",
@@ -371,5 +371,8 @@
       "title": "That was your {year}.",
       "lead": "See you on court in {next}."
     }
-  }
+  },
+  "loading": "Getting the year ready…",
+  "unavailable": "The year couldn’t be loaded",
+  "retry": "Try again"
 }

@@ -5,10 +5,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import PersonalYear from "@/components/year-in-review/PersonalSlides";
-import { STORIES } from "@/components/year-in-review/stories";
 import YearGate from "@/components/year-in-review/YearGate";
 import { getI18n } from "@/messages/server";
+import { getYearWaiting } from "@/data/yearInReview";
 import { pageMetadata } from "@/utils/metadata";
+import { YEAR_REVIEW_YEARS } from "@/utils/yearInReview";
 
 // As the year's story (../page.tsx): its URL read outside Suspense, on purpose
 export const instant = false;
@@ -20,14 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/year/[year
   return pageMetadata(i18n, { title: t("year.me.metadata.title", { year }), description: t("year.me.metadata.description", { year }), path: `/year/${year}/me`, index: false });
 }
 
-export const generateStaticParams = async () => Object.keys(STORIES).map((year) => ({ year }));
+export const generateStaticParams = async () => YEAR_REVIEW_YEARS.map((year) => ({ year: String(year) }));
 
 export default async function PersonalYearPage({ params }: PageProps<"/[lang]/year/[year]/me">) {
   const { year } = await params;
-  if (!STORIES[year]) notFound();
+  if (!YEAR_REVIEW_YEARS.includes(+year)) notFound();
+  const waiting = await getYearWaiting(+year);
   return (
     <Suspense fallback={<div className="fixed-palette fixed inset-0 z-[100] bg-black" />}>
-      <YearGate>
+      <YearGate waiting={waiting}>
         <PersonalYear year={+year} />
       </YearGate>
     </Suspense>

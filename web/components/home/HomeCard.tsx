@@ -17,11 +17,13 @@ interface Props {
   children: ReactNode;
   /** Decoration behind the whole card (the year in review's fireworks), cut at its edges */
   backdrop?: ReactNode;
+  /** More classes for the card (the year in review's night-sky palette) */
+  className?: string;
 }
 
-export default function HomeCard({ href, title, description, link, colors, children, backdrop }: Props) {
+export default function HomeCard({ href, title, description, link, colors, children, backdrop, className = "" }: Props) {
   return (
-    <article className={`bg-white px-5 pb-5 md:px-6 md:pb-6 flex flex-col h-full${backdrop ? " relative isolate overflow-hidden" : ""}`}>
+    <article className={`bg-white px-5 pb-5 md:px-6 md:pb-6 flex flex-col h-full${backdrop ? " relative isolate overflow-hidden" : ""} ${className}`}>
       {backdrop && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           {backdrop}

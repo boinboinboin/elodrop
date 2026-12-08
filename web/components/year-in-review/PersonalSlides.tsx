@@ -14,7 +14,7 @@ import Link from "@/components/ui/Link";
 import { CountUp, EASE } from "@/components/ui/Motion";
 import { useI18n } from "@/messages/client";
 import type { PersonalBadge, PersonalMatch, PersonalPlacing, PersonalStory } from "@/utils/yearPersonal";
-import { BLUE, Body, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
+import { BLUE, Body, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
 import { PersonalPrompt } from "./Slides";
 import Story, { type Slide } from "./Story";
 import type { StoryPlayer } from "./types";
@@ -715,14 +715,7 @@ export default function PersonalYear({ year }: { year: number }) {
   }, [id, year, lang]);
   const story = read?.id === id ? read.story : undefined;
 
-  if (status === "loading" || (id !== null && story === undefined))
-    return (
-      <div className="fixed-palette fixed inset-0 z-[100] flex items-center justify-center bg-black text-white">
-        <motion.p className={LABEL} animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }} role="status">
-          {t("year.me.loading")}
-        </motion.p>
-      </div>
-    );
+  if (status === "loading" || (id !== null && story === undefined)) return <StoryWait text={t("year.me.loading")} />;
   const slides = story ? personalSlides(story) : [{ key: "start", className: "bg-black text-white", content: <Start year={year} state={status === "off" ? "off" : id === null ? "prompt" : "none"} /> }];
   return <Story slides={slides} closeHref={href(`/year/${year}`)} label={t("year.me.label", { year })} />;
 }

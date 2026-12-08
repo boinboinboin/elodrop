@@ -98,6 +98,19 @@
         "one": "sek",
         "other": "sek"
       }
+    },
+    "mine": "Se ditt eget {year}",
+    "waiting": "Venter fortsatt på resultater fra …",
+    "ready": {
+      "signIn": "Ditt eget {year} åpner samtidig: kampene dine, de største øyeblikkene og ratingreisen din. Lag en gratis konto nå, så er det klart på dagen.",
+      "signInButton": "Logg inn eller lag en konto",
+      "choose": "Velg deg selv under «Dette er meg», så er ditt eget {year} klart når det åpner.",
+      "chooseButton": "Velg deg selv",
+      "ready": "Alt er klart: ditt eget {year} åpner samtidig."
+    },
+    "patience": {
+      "title": "Alle resultatene er inne.",
+      "text": "Boyan jobber med saken, vær tålmodig. Å oppdatere siden gjør det ikke raskere. Fyrverkeriet starter bare på nytt."
     }
   }
 }

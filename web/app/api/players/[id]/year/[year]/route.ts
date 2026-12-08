@@ -1,17 +1,19 @@
 // A member's own year in review (utils/yearPersonal.ts): GET /api/players/<id>/year/<year>?lang=nb, asked for only by
 // a member who has said this player is them (app/[lang]/(site)/year/[year]/me); the language is the badges' (their
-// titles from the Studio). 404 when there's no story for the year, or the player played no match in it.
+// titles from the Studio). 404 when the year's story isn't open yet (as /api/year/<year>) or there's none, or the
+// player played no match in it.
 //
 // Not prerendered (an address per player, asked for by one member), so it writes nothing to the ISR cache: the CDN
 // keeps each answer for 6 hours (results change once a night), as the account's overview (../dashboard).
-import { STORIES } from "@/components/year-in-review/stories";
 import { getPlayer, getPlayerMatches } from "@/data/players";
 import { getBadges } from "@/data/sanity";
 import { getTournament } from "@/data/tournaments";
+import { getYearStory } from "@/data/yearInReview";
 import { createI18n, isLanguage } from "@/messages/i18n";
 import type { Tournament } from "@/types";
 import { badgeViewer, fillBadgeText, levelReached, levelView } from "@/utils/badges";
 import { parseId } from "@/utils/parse";
+import { yearStoryViewable } from "@/utils/yearInReview";
 import { type PersonalBadge, personalStory } from "@/utils/yearPersonal";
 
 /** At most this many of the year's tournaments are read (for their draws' luck and placings) */
@@ -23,7 +25,8 @@ export async function GET(request: Request, { params }: RouteContext<"/api/playe
   const lang = new URL(request.url).searchParams.get("lang");
   if (!isLanguage(lang)) return Response.json({ error: "Give ?lang=nb or en" }, { status: 400 });
   if (id === null) return Response.json({ error: "Give a player id" }, { status: 400 });
-  const story = STORIES[year];
+  if (!yearStoryViewable(+year, Date.now())) return Response.json({ error: "Not open yet" }, { status: 404, headers: { "Cache-Control": "public, s-maxage=60" } });
+  const story = await getYearStory(+year);
   if (!story) return Response.json({ error: "No story for that year" }, { status: 404 });
   const player = await getPlayer(id);
   if (!player) return Response.json({ error: "No such player" }, { status: 404 });

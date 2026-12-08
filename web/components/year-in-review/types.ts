@@ -1,7 +1,10 @@
-// A year's story (the year in review): what everyone sees, from the year's results. Written by the pipeline (for
-// now a preview file, preview-2026.json, made by the figures script). Players are U13 and up only (11 or older
+// A year's story (the year in review): what everyone sees, from the year's results. Written by the pipeline
+// (pipeline/site/year-story.mjs), served by /api/year/<year> once it opens. Players are U13 and up only (11 or older
 // that year); `age` is given for juniors (under 19).
 import type { Pool } from "@/types";
+
+/** The year's tournaments the story still waits for (results not on the site yet, or not played yet), by last day */
+export type YearWaiting = { tournaments: { name: string; startDate: string | null; endDate: string }[] };
 
 export type StoryPlayer = { id: number; name: string; club: string | null; age?: number };
 type Rated = StoryPlayer & { rating: number };
@@ -49,7 +52,6 @@ export type YearStory = {
    */
   fields: ({ key: string } & Record<Pool, { tournament: string; className: string; rating: number; entries: number }[]>)[];
   tournaments: {
-    strongest: Record<"men" | "women", { name: string; rating: number }[]>;
     biggest: { name: string; players: number; matches: number }[];
     upsets: { name: string; upsets: number; share: number }[];
     threeSetters: { name: string; share: number }[];

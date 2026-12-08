@@ -745,3 +745,53 @@ html[data-splash="out"] .app-splash {
     display: none;
   }
 }
+
+/* The year in review's countdown (the front page's card, the story's page until it opens): a night sky for the
+   fireworks, the same in every theme. Like .fixed-palette, every variable a theme re-points is set here: the cards
+   ("white") a deep blue, the text ("gray-900" to "gray-500") starlight cream, lines a lighter blue; the chart
+   colours (the fireworks, the countdown's digits) bright, so they glow on the dark (all ≥ 6:1 on it). The sky's
+   gradient is .night-sky-bg, behind the card's content (components/home/YearReviewCard.tsx NightSky). */
+.night-sky {
+  color-scheme: dark;
+  color: var(--color-gray-900);
+  --color-white: #0b1233;
+  --color-black: #f4eedd;
+  --color-stone-100: #070b22;
+  --color-gray-50: #111a42;
+  --color-gray-100: #16204d;
+  --color-gray-200: #26326a;
+  --color-gray-300: #34427d;
+  --color-gray-400: #6873a3;
+  --color-gray-500: #a3a8c4;
+  --color-gray-600: #b9bdd3;
+  --color-gray-700: #d3d3df;
+  --color-gray-800: #e7e3d8;
+  --color-gray-900: #f4eedd;
+  --color-blue-500: #9cbcff;
+  --color-blue-600: #9cbcff;
+  --color-blue-700: #c2d5ff;
+  --color-green-600: #7fe0a0;
+  --color-green-700: #7fe0a0;
+  --color-red-600: #ff9a92;
+  --color-red-700: #ff9a92;
+  --color-chart-1: #7ea6ff;
+  --color-chart-2: #ff8a7a;
+  --color-chart-3: #4fdede;
+  --color-chart-4: #ffd84a;
+  --color-chart-5: #ff8ae9;
+  --color-chart-6: #7ce67c;
+  --color-chart-7: #b4a8ff;
+  --color-chart-8: #ff6f8c;
+  --color-chart-other: #8a90b0;
+  --color-chart-grid: #26326a;
+  --color-chart-axis: #a3a8c4;
+  --color-chart-text: #f4eedd;
+  --color-chart-crosshair: #6873a3;
+  --color-chart-surface: #0b1233;
+}
+/* The sky: darkest at the top, a glow of the town's lights along the bottom */
+.night-sky-bg {
+  background:
+    radial-gradient(120% 60% at 50% 115%, rgb(88 70 160 / 0.55), transparent 70%),
+    linear-gradient(to bottom, #050817, #0b1233 55%, #141c4a);
+}

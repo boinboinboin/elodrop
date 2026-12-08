@@ -18,7 +18,8 @@ import { VAPID_PUBLIC_KEY } from "@/utils/push";
 
 type Step = "me" | "notifications" | "follow" | "stonk" | "done";
 
-export default function Welcome({ onDone }: { onDone: () => void }) {
+/** `finish`: the last button's text, when it leads somewhere other than the account (the year in review) */
+export default function Welcome({ onDone, finish }: { onDone: () => void; finish?: string }) {
   const { t } = useI18n();
   const { profile, follows } = useAccount();
   const [step, setStep] = useState<Step>("me");
@@ -84,7 +85,7 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
         <>
           <h2 className="text-2xl mb-2">{t("account.welcome.doneTitle")}</h2>
           <p className="text-gray-700 mb-6">{t("account.welcome.settings")}</p>
-          <button type="button" onClick={onDone} className={`${SUBMIT} bg-black text-white`}>{t("account.welcome.finish")}</button>
+          <button type="button" onClick={onDone} className={`${SUBMIT} bg-black text-white`}>{finish ?? t("account.welcome.finish")}</button>
         </>
       )}
     </div>

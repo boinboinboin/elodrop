@@ -98,6 +98,19 @@
         "one": "sec",
         "other": "sec"
       }
+    },
+    "mine": "See your own {year}",
+    "waiting": "Still waiting for the results of …",
+    "ready": {
+      "signIn": "Your own {year} opens at the same time: your matches, your biggest moments and your rating's journey. Create a free account now, and it's ready on the day.",
+      "signInButton": "Sign in or create an account",
+      "choose": "Choose yourself under “This is me”, and your own {year} is ready when it opens.",
+      "chooseButton": "Choose yourself",
+      "ready": "You're all set: your own {year} opens at the same time."
+    },
+    "patience": {
+      "title": "Every result is in.",
+      "text": "Boyan is working on it, please be patient. Refreshing won’t make it go faster. It only restarts the fireworks."
     }
   }
 }

@@ -5,11 +5,20 @@
 // theme's chart colours: rockets rising and bursting (rays, and glitter that falls), big faint ones behind the whole
 // card and sparks twinkling across it (CSS only: the front page doesn't load the motion library). The page is static,
 // so the time is the browser's: before it's known (the first paint) the countdown shows dashes, and after the card's
-// last day it goes. The countdown and the fireworks are also the story's page until it opens
+// last day it goes. The card is a night sky (.night-sky in globals.css) in every theme. Below the countdown, the
+// tournaments the story still waits for the results of (the pipeline's list, pipeline/site/year-story.mjs), or, once
+// there are none, a word from the site's maker; and a nudge to sign up and choose yourself beforehand, so your own year
+// is ready (GetReady). Once open: a way to the
+// story, and to your own year. The countdown, the fireworks and the list are also the story's page until it opens
 // (components/year-in-review/YearGate.tsx).
 import { useEffect, useState } from "react";
+import { useAccount } from "@/components/account/AccountProvider";
 import HomeCard from "@/components/home/HomeCard";
+import { ArrowRight } from "@/components/SVG";
+import type { YearWaiting } from "@/components/year-in-review/types";
+import Link from "@/components/ui/Link";
 import StatCard from "@/components/ui/StatCard";
+import { BUTTON, ROW } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
 import { PALETTE } from "@/utils/chart";
 import { YEAR_REVIEW, yearReviewOpen, yearReviewShown } from "@/utils/yearInReview";
@@ -140,18 +149,93 @@ export const FireworksBackdrop = () => (
   </>
 );
 
-export default function YearReviewCard() {
+/** The night sky behind the card: its gradient, then the fireworks */
+export const NightSky = () => (
+  <>
+    <div className="night-sky-bg absolute inset-0" />
+    <FireworksBackdrop />
+  </>
+);
+
+/**
+ * What the story still waits for: the year's tournaments without results on the site yet (played or still to be
+ * played), each with its days; none left: the maker at work. Nothing without the pipeline's list.
+ */
+export function Waiting({ waiting }: { waiting: YearWaiting | null }) {
+  const { t, date, dateRange } = useI18n();
+  if (!waiting) return null;
+  if (!waiting.tournaments.length)
+    return (
+      <div className="mt-6 border-l-4 border-black pl-4">
+        <p className="text-xl font-semibold">{t("home.yearReview.patience.title")}</p>
+        <p className="text-gray-700 mt-1">{t("home.yearReview.patience.text")}</p>
+      </div>
+    );
+  return (
+    <div className="mt-6 max-w-2xl">
+      <p className="text-sm text-gray-600 mb-1">{t("home.yearReview.waiting")}</p>
+      <ul>
+        {waiting.tournaments.map((x) => (
+          <li key={`${x.name}-${x.endDate}`} className={`${ROW} flex items-baseline justify-between gap-3 py-1.5`}>
+            <span className="min-w-0">{x.name}</span>
+            <span className="shrink-0 text-sm text-gray-600 tabular-nums">{x.startDate ? dateRange(x.startDate, x.endDate) : date(x.endDate)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Before it opens: a nudge to have an account and "This is me" ready, so one's own year is there the moment it opens
+ * (the account page leads back to it after: ?next=). Known in the browser only; nothing where the site has no accounts.
+ */
+export function GetReady() {
+  const { t } = useI18n();
+  const { status, profile } = useAccount();
+  if (status === "off" || status === "loading") return null;
+  const state = status !== "ready" ? "signIn" : profile?.player_id == null ? "choose" : "ready";
+  return (
+    <div className="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <p className="min-w-0 text-gray-700">{t(`home.yearReview.ready.${state}`, { year: YEAR_REVIEW.year })}</p>
+      {state !== "ready" && (
+        <Link href={`/account?next=${encodeURIComponent(`/year/${YEAR_REVIEW.year}/me`)}`} className={`${BUTTON} shrink-0 self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 font-semibold`}>
+          {t(`home.yearReview.ready.${state}Button`)} <ArrowRight />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export default function YearReviewCard({ waiting }: { waiting: YearWaiting | null }) {
   const { t } = useI18n();
   const now = useNow();
   if (now !== null && !yearReviewShown(now)) return null;
   const open = now !== null && yearReviewOpen(now);
   const name = t("year.name", { year: YEAR_REVIEW.year });
   return (
-    <HomeCard href={`/year/${YEAR_REVIEW.year}`} title={name} description={t("home.yearReview.description")} link={t("home.yearReview.link", { name })} colors={[PALETTE[0], PALETTE[3], PALETTE[1], PALETTE[4]]} backdrop={<FireworksBackdrop />}>
+    <HomeCard href={`/year/${YEAR_REVIEW.year}`} title={name} description={t("home.yearReview.description")} link={t("home.yearReview.link", { name })} colors={[PALETTE[0], PALETTE[3], PALETTE[1], PALETTE[4]]} backdrop={<NightSky />} className="night-sky">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">{open ? <p className="text-4xl font-semibold">{t("home.yearReview.open")}</p> : <Countdown now={now} />}</div>
+        <div className="min-w-0">
+          {open ? (
+            <>
+              <p className="text-4xl font-semibold">{t("home.yearReview.open")}</p>
+              <Link href={`/year/${YEAR_REVIEW.year}/me`} className={`${BUTTON} mt-4 inline-flex items-center gap-2 px-4 py-2 font-semibold`}>
+                {t("home.yearReview.mine", { year: YEAR_REVIEW.year })} <ArrowRight />
+              </Link>
+            </>
+          ) : (
+            <Countdown now={now} />
+          )}
+        </div>
         <Fireworks className="sm:w-96" />
       </div>
+      {!open && (
+        <>
+          <Waiting waiting={waiting} />
+          <GetReady />
+        </>
+      )}
     </HomeCard>
   );
 }

@@ -278,3 +278,19 @@ export function Confetti({ count = 60 }: { count?: number }) {
     </div>
   );
 }
+
+/** The story's black screen while it's read (its text pulsing), or, with `after`, why it can't be and what to do */
+export function StoryWait({ text, after }: { text: string; after?: ReactNode }) {
+  return (
+    <div className="fixed-palette fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-black px-6 text-center text-white">
+      {after ? (
+        <p className={LABEL}>{text}</p>
+      ) : (
+        <motion.p className={LABEL} animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }} role="status">
+          {text}
+        </motion.p>
+      )}
+      {after}
+    </div>
+  );
+}
