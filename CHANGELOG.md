@@ -8,6 +8,14 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.0 (2026-12-08)
+
+- New: 2026 Elodrop Recap (`/year/2026`), the year in Norwegian badminton told as a story: the records, the upsets, the longest matches, the most improved, the streaks, the rivalries, draw luck, the strongest fields, clubs and regions. It opens on 29 December at 18:00, after the year's last tournaments.
+- New: your own year (`/year/2026/me`), once you're signed in and have chosen yourself under "This is me": your matches and rating through the year, your biggest upsets and best wins, your longest and tightest matches, your tournaments and podiums, your draw luck, your partners and opponents, and the badges you earned.
+- Front page: a countdown to the year in review under a night sky with fireworks, listing the tournaments it still waits for, and a nudge to create an account and choose yourself beforehand, so your own year is ready on the day. Once it opens, a way to the story and to your own year; the account's overview has one too.
+- Account: signing in or signing up from the year in review takes you back to your year when you're done (after choosing yourself, if you haven't).
+- Pipeline: `site/year-story.mjs` makes the year's story and the list of tournaments it waits for, every night in December and January (see the README, "Year in review"); `fetch-portalen.mjs` lists the tournaments not saved yet in `data/cache/unsaved-tournaments.json`.
+
 ## v1.39.38 (2026-12-08)
 
 - Ratings: 14 wrong scores from this autumn's tournaments are corrected (typos such as 115-13 for 15-13, and a 21-5, 21-5 in a season of sets to 15), and 10 extreme blowouts are checked and kept as played.

@@ -115,3 +115,46 @@ export function accountError(error: { message?: string; code?: string } | null):
 }
 
 export const daysSince = (iso: string, now = Date.now()) => (now - new Date(iso).getTime()) / 86_400_000;
+
+const RETURN_KEY = "elodrop-next";
+/** How long a way back kept over a Google sign-in holds */
+const RETURN_MINUTES = 15;
+
+/**
+ * Where the account page leads back to once the member is signed in with a player chosen ("This is me"): its `?next=`
+ * (the year in review's prompt sets it), or the one kept over a Google sign-in (keepReturnPath); only a path on this
+ * site ("/year/2026/me"), never another site's address ("//elsewhere.example", "https://…"). In the browser only.
+ */
+export function returnPath(): string | null {
+  let next = new URLSearchParams(window.location.search).get("next");
+  if (!next) {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(RETURN_KEY) ?? "null") as { next: string; at: number } | null;
+      if (kept && Date.now() - kept.at < RETURN_MINUTES * 60_000) next = kept.next;
+    } catch {
+      // Storage blocked or spoilt: no way back
+    }
+  }
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
+}
+
+/**
+ * Keeps the way back in the tab over a Google sign-in: Google returns to the account page's address exactly
+ * (Supabase's allowed redirect URLs list /account and /en/account), without the `?next=`. Forgotten once used, or
+ * after a while.
+ */
+export function keepReturnPath(next: string) {
+  try {
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({ next, at: Date.now() }));
+  } catch {
+    // Storage blocked: Google's sign-in just lands on the account
+  }
+}
+
+export function forgetReturnPath() {
+  try {
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Nothing kept
+  }
+}

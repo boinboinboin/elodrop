@@ -18,7 +18,7 @@ import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
 import { TEXT_LINK } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
-import { MIN_AGE, refusedRecently } from "@/utils/account";
+import { keepReturnPath, MIN_AGE, refusedRecently, returnPath } from "@/utils/account";
 
 const GOOGLE = process.env.NEXT_PUBLIC_SUPABASE_GOOGLE === "1";
 const GMAIL = /@(gmail|googlemail)\.com$/i;
@@ -78,6 +78,10 @@ export default function SignIn() {
 
   const google = async () => {
     const client = await load();
+    // Back to this page's address exactly (Supabase allows only that), so where it leads after (?next=, AccountPage)
+    // is kept in the tab meanwhile
+    const next = returnPath();
+    if (next) keepReturnPath(next);
     await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: new URL(href("/account"), window.location.origin).toString() } });
   };
 

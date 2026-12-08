@@ -16,6 +16,8 @@
 // fetched again, every night for 30 days after it ended and then weekly (--check-dates), until it has
 // them (cup2000-results.mjs missingResults, recheckDue). Tournaments without a Cup2000 draw have no
 // analysis, so they're fetched once as before.
+// The seasons' tournaments not saved yet (unfinished, or failed) are listed in data/cache/unsaved-tournaments.json
+// ([{ id, title }]), for the year in review's list of tournaments it still waits for (site/year-story.mjs).
 import { readdir, readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { analysesByPortalen, missingResults, recheckDue } from "../draws/cup2000-results.mjs";
 import { call, unescape, text } from "./portalen.mjs";
@@ -24,6 +26,7 @@ import { PIPELINE as DIR } from "../paths.mjs";
 const OUT = `${DIR}data/portalen`;
 const ERRORS = `${DIR}data/portalen-errors.log`;
 const ENDS = `${DIR}data/cache/tournament-ends.json`;
+const UNSAVED = `${DIR}data/cache/unsaved-tournaments.json`;
 const FIRST_SEASON = 2013; // earliest season on badmintonportalen (2013/2014)
 const CONCURRENCY = 2;
 const today = new Date().toISOString().slice(0, 10);
@@ -209,6 +212,7 @@ if (process.argv.includes("--dry-run")) process.exit(0);
 
 let failed = 0;
 let unfinished = 0;
+const savedNow = new Set();
 let next = 0;
 async function worker() {
   while (next < todo.length) {
@@ -224,6 +228,7 @@ async function worker() {
         continue;
       }
       await writeFile(`${OUT}/${t.tournamentId}.json`, JSON.stringify(result));
+      savedNow.add(t.tournamentId);
       delete ends[t.tournamentId];
       console.error(`${label}: ${result.startDate}, ${result.matches.length} matches`);
     } catch (err) {
@@ -235,4 +240,5 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 await writeFile(ENDS, JSON.stringify(ends, null, 1));
+await writeFile(UNSAVED, JSON.stringify(unsaved.filter((t) => !savedNow.has(t.tournamentId)).map((t) => ({ id: t.tournamentId, title: t.title })), null, 1));
 console.error(`Done. ${todo.length - failed - unfinished} saved, ${unfinished} not finished, ${failed} failed`);

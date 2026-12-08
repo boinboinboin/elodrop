@@ -231,6 +231,50 @@ html[data-theme="lightsout"] .dark-invert {
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* The year in review (components/year-in-review) has its own loud colours, the same in every theme: inside it, every
+   variable a theme re-points is back to Yinyang's (Tailwind's own and the tokens above). Set on an element inside
+   <html>, these win over the theme's whatever its selector. Keep the list in step with the themes'. */
+.fixed-palette {
+  color-scheme: light;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-stone-100: oklch(97% 0.001 106.424);
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-blue-500: oklch(62.3% 0.214 259.815);
+  --color-blue-600: oklch(54.6% 0.245 262.881);
+  --color-blue-700: oklch(48.8% 0.243 264.376);
+  --color-green-600: oklch(62.7% 0.194 149.214);
+  --color-green-700: oklch(52.7% 0.154 150.069);
+  --color-red-600: oklch(57.7% 0.245 27.325);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-accent: #f97316;
+  --color-court: #00834d;
+  --color-court-floor: #00834d;
+  --color-chart-1: #3061d8;
+  --color-chart-2: #ca5956;
+  --color-chart-3: #129495;
+  --color-chart-4: #a7951e;
+  --color-chart-5: #e761cc;
+  --color-chart-6: #008300;
+  --color-chart-7: #6250d6;
+  --color-chart-8: #e34948;
+  --color-chart-other: #8a8984;
+  --color-chart-grid: #e7e5e4;
+  --color-chart-axis: #6b7280;
+  --color-chart-text: #111827;
+  --color-chart-crosshair: #9ca3af;
+  --color-chart-surface: #ffffff;
+}
+
 /* Page building blocks, as on the old site */
 @utility base-section {
   @apply my-12 md:my-16;
@@ -592,4 +636,162 @@ html[data-splash="out"] .app-splash {
       opacity: 1;
     }
   }
+}
+
+/* The front page's year in review card (components/home/YearReviewCard.tsx): fireworks, one after another on a 3.2s
+   loop. A rocket rises to its spot (--rise below it) and goes out; the burst then flies out from there (rays, and a
+   ring of glitter) and falls a little as it fades. Sparks twinkle across the card, and the countdown's digits pop in
+   as they change. Without motion: all still, the bursts and sparks half faded, no rockets. */
+.firework {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: firework-burst 3.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+@keyframes firework-burst {
+  0%,
+  28% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  32% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.firework-fall {
+  animation: firework-fall 3.2s ease-in infinite;
+}
+@keyframes firework-fall {
+  0%,
+  32% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(9px);
+  }
+}
+.firework-rocket {
+  opacity: 0;
+  animation: firework-rocket 3.2s ease-out infinite;
+}
+@keyframes firework-rocket {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+  4% {
+    opacity: 1;
+  }
+  27% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  31%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+.firework-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: firework-twinkle 1.8s ease-in-out infinite;
+}
+@keyframes firework-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+.countdown-tick {
+  display: inline-block;
+  animation: countdown-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes countdown-tick {
+  0% {
+    opacity: 0.2;
+    transform: translateY(-35%) scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firework,
+  .firework-fall,
+  .firework-spark,
+  .countdown-tick {
+    animation: none;
+  }
+  .firework,
+  .firework-spark {
+    opacity: 0.5;
+  }
+  .firework-rocket {
+    display: none;
+  }
+}
+
+/* The year in review's countdown (the front page's card, the story's page until it opens): a night sky for the
+   fireworks, the same in every theme. Like .fixed-palette, every variable a theme re-points is set here: the cards
+   ("white") a deep blue, the text ("gray-900" to "gray-500") starlight cream, lines a lighter blue; the chart
+   colours (the fireworks, the countdown's digits) bright, so they glow on the dark (all ≥ 6:1 on it). The sky's
+   gradient is .night-sky-bg, behind the card's content (components/home/YearReviewCard.tsx NightSky). */
+.night-sky {
+  color-scheme: dark;
+  color: var(--color-gray-900);
+  --color-white: #0b1233;
+  --color-black: #f4eedd;
+  --color-stone-100: #070b22;
+  --color-gray-50: #111a42;
+  --color-gray-100: #16204d;
+  --color-gray-200: #26326a;
+  --color-gray-300: #34427d;
+  --color-gray-400: #6873a3;
+  --color-gray-500: #a3a8c4;
+  --color-gray-600: #b9bdd3;
+  --color-gray-700: #d3d3df;
+  --color-gray-800: #e7e3d8;
+  --color-gray-900: #f4eedd;
+  --color-blue-500: #9cbcff;
+  --color-blue-600: #9cbcff;
+  --color-blue-700: #c2d5ff;
+  --color-green-600: #7fe0a0;
+  --color-green-700: #7fe0a0;
+  --color-red-600: #ff9a92;
+  --color-red-700: #ff9a92;
+  --color-chart-1: #7ea6ff;
+  --color-chart-2: #ff8a7a;
+  --color-chart-3: #4fdede;
+  --color-chart-4: #ffd84a;
+  --color-chart-5: #ff8ae9;
+  --color-chart-6: #7ce67c;
+  --color-chart-7: #b4a8ff;
+  --color-chart-8: #ff6f8c;
+  --color-chart-other: #8a90b0;
+  --color-chart-grid: #26326a;
+  --color-chart-axis: #a3a8c4;
+  --color-chart-text: #f4eedd;
+  --color-chart-crosshair: #6873a3;
+  --color-chart-surface: #0b1233;
+}
+/* The sky: darkest at the top, a glow of the town's lights along the bottom */
+.night-sky-bg {
+  background:
+    radial-gradient(120% 60% at 50% 115%, rgb(88 70 160 / 0.55), transparent 70%),
+    linear-gradient(to bottom, #050817, #0b1233 55%, #141c4a);
 }

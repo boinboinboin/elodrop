@@ -266,9 +266,17 @@ jobs:
         if: steps.build.outputs.mode != 'none'
         run: node draws/upcoming.mjs --offline
 
+      # The year in review's story and the tournaments it waits for: December and January only (site/year-story.mjs)
+      - name: Year in review
+        if: steps.build.outputs.mode == 'full'
+        run: node site/year-story.mjs
+
       - name: Export the web data
         if: steps.build.outputs.mode != 'none'
         run: node site/export.mjs
+        env:
+          # The year in review's story is uploaded under a name hashed with it (export.mjs storyPath)
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
 
       - name: Upload raw data
         if: steps.build.outputs.mode != 'none'

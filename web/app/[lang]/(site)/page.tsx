@@ -8,6 +8,7 @@ import SignUpCard from "@/components/account/SignUpCard";
 import { HowItWorksGlimpse, WhatsNewGlimpse } from "@/components/home/AboutGlimpses";
 import { ClubsGlimpse, EliteserienGlimpse, EloStonkGlimpse, HeadToHeadGlimpse, RankingsGlimpse, TournamentsGlimpse, UpsetsGlimpse } from "@/components/home/Glimpses";
 import HomeCard from "@/components/home/HomeCard";
+import YearReviewCard from "@/components/home/YearReviewCard";
 import JsonLd from "@/components/seo/JsonLd";
 import Link from "@/components/ui/Link";
 import Section from "@/components/ui/Section";
@@ -15,6 +16,7 @@ import ShareButtons from "@/components/ui/ShareButtons";
 import { BUTTON, ICON_BUTTON, TEXT_LINK } from "@/components/ui/styles";
 import SiteStats from "@/components/content/SiteStats";
 import { getSiteNumbers, SITE_NUMBERS } from "@/data/siteNumbers";
+import { getYearWaiting } from "@/data/yearInReview";
 import { getI18n } from "@/messages/server";
 import { ACCOUNTS } from "@/utils/account";
 import { PALETTE, SIDE_COLORS } from "@/utils/chart";
@@ -22,6 +24,7 @@ import { LAUNCH_YEAR } from "@/utils/changelog";
 import { absoluteUrl, pageMetadata } from "@/utils/metadata";
 import { INSTAGRAM_URL } from "@/utils/hrefs";
 import { hyphenate } from "@/utils/hyphenate";
+import { YEAR_REVIEW } from "@/utils/yearInReview";
 
 // Each card's colour: the first five chart colours, which are apart in every pair, and head to head
 // its two sides' (the first two), so no card shares a colour with one next to it, in two columns or three. EloStonk,
@@ -49,7 +52,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const i18n = await getI18n();
   const { t, lang, href } = i18n;
-  const numbers = await getSiteNumbers();
+  // The year in review's waiting list: its own small file, changed only when the list does
+  const [numbers, waiting] = await Promise.all([getSiteNumbers(), getYearWaiting(YEAR_REVIEW.year)]);
   return (
     <>
       <JsonLd
@@ -85,6 +89,10 @@ export default async function Home() {
         </div>
       </Section>
       <Section title={t("home.pages")} titleClassName="sr-only">
+        {/* The year in review: a countdown until it opens, then a way in (until its card's last day) */}
+        <div className="mb-4">
+          <YearReviewCard waiting={waiting} />
+        </div>
         {/* A signed-in user's players and clubs, filled in the browser (nothing for anyone else) */}
         <FollowingCard />
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

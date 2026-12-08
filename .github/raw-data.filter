@@ -28,4 +28,6 @@
 # the season's forecast history and pre-season copy, kept for good
 + /eliteserien.json
 + /eliteserien-*.json
+# The years in review (site/year-story.mjs): made only in their window, so kept for good
++ /year-story/**
 - *

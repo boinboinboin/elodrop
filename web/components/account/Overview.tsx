@@ -4,7 +4,8 @@
 // (utils/dashboard.ts), in four parts, each left out when it has nothing: the next tournament they're drawn in (their
 // events, partner, seed, group and chances), their recent weeks (each tournament and the team matches, with the
 // matches), a season in review (any season they played) and their career and form. Only what the player page doesn't
-// show already. Without a claimed player: a way to the Settings tab to choose who they are.
+// show already. Without a claimed player: a way to the Settings tab to choose who they are. While the year in review
+// is open, a way to their own year above it all (MyYearLink).
 import { type ReactNode, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { SplitBar } from "@/components/head-to-head/SplitBar";
@@ -14,6 +15,7 @@ import Link from "@/components/ui/Link";
 import ScrollRow from "@/components/ui/ScrollRow";
 import StatCard from "@/components/ui/StatCard";
 import { BUTTON, TEXT_LINK, toggleClass } from "@/components/ui/styles";
+import MyYearLink from "@/components/year-in-review/MyYearLink";
 import { useI18n } from "@/messages/client";
 import type { I18n } from "@/messages/i18n";
 import type { Chemistry, Dashboard, NextTournament, Partner, Record3, SeasonReview, Standing, Strength, Week, Who } from "@/utils/dashboard";
@@ -70,6 +72,7 @@ export default function Overview() {
 
   return (
     <div>
+      <MyYearLink className="mb-10 max-w-3xl" />
       {next.length > 0 && (
         <section className={PART}>
           <h2 className={H2}>{t("account.overview.next.title")}</h2>

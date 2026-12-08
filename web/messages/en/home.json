@@ -74,5 +74,43 @@
     "description": "Every new page, feature and fix on Elodrop, newest first.",
     "teaser": "The latest updates",
     "link": "All updates"
+  },
+  "yearReview": {
+    "description": "The year in Norwegian badminton, told as a story: the records, the upsets and the matches that wouldn't end. And your own year, if you're signed in.",
+    "opensIn": "Opens in",
+    "opens": "Opens {when}",
+    "open": "Open now!",
+    "link": "See {name}",
+    "units": {
+      "days": {
+        "one": "day",
+        "other": "days"
+      },
+      "hours": {
+        "one": "hour",
+        "other": "hours"
+      },
+      "minutes": {
+        "one": "min",
+        "other": "min"
+      },
+      "seconds": {
+        "one": "sec",
+        "other": "sec"
+      }
+    },
+    "mine": "See your own {year}",
+    "waiting": "Still waiting for the results of …",
+    "ready": {
+      "signIn": "Your own {year} opens at the same time: your matches, your biggest moments and your rating's journey. Create a free account now, and it's ready on the day.",
+      "signInButton": "Sign in or create an account",
+      "choose": "Choose yourself under “This is me”, and your own {year} is ready when it opens.",
+      "chooseButton": "Choose yourself",
+      "ready": "You're all set: your own {year} opens at the same time."
+    },
+    "patience": {
+      "title": "Every result is in.",
+      "text": "Boyan is working on it, please be patient. Refreshing won’t make it go faster. It only restarts the fireworks."
+    }
   }
 }

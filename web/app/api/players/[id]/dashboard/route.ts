@@ -12,9 +12,9 @@ import { getRankings } from "@/data/rankings";
 import { getBadges } from "@/data/sanity";
 import { getTournament, getTournamentsIndex } from "@/data/tournaments";
 import { createI18n, isLanguage } from "@/messages/i18n";
-import type { Achievement, Player, Pool, RatingEntry, Tournament } from "@/types";
-import { fillBadgeText, levelReached, levelView } from "@/utils/badges";
-import { type BadgeView, dashboard, upcomingSummaries } from "@/utils/dashboard";
+import type { Player, Pool, RatingEntry, Tournament } from "@/types";
+import { badgeViewer } from "@/utils/badges";
+import { dashboard, upcomingSummaries } from "@/utils/dashboard";
 import { parseId } from "@/utils/parse";
 
 export async function GET(request: Request, { params }: RouteContext<"/api/players/[id]/dashboard">) {
@@ -28,16 +28,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/playe
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
   const [matches, index, badges] = await Promise.all([getPlayerMatches(player), getTournamentsIndex(), getBadges(lang)]);
   // As the player page shows them (components/players/Achievements.tsx): a milestone at the level it reached, none below
-  const { num } = createI18n(lang);
-  const byKey = new Map(badges.filter((b) => b.key).map((b) => [b.key, b]));
-  const viewBadge = (award: Achievement): BadgeView | null => {
-    const badge = byKey.get(award.badge);
-    if (!badge) return null;
-    const level = award.value !== undefined ? levelReached(badge, award.value) : undefined;
-    if (award.value !== undefined && level === undefined) return null;
-    const view = levelView(badge, level);
-    return { title: fillBadgeText(view.title, [{ ...award, level }], num), art: view.art, ...(view.artInvert ? { artInvert: true as const } : {}), date: award.date };
-  };
+  const viewBadge = badgeViewer(badges, createI18n(lang).num);
   const upcoming = (await Promise.all(upcomingSummaries(index?.tournaments ?? [], today).map((t) => getTournament(t.cup2000Id)))).filter((t): t is Tournament => !!t);
 
   // The rankings they're ranked in (mixed doubles: their gender's), for where they stand and their club's order
