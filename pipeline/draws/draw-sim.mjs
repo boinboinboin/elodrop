@@ -128,6 +128,64 @@ const shuffle = (list, random) => {
   return list;
 };
 
+// Newcomers to a discipline (no rating in it yet): in their first tournament they play well below where the rating
+// system starts them, and vary a lot (pipeline/README.md, "Tournament draws": Ratings). upcoming.mjs takes their level
+// as the estimate shifted by `shift`, give or take `spread` (a standard deviation, drawn in every run by simulate and
+// averaged over by spreadChance). `start`: estimated from the class's start rating (singles, doubles without a singles
+// rating, and players not identified) in a senior class, `junior` in a junior class (they play further below it and
+// vary less); `foreign`: the same for a player from a foreign club, from the start with the
+// foreign bonus, as the rating system starts them: they play well above it, and vary even more; `singles`: doubles from
+// the singles rating, which says more about them. Fitted on newcomers' first tournaments by tools/fit-newcomers.mjs,
+// which also says whether these still fit.
+export const NEWCOMER = {
+  start: { shift: -190, spread: 330 },
+  junior: { shift: -225, spread: 265 },
+  foreign: { shift: 110, spread: 450 },
+  singles: { shift: -130, spread: 225 },
+};
+
+/** An entry's spread from its players' (0 for a rating): a pair plays at their average, so its spread is theirs together */
+export const entrySpread = (players) => Math.hypot(...players.map((p) => p.spread ?? 0)) / players.length;
+
+// A standard normal draw from the run's random numbers (Box–Muller)
+const normal = (random) => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+
+// The chance that a beats b when a rating isn't known for sure: `sa`, `sb` are the spreads (standard deviations) of
+// their levels (a newcomer's estimate, upcoming.mjs; 0 for a rating), and the expected score is averaged over the
+// spread of the difference (a grid over ±4 standard deviations). What simulate gives a single match with `spreads`.
+export function spreadChance(ra, rb, pool, sa = 0, sb = 0) {
+  const sd = Math.hypot(sa, sb);
+  if (!sd) return expectedScore(ra, rb, pool);
+  let sum = 0;
+  let weights = 0;
+  for (let z = -4; z <= 4.0001; z += 0.1) {
+    const w = Math.exp((-z * z) / 2);
+    sum += w * expectedScore(ra + sd * z, rb, pool);
+    weights += w;
+  }
+  return sum / weights;
+}
+
+// How many of its matches an entry is expected to win against `opponents` (their ratings, known) when its own level is
+// uncertain (its rating ± `spread`), and the variance of that number: its matches go together (one level for all of
+// them), so it's wider than as many separate matches. For checking the estimates against the results (upcoming.mjs).
+export function winsSpread(rating, spread, opponents, pool) {
+  let mean = 0;
+  let square = 0;
+  let weights = 0;
+  for (let z = -4; z <= 4.0001; z += 0.1) {
+    const w = spread ? Math.exp((-z * z) / 2) : z === -4 ? 1 : 0;
+    if (!w) continue;
+    const ps = opponents.map((rb) => expectedScore(rating + spread * z, rb, pool));
+    const m = ps.reduce((a, b) => a + b, 0);
+    mean += w * m;
+    square += w * (ps.reduce((a, q) => a + q * (1 - q), 0) + m * m);
+    weights += w;
+  }
+  mean /= weights;
+  return { mean, variance: square / weights - mean * mean };
+}
+
 // Small fast seeded generator, so runs are repeatable (mulberry32)
 export function rng(seed = 1) {
   let a = seed >>> 0;
@@ -153,11 +211,16 @@ export function rng(seed = 1) {
 // its entries withdrew) is won by neither.
 // With `withdrawn` (Map entry → match no), an entry that withdrew loses every match from that one
 // on (numbered after it; generated round-robin matches have no number and count as after).
-export function simulate(event, ratings, { runs = 20000, redraw = false, seeding = null, seed = 1, forced = null, withdrawn = null, pool } = {}) {
+// With `spreads` (per entry, the standard deviation of its level: a newcomer's, upcoming.mjs), every run first draws
+// each such entry's level around its rating, the same in all its matches of the run (a strong newcomer is strong all
+// tournament). An event without one draws nothing more, so its runs are as without.
+export function simulate(event, ratings, { runs = 20000, redraw = false, seeding = null, seed = 1, forced = null, withdrawn = null, pool, spreads = null } = {}) {
   const n = event.slots;
   const random = rng(seed);
   // chance[a][b]: entry a beats entry b
   const chance = ratings.map((ra) => ratings.map((rb) => expectedScore(ra, rb, pool)));
+  const uncertain = spreads ? [...ratings.keys()].filter((i) => spreads[i] > 0) : [];
+  const drawn = ratings.slice();
   const seeds = seeding ?? [...ratings.keys()].sort((a, b) => ratings[b] - ratings[a]).slice(0, seedCount(event));
   // Each tier of seeds with the slots it's drawn into (seeds 1 and 2 not drawn: top and bottom)
   const positions = redraw ? seedPositions(event, seeds.length) : [];
@@ -176,6 +239,16 @@ export function simulate(event, ratings, { runs = 20000, redraw = false, seeding
 
   const atSlot = [...Array(n).keys()]; // entry playing from each slot
   for (let run = 0; run < runs; run++) {
+    if (uncertain.length) {
+      for (const i of uncertain) drawn[i] = ratings[i] + spreads[i] * normal(random);
+      for (const i of uncertain) {
+        for (let j = 0; j < ratings.length; j++) {
+          if (j === i) continue;
+          chance[i][j] = expectedScore(drawn[i], drawn[j], pool);
+          chance[j][i] = 1 - chance[i][j];
+        }
+      }
+    }
     if (redraw) {
       // The seeds into their places (a tier with more places than seeds takes some at random; seeds
       // left without one are drawn as the others), then everyone else over the free slots

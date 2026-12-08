@@ -1,0 +1,23 @@
+# The pipeline's tests (`pnpm pipeline:test`: every *.test.mjs under pipeline/, such as the draw simulation's) on a pull
+# request that changes the pipeline. Plain Node, nothing to install: the tested modules import only each other.
+name: Pipeline tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["pipeline/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # No package cache: v5 sets one up for the packageManager in package.json (pnpm), which isn't installed here
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Run the tests
+        run: node --test pipeline/

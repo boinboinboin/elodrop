@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(4);
 
-select is((select schedule from cron.job where jobname = 'pipeline-nightly'), '15 1 * * *', 'started every night at 01:15 UTC');
+select is((select schedule from cron.job where jobname = 'pipeline-nightly'), '15 2 * * *', 'started every night at 02:15 UTC (*_pipeline_nightly_later.sql)');
 
 -- Only the cron job (the owner) starts runs: not the site's visitors nor its members
 select set_config('role', 'anon', true);

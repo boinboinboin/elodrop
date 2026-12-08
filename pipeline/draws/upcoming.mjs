@@ -54,7 +54,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { call, text } from "../fetch/portalen.mjs";
 import { fetchTournamentInfo, service, unescape, parsePlayer } from "../fetch/fetch-tournament.mjs";
-import { maxRounds, seedCount, simulate, stageLevels } from "./draw-sim.mjs";
+import { NEWCOMER, entrySpread, maxRounds, seedCount, simulate, spreadChance, stageLevels, winsSpread } from "./draw-sim.mjs";
+import { regionLookup } from "../rating/rate.mjs";
 import { AGE_GROUPS, LISTS, rankingList, versions } from "../rating/ranking-lists.mjs";
 import * as R from "../rating/rules.mjs";
 import { EVENTS, analysesByPortalen, knownAs, missingResults, normalize, recheckDue } from "./cup2000-results.mjs";
@@ -503,16 +504,34 @@ function ratingAfter(id, pool, day) {
   return week < h.ratings.length ? (h.ratings[week] ?? current) : current;
 }
 
-// A player's rating in the event's pool before the tournament. Without one: doubles from their
-// singles rating (as for a new doubles player in rate.mjs), else the class's start rating.
-function ratingOf(id, pool, level, male, day) {
+// Clubs' regions, to tell foreign players (no Norwegian region) as the rating system does (rate.mjs). Without the
+// clubs and the leagues (not fetched), nobody counts as foreign.
+const regionOf = (() => {
+  try {
+    return regionLookup();
+  } catch (err) {
+    console.error(`Clubs' regions not read (${err.message}): no player counts as foreign`);
+    return () => "";
+  }
+})();
+const isForeign = (club) => Boolean(club) && !club.includes("/") && regionOf(club) === null;
+
+// A player's rating in the event's pool before the tournament. Without one, an estimate where newcomers play
+// (NEWCOMER in draw-sim.mjs: shifted, with a spread): doubles from their singles rating (as for a new doubles player in
+// rate.mjs), else the class's start rating, for a player from a foreign club with the rating system's foreign bonus
+// (R.FOREIGN_START_BONUS, at most P0) and their own shift, in a junior class with the juniors'; a player not identified
+// (no id) is a newcomer from the start rating too.
+function ratingOf(id, pool, level, male, day, club) {
   const own = id ? ratingBefore(id, pool, day) : null;
   if (own) return { rating: own.rating, rank: own.rank, estimated: false };
+  const estimate = (rating, { shift, spread }) => ({ rating: Math.round(Math.max(R.minRatingOf(pool), rating + shift)), rank: null, estimated: true, spread });
   if (!SINGLES.has(pool) && id) {
     const singles = ratingBefore(id, male ? "men" : "women", day) ?? ratingBefore(id, male ? "women" : "men", day);
-    if (singles) return { rating: Math.round(R.doublesSeed(singles.rating)), rank: null, estimated: true };
+    if (singles) return estimate(R.doublesSeed(singles.rating), NEWCOMER.singles);
   }
-  return { rating: R.startRating(level, pool), rank: null, estimated: true };
+  const start = R.startRating(level, pool);
+  if (isForeign(club)) return estimate(Math.min(R.P0, start + R.FOREIGN_START_BONUS * R.unitOf(pool)), NEWCOMER.foreign);
+  return estimate(start, level.junior ? NEWCOMER.junior : NEWCOMER.start);
 }
 
 // ---- One tournament ----
@@ -559,20 +578,20 @@ const drawLuck = ({ draw, withdrawals, ...luck }) => ({ ...luck, score: draw ?? 
 // A match's result for the site (the bracket's and the groups' matches): the winner (1 or 2; 0 not played yet), the sets
 // from side 1 (none for a walkover), `walkover`, and `chance`: side 1's chance from the ratings (the analysis's, so a
 // locked event's from before the start) when both entries (`a`, `b`) are known, also once played (the upsets)
-function matchResult(winner, score, a, b, ratings, pool) {
+function matchResult(winner, score, a, b, chanceOf) {
   const walkover = /w\.?\s*o/i.test(score ?? "");
   return {
     winner: winner ?? 0,
     sets: walkover ? [] : [...(score ?? "").matchAll(/(\d+)\s*[/-]\s*(\d+)/g)].map(([, x, y]) => [+x, +y]),
     walkover,
-    chance: a !== undefined && a !== null && b !== undefined && b !== null ? round(R.expectedScore(ratings[a], ratings[b], pool)) : null,
+    chance: a !== undefined && a !== null && b !== undefined && b !== null ? round(chanceOf(a, b)) : null,
   };
 }
 
 // Each group's matches in Cup2000's order, with their results so far: both sides' entries, and matchResult's. Rebuilt
 // from the draw on every run, as the bracket, so the results come in while the groups are played.
-function groupMatchesOf(group, played, ratings, pool) {
-  return group.matches.map(([a, b, no]) => ({ no, sides: [a, b], ...matchResult(played.winners[no], played.scores[no], a, b, ratings, pool) }));
+function groupMatchesOf(group, played, chanceOf) {
+  return group.matches.map(([a, b, no]) => ({ no, sides: [a, b], ...matchResult(played.winners[no], played.scores[no], a, b, chanceOf) }));
 }
 
 // Each stage's matches from its final down, in draw order (a match before its feeders, side 1's feeders before side
@@ -583,7 +602,7 @@ function groupMatchesOf(group, played, ratings, pool) {
 // (the upsets). A side is { entry } where the draw names it, else where it comes from: { group (its number), rank },
 // { bestOfRank }, { winnerOf } or { loserOf } (a match number); null for a bye. Rebuilt from the draw on every run,
 // so the results come in during the tournament.
-function bracketOf(event, ratings, pool) {
+function bracketOf(event, chanceOf) {
   const stages = [...event.stages.filter((s) => s.main), ...event.stages.filter((s) => !s.main)];
   return stages.map((stage) => {
     const { level, finalNo, thirdNo } = stageLevels(stage);
@@ -608,7 +627,7 @@ function bracketOf(event, ratings, pool) {
         sides,
         // The match each side comes from (its winner), also once the side names the player: the tree's lines
         from: m.sides.map((src) => src?.winnerOf ?? null),
-        ...matchResult(m.winner, m.score, a, b, ratings, pool),
+        ...matchResult(m.winner, m.score, a, b, chanceOf),
       };
     };
     return { title: stage.title, main: stage.main, places: stage.places ?? null, matches: [...tree, ...stage.matches.filter((m) => !tree.includes(m))].map(match) };
@@ -659,7 +678,7 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
         // Mixed doubles pairs are listed man first, as on badmintonportalen
         const male = pool === "men" || pool === "mensDoubles" || (pool === "mixedDoubles" && i === 0);
         const player = id ? (rated[pool].get(id) ?? rated.men.get(id) ?? rated.women.get(id) ?? rated.mensDoubles.get(id) ?? rated.womensDoubles.get(id) ?? rated.mixedDoubles.get(id)) : null;
-        return { id, name: tidyName(player?.name ?? p.name), club: p.club, matchedBy: source, ...ratingOf(id, pool, level, male, day) };
+        return { id, name: tidyName(player?.name ?? p.name), club: p.club, matchedBy: source, ...ratingOf(id, pool, level, male, day, p.club) };
       });
       return { players, rating: Math.round(R.sideRating(players.map((p) => p.rating))) };
     });
@@ -668,21 +687,25 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
     const was = locked?.was;
     const entries = was ? was.map(({ players, rating }) => ({ players, rating })) : identified;
     const ratings = entries.map((e) => e.rating);
+    // How uncertain each entry's level is: a newcomer's spread (a pair's: its players' together, as its rating is their
+    // average); 0 for ratings, and in a locked event from before spreads
+    const spreads = entries.map((e) => entrySpread(e.players));
+    const chanceOf = (a, b) => spreadChance(ratings[a], ratings[b], pool, spreads[a], spreads[b]);
     const official = was
       ? { seeds: locked.event.seededBy === "ranking" ? locked.event.seeds.map((s) => was.indexOf(locked.event.entries[s])) : null, points: was.map((x) => x.points) }
       : officialSeeds(seeding, d.className, pool, event, entries);
     const seeds = was
       ? locked.event.seeds.map((s) => was.indexOf(locked.event.entries[s]))
       : (official.seeds ?? [...ratings.keys()].sort((a, b) => ratings[b] - ratings[a]).slice(0, seedCount(event)));
-    const actual = was ? was.map((x) => x.actual) : simulate(event, ratings, { pool, runs: RUNS, seed: 1 });
-    const fair = was ? was.map((x) => x.fair) : simulate(event, ratings, { pool, runs: RUNS, redraw: true, seeding: seeds, seed: 2 });
+    const actual = was ? was.map((x) => x.actual) : simulate(event, ratings, { pool, runs: RUNS, seed: 1, spreads });
+    const fair = was ? was.map((x) => x.fair) : simulate(event, ratings, { pool, runs: RUNS, redraw: true, seeding: seeds, seed: 2, spreads });
     const forced = results ?? portalenResults(portalenId, d.className, discipline, event, entries);
     let outcome = forced ? simulate(event, ratings, { pool, runs: 1, forced }) : null;
     // Withdrawals (played draws): entries that lost by walkover are out from that match on. The
     // chances with them out, with the actual draw and with a fair one, give the luck including them.
     const withdrawn = new Map(results?.withdrawals ?? []);
-    const after = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, seed: 3, withdrawn }) : null;
-    const fairAfter = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, redraw: true, seeding: seeds, seed: 4, withdrawn }) : null;
+    const after = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, seed: 3, withdrawn, spreads }) : null;
+    const fairAfter = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, redraw: true, seeding: seeds, seed: 4, withdrawn, spreads }) : null;
     // Results from badmintonportalen count only if they decide the event (someone won it)
     if (outcome && !results && !outcome.some((o) => o.win === 1)) outcome = null;
     const groupOf = new Map(event.groups.flatMap((g, gi) => g.slots.map((s) => [s, gi])));
@@ -706,12 +729,12 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
         entries: g.slots,
         rating: Math.round(g.slots.reduce((s, e) => s + ratings[e], 0) / g.slots.length),
         // Its matches and their results so far (groupMatchesOf)
-        matches: groupMatchesOf(g, parsed.played, ratings, pool),
+        matches: groupMatchesOf(g, parsed.played, chanceOf),
       })),
       knockout: event.stages.length > 0,
       stages: event.stages.map((s) => ({ title: s.title, main: s.main, places: s.places })),
       // The knockout's matches, for the bracket view (bracketOf)
-      ...(event.stages.length ? { bracket: bracketOf(event, ratings, pool) } : {}),
+      ...(event.stages.length ? { bracket: bracketOf(event, chanceOf) } : {}),
       maxRounds: maxRounds(event),
       singleGroup,
       noLuck,
@@ -1066,6 +1089,35 @@ if (fetchOnly) process.exit(0);
 // The list of tournaments, newest first, and this season's evaluation summed over its tournaments (below). A file
 // without its organiser (analysed before organisers were kept, or before Cup2000's list had it) gets
 // it once the list has it: played tournaments aren't analysed again
+// The watch on the newcomer estimates (NEWCOMER in draw-sim.mjs): this season's played matches between a newcomer (an
+// estimated rating) and a rated entry, how many the newcomers were expected to win against how many they won, in the
+// run's log. Off by more than chance allows (as printed; a newcomer's matches go together, winsSpread): run
+// tools/fit-newcomers.mjs.
+const newcomers = { matches: 0, predicted: 0, won: 0, variance: 0 };
+function countNewcomers(events) {
+  for (const e of events) {
+    const estimated = e.entries.map((x) => x.players.some((p) => p.estimated));
+    const played = new Map(); // newcomer entry -> { opponents' ratings, wins }
+    const matches = [...(e.groups ?? []).flatMap((g) => g.matches ?? []), ...(e.bracket ?? []).flatMap((s) => s.matches)];
+    for (const m of matches) {
+      if (m.chance === null || m.walkover || !(m.winner === 1 || m.winner === 2)) continue;
+      const [a, b] = m.sides.map((x) => (typeof x === "number" ? x : x?.entry));
+      if (a === undefined || b === undefined || estimated[a] === estimated[b]) continue;
+      const [mine, theirs, side] = estimated[a] ? [a, b, 1] : [b, a, 2];
+      if (!played.has(mine)) played.set(mine, { opponents: [], wins: 0 });
+      played.get(mine).opponents.push(e.entries[theirs].rating);
+      played.get(mine).wins += m.winner === side ? 1 : 0;
+    }
+    for (const [i, { opponents, wins }] of played) {
+      const { mean, variance } = winsSpread(e.entries[i].rating, entrySpread(e.entries[i].players), opponents, e.pool);
+      newcomers.matches += opponents.length;
+      newcomers.predicted += mean;
+      newcomers.won += wins;
+      newcomers.variance += variance;
+    }
+  }
+}
+
 const tournaments = readdirSync(OUT)
   .filter((f) => f.endsWith(".json"))
   .map((f) => {
@@ -1076,10 +1128,18 @@ const tournaments = readdirSync(OUT)
     writeFileSync(`${OUT}/${f}`, JSON.stringify(updated));
     return updated;
   })
+  .map((t) => {
+    if (t.startDate >= seasonStart) countNewcomers(t.events);
+    return t;
+  })
   .map(({ events, unmatched, ...t }) => ({
     ...t,
     events: events.length,
+    // Entries across the events (a pair is one, a player in three events three): kept for the site deployed before
+    // participants, which the list shows instead
     entries: events.reduce((s, e) => s + e.entries.length, 0),
+    // The players in the tournament, each once however many events they're in (by id; one not found, by name and club)
+    participants: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.players.map((p) => p.id ?? `${p.name}|${p.club ?? ""}`)))).size,
     played: events.filter((e) => e.played).length,
     // Events still without results after the tournament ended (none in analyses from before this was kept)
     missing: events.filter((e) => e.resultsMissing).length,
@@ -1092,5 +1152,9 @@ for (const { evaluation: ev, startDate } of tournaments) {
   if (!ev || !startDate || startDate < seasonStart) continue;
   for (const k of ["events", "winners", "favouritesWon", "favouritesExpected", "winnerChance", "logLoss"]) total[k] = round(total[k] + ev[k], 3);
   for (const m of ["rounds", "places"]) for (const k of ["n", "xx", "xy", "yy"]) total.luck[m][k] = round(total.luck[m][k] + ev.luck[m][k], 3);
+}
+if (newcomers.matches) {
+  const pct = (x) => `${((100 * x) / newcomers.matches).toFixed(1)}%`;
+  console.log(`Newcomers this season: ${newcomers.matches} matches against rated players, predicted to win ${pct(newcomers.predicted)}, won ${pct(newcomers.won)} (chance allows ±${pct(2 * Math.sqrt(newcomers.variance))})`);
 }
 writeFileSync(`${DIR}data/upcoming.json`, JSON.stringify({ generatedAt: new Date().toISOString(), season, evaluation: total, tournaments }, null, 1));

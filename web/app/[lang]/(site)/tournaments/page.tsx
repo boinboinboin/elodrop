@@ -45,7 +45,7 @@ async function Row({ tournament: tour }: { tournament: TournamentSummary }) {
   const facts = [
     reason,
     plural("tournaments.list.events", tour.events),
-    plural("tournaments.list.entries", tour.entries),
+    tour.participants != null && plural("tournaments.list.participants", tour.participants),
     ev?.winners > 0 && t("tournaments.list.favouriteWon", { won: ev.favouritesWon, winners: ev.winners, expected: num(ev.favouritesExpected, 1) }),
   ];
   return (

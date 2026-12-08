@@ -21,9 +21,9 @@
       "one": "{count} event",
       "other": "{count} events"
     },
-    "entries": {
-      "one": "{count} entry",
-      "other": "{count} entries"
+    "participants": {
+      "one": "{count} participant",
+      "other": "{count} participants"
     },
     "favouriteWon": "favourite won {won} of {winners} ({expected} expected)"
   },
@@ -173,7 +173,7 @@
     "ofMax": "of {max}"
   },
   "entry": {
-    "estimated": "No rating in this discipline: estimated",
+    "estimated": "No rating in this discipline yet: estimated where newcomers usually play, give or take a lot",
     "seed": "Seed {seed}",
     "rankingPoints": "{points} ranking points",
     "seededByRating": "Seeded by rating",

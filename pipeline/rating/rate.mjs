@@ -157,7 +157,7 @@ const readDir = (sub) =>
 // Club short name -> regional association. Official list from fetch-clubs.mjs; clubs no
 // longer in it (merged or defunct) fall back to the region of the regional leagues they played in.
 const clubName = (club) => (club ?? "").replace(/\s+\d+$/, "").trim(); // "Sotra 2" -> "Sotra"
-function regionLookup() {
+export function regionLookup() {
   const regions = new Map();
   for (const c of JSON.parse(readFileSync(`${DIR}data/clubs.json`, "utf8"))) regions.set(c.name, c.region);
   const votes = new Map();
