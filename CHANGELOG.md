@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.37 (2026-12-08)
+
+- Database tests: the nightly pipeline's test now expects its start at 02:15 UTC, where it moved on Dec 2; it still expected 01:15.
+
 ## v1.39.36 (2026-12-08)
 
 - EloStonk: a reminder on Thursday at 17:00, the day before the round locks, if you have notifications on and haven't changed your squad for the next round yet. It only comes if you saved a squad in one of the last two rounds. You can turn it off under Notifications in your account's settings and still get the draw notifications.
