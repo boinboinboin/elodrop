@@ -2,20 +2,23 @@
 
 // The account page's Notifications part (Settings tab): turning on, for this device, a notification when a tournament
 // draw on Elodrop first includes the player the member has said is them (utils/push.ts; sent by the push-draws
-// function, supabase/functions). Shows what's needed first where it is: on an iPhone, installing the app (iOS gives
+// function, supabase/functions), and EloStonk's Thursday reminder (push-stonk), which the member can turn off on its own
+// (profiles.stonk_reminders, for all their devices). Shows what's needed first where it is: on an iPhone, installing the app (iOS gives
 // notifications to home-screen apps only: the site's own install button); without "This is me", choosing who you are.
 import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { ERROR, HELP, PART, SUBMIT } from "@/components/account/form";
 import InstallApp from "@/components/layout/InstallApp";
+import CheckToggle from "@/components/ui/CheckToggle";
 import { useI18n } from "@/messages/client";
+import type { Profile } from "@/utils/account";
 import { currentSubscription, pushSupport, subscribe, unsubscribe, VAPID_PUBLIC_KEY } from "@/utils/push";
 
 type State = "loading" | "on" | "off" | "install" | "unsupported" | "denied";
 
 export default function NotificationSettings() {
   const { t, lang } = useI18n();
-  const { profile, load } = useAccount();
+  const { profile, load, setProfile } = useAccount();
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +66,15 @@ export default function NotificationSettings() {
     }
     setBusy(false);
   };
+  const setStonk = async (on: boolean) => {
+    setBusy(true);
+    setError(null);
+    const client = await load();
+    const { data, error } = await client.from("profiles").update({ stonk_reminders: on }).eq("user_id", profile.user_id).select("*").single<Profile>();
+    if (error || !data) setError(t("account.notifications.stonkFailed"));
+    else setProfile(data);
+    setBusy(false);
+  };
   const turnOff = async () => {
     setBusy(true);
     setError(null);
@@ -93,9 +105,14 @@ export default function NotificationSettings() {
         <button type="button" disabled={busy} onClick={() => void turnOn()} className={SUBMIT}>{t("account.notifications.turnOn")}</button>
       )}
       {state === "on" && (
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="text-gray-700">{t("account.notifications.on")}</span>
-          <button type="button" disabled={busy} onClick={() => void turnOff()} className={SUBMIT}>{t("account.notifications.turnOff")}</button>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="text-gray-700">{t("account.notifications.on")}</span>
+            <button type="button" disabled={busy} onClick={() => void turnOff()} className={SUBMIT}>{t("account.notifications.turnOff")}</button>
+          </div>
+          <CheckToggle checked={profile.stonk_reminders} onChange={(on) => !busy && void setStonk(on)} className="items-start">
+            {t("account.notifications.stonk")}
+          </CheckToggle>
         </div>
       )}
       {error && <p role="alert" className={ERROR}>{error}</p>}

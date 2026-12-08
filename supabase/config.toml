@@ -440,3 +440,8 @@ enabled = true
 # finds nothing new does nothing
 [functions.push-draws]
 verify_jwt = false
+
+# EloStonk's Thursday reminder (supabase/functions/push-stonk): called by the database's cron job without a key; it sends
+# only on Thursday at 17:00 in Norway, and once per member and round
+[functions.push-stonk]
+verify_jwt = false

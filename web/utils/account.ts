@@ -57,6 +57,8 @@ export interface Profile {
   trusted: boolean;
   /** When the username last changed (null: never since sign-up; the next change is then free) */
   nickname_changed_at: string | null;
+  /** EloStonk's Thursday reminder, on the devices with notifications on (on unless turned off) */
+  stonk_reminders: boolean;
   created_at: string;
 }
 
