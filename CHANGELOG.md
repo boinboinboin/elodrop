@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.39.36 (2026-12-08)
+
+- EloStonk: a reminder on Thursday at 17:00, the day before the round locks, if you have notifications on and haven't changed your squad for the next round yet. It only comes if you saved a squad in one of the last two rounds. You can turn it off under Notifications in your account's settings and still get the draw notifications.
+
 ## v1.39.35 (2026-12-07)
 
 - Tournaments: a draw on the front page's Following card and your next tournament on the account page now link straight to the group, with its matches opened. A group with you or a player you follow opens its matches by itself.

@@ -13,7 +13,7 @@
 // Env (function secrets: `supabase secrets set`): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT ("mailto:…");
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are given by Supabase.
 import { drawnPlayers, message, type TournamentFile } from "./draws.ts";
-import { sendPush, type Vapid } from "./webpush.ts";
+import { sendPush, type Vapid } from "../_shared/webpush.ts";
 
 const env = (name: string) => {
   const value = Deno.env.get(name);
