@@ -12,6 +12,8 @@ Every change merged into `main` gets an entry here, newest first.
 
 - Tournaments: the list and a tournament's link preview now show how many players take part, each counted once, instead of the number of entries, which counted a pair as one and a player in three events three times (Djerv Høsttreff 2026: 180 participants, not 219 entries).
 - Pipeline: the tournaments' index (`upcoming.json`) gives each tournament's `participants`, next to `entries`.
+- Tournaments: better chances for players new to a discipline (no rating in it yet, marked ≈ in a draw). They're now estimated where newcomers actually play in their first tournament, with the uncertainty that comes with it: Norwegian newcomers well below their class's start rating (juniors further), players from foreign clubs above it, and some turn out much stronger either way. They were often shown as favourites and then lost, and foreign players were underrated. Tested on this season's and last season's draws, the predictions improve by 4–5% (log loss), the favourites win 93–97% of what's expected (91–94% before), and the matches with a newcomer are predicted about right (before, the favourite was predicted to win 70% and won 58%). The ≈ tooltip says what the estimate is. For draws from now on; tournaments already started keep their predictions.
+- Pipeline: `tools/fit-newcomers.mjs` fits the newcomer estimates again and says whether they still fit; each draws run logs how this season's newcomers did against their predictions; the draw simulation has tests (`pnpm pipeline:test`), run on pull requests that change the pipeline.
 - Database tests: the nightly pipeline's test now expects its start at 02:15 UTC, where it moved on Dec 2; it still expected 01:15.
 
 ## v1.39.36 (2026-12-08)

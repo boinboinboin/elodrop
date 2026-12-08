@@ -173,7 +173,7 @@
     "ofMax": "of {max}"
   },
   "entry": {
-    "estimated": "No rating in this discipline: estimated",
+    "estimated": "No rating in this discipline yet: estimated where newcomers usually play, give or take a lot",
     "seed": "Seed {seed}",
     "rankingPoints": "{points} ranking points",
     "seededByRating": "Seeded by rating",

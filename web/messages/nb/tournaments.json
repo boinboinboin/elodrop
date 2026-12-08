@@ -173,7 +173,7 @@
     "ofMax": "av {max}"
   },
   "entry": {
-    "estimated": "Ingen rating i denne disiplinen: anslått",
+    "estimated": "Ingen rating i denne disiplinen ennå: anslått der nye spillere vanligvis ligger, med stor usikkerhet",
     "seed": "Seed {seed}",
     "rankingPoints": "{points} rankingpoeng",
     "seededByRating": "Seedet etter rating",
