@@ -1079,7 +1079,11 @@ const tournaments = readdirSync(OUT)
   .map(({ events, unmatched, ...t }) => ({
     ...t,
     events: events.length,
+    // Entries across the events (a pair is one, a player in three events three): kept for the site deployed before
+    // participants, which the list shows instead
     entries: events.reduce((s, e) => s + e.entries.length, 0),
+    // The players in the tournament, each once however many events they're in (by id; one not found, by name and club)
+    participants: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.players.map((p) => p.id ?? `${p.name}|${p.club ?? ""}`)))).size,
     played: events.filter((e) => e.played).length,
     // Events still without results after the tournament ended (none in analyses from before this was kept)
     missing: events.filter((e) => e.resultsMissing).length,

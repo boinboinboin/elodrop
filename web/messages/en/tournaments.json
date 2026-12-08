@@ -21,9 +21,9 @@
       "one": "{count} event",
       "other": "{count} events"
     },
-    "entries": {
-      "one": "{count} entry",
-      "other": "{count} entries"
+    "participants": {
+      "one": "{count} participant",
+      "other": "{count} participants"
     },
     "favouriteWon": "favourite won {won} of {winners} ({expected} expected)"
   },

@@ -10,6 +10,8 @@ Every change merged into `main` gets an entry here, newest first.
 
 ## v1.39.37 (2026-12-08)
 
+- Tournaments: the list and a tournament's link preview now show how many players take part, each counted once, instead of the number of entries, which counted a pair as one and a player in three events three times (Djerv Høsttreff 2026: 180 participants, not 219 entries).
+- Pipeline: the tournaments' index (`upcoming.json`) gives each tournament's `participants`, next to `entries`.
 - Database tests: the nightly pipeline's test now expects its start at 02:15 UTC, where it moved on Dec 2; it still expected 01:15.
 
 ## v1.39.36 (2026-12-08)

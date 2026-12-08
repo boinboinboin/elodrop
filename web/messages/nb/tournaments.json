@@ -21,9 +21,9 @@
       "one": "{count} klasse",
       "other": "{count} klasser"
     },
-    "entries": {
-      "one": "{count} påmelding",
-      "other": "{count} påmeldinger"
+    "participants": {
+      "one": "{count} deltaker",
+      "other": "{count} deltakere"
     },
     "favouriteWon": "favoritten vant {won} av {winners} ({expected} forventet)"
   },

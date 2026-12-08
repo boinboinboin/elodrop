@@ -763,7 +763,10 @@ export interface Tournament {
 
 export interface TournamentSummary extends Omit<Tournament, "events" | "unmatched"> {
   events: number;
+  /** Entries across the events (a pair is one, a player in three events three) */
   entries: number;
+  /** The players in the tournament, each once (missing in data from before it was added) */
+  participants?: number;
   played: number;
   /** Events still without results after the tournament ended (missing in older data) */
   missing?: number;
