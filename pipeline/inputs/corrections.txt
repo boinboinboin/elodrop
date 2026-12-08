@@ -21,7 +21,7 @@ T7078 43324 vs 23619  score 10/15,10/15  # Bergen Ranking U17* + Sen 2026-11-27:
 
 
 # ################################################################################################
-# To review: every score from data/suspicious-scores.txt as of 2026-10-15.
+# To review: every score from data/suspicious-scores.txt as of 2026-10-15 (2026/2027: and 2026-12-08).
 #
 # Each line starts as the score recorded on badmintonportalen, which leaves the result unchanged.
 # Edit the line if the score is wrong (walkover, remove, score <sets> or winner <1|2>), leave it
@@ -29,11 +29,25 @@ T7078 43324 vs 23619  score 10/15,10/15  # Bergen Ranking U17* + Sen 2026-11-27:
 # ################################################################################################
 
 # ================================================================================================
-# 2026/2027: 18 scores
+# 2026/2027: 42 scores
 # ================================================================================================
 
-# --- Impossible for the set format (sets to 15, cap 21, or 11 in some junior classes): 13 ---
+# --- Impossible for the set format (sets to 15, cap 21, or 11 in some junior classes): 27 ---
 
+T7123 52473 vs 52490                score 15/8,15/10  # was 10/8,15/10
+T7166 50418+49279 vs 51126+50066    score 15/11,12/15,15/7  # was 15/11,12/13,15/7
+T7173 50751+20713 vs 50263+17752    score 15/5,15/5  # was 21/5,21/5 (told by the owner)
+T7173 50316 vs 50318                score 15/13,15/2  # was 115/13,15/2
+T7173 49063 vs 50283                score 15/4,17/15  # was 14/4,17/15
+T7173 48516 vs 49063                score 14/16,15/11,15/13  # was 14/16,12/11,15/13
+T7131 47820+17733 vs 40718+40719    score 15/9,15/12  # was 12/9,15/12
+T7131 46971+46207 vs 24554+20189    score 15/12,11/15,15/6  # was 15/12,11/15,16/6
+T7156 48331+51992 vs 49114+45724    score 15/10,16/18,15/13  # was 16/10,16/18,15/13
+T7156 52354 vs 44130                score 15/6,15/9  # was 16/6,15/9
+T7156 51257 vs 48033                score 17/15,19/17  # was 17/14,19/17
+T7156 50908 vs 42800                score 15/9,15/9  # was 15/9,19/9
+T7111 52357 vs 51475                score 15/8,10/15,15/9  # was 15/8,10/15,16/9
+T7168 49899+52344 vs 46693+51059    score 15/9,15/5  # was 14/9,15/5
 T7160 38578+22087 vs 47645+25066    score 12/15,15/8,15/9  # was 12/25,25/8,15/9
 T7143 47082 vs 50413                score 18/16,15/9  # was 18/15,15/9
 T7143 49237+50653 vs 47171+47254    score 17/15,15/9  # was 17/14,15/9
@@ -48,7 +62,47 @@ T7098 49321+46047 vs 46389+48710    score 15/10,15/6  # was 15/10,16/6
 T7098 45049+50808 vs 49899+51969    score 15/11,18/20,21/20  # was 21/11,18/20,21/20
 T7139 49525 vs 51244                score 15/13,12/15,15/8  # was 14/13,12/15,15/8
 
-# --- Extreme blowouts (the loser scored at most 1 point per set): 5 ---
+# --- Extreme blowouts (the loser scored at most 1 point per set): 15 ---
+
+# 2026-11-21  Djerv Djerv Høsttreff 2026 (U11 A) · Women's singles
+#   Jingyi Emmy Mu  15-1, 15-0  Anna Langeland Norberg
+T7182 50428 vs 51921                score 15/1,15/0
+
+# 2026-11-14  2. divisjon Grunnspill (1. DS) · Women's singles
+#   Vishakha Giridhar  0-15, 1-15  Celina Shuja
+L13957 47960 vs 49472               score 0/15,1/15
+
+# 2026-11-07  Grong Tommy Gåsbakks minneturnering (U13 A) · Women's singles
+#   Alma Marie Øren  15-1, 15-1  Intizar Mussa Doha
+T7107 46962 vs 52436                score 15/1,15/1
+
+# 2026-11-07  Norborg Norborg Sparebanken Møre Cup (U13 A) · Men's singles
+#   Christian Feodorov  15-1, 15-1  Filip Barau
+T7184 47718 vs 52251                score 15/1,15/1
+
+# 2026-11-07  Norborg Norborg Sparebanken Møre Cup (U13 B) · Men's singles
+#   Kajus Raudys  15-1, 15-0  Benjamin Henryk Wawrzeń-Juskowiak
+T7184 49586 vs 52432                score 15/1,15/0
+
+# 2026-11-07  Norborg Norborg Sparebanken Møre Cup (U13 B) · Men's singles
+#   Jelte Oudijk  15-1, 15-1  Benjamin Henryk Wawrzeń-Juskowiak
+T7184 50615 vs 52432                score 15/1,15/1
+
+# 2026-10-31  Bygdø Bygdø Høsttreff 2026 (U13 A) · Women's singles
+#   Pretika Angelina Sivasanger  15-1, 15-1  Isabelle Rose Anish
+T7131 47082 vs 51169                score 15/1,15/1
+
+# 2026-10-31  U15 Vest Pulje 1 (2. HS) · Men's singles
+#   Julian Wik  0-15, 1-15  Jonas Ulven
+L14079 52240 vs 50794               score 0/15,1/15
+
+# 2026-10-24  Frogner Frognerhøna (U11 A) · Men's singles
+#   Torstein Soleng  15-1, 15-1  Jakob Alzube
+T7111 51673 vs 52328                score 15/1,15/1
+
+# 2026-10-18  2. Divisjon Vest Pulje 1 (1. DS) · Women's singles
+#   Heidi Kristine Skree  15-1, 15-1  Margrethe Øvrebø Langeland
+L13872 25079 vs 51918               score 15/1,15/1
 
 # 2026-10-03  Moss Infinitum Mossetreffen 2026 (SEN C) · Mixed doubles
 #   Darren Raleigh + Lucy Grace  15-1, 15-1  Sara Fevang + Marek Zak
