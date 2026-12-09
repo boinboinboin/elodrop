@@ -76,7 +76,7 @@
     "link": "Alle oppdateringer"
   },
   "yearReview": {
-    "description": "Året i norsk badminton, fortalt som en historie: rekordene, overraskelsene og kampene som aldri ville ta slutt. Og ditt eget år, om du er logget inn.",
+    "description": "Året i norsk badminton, fortalt som en story: rekordene, overraskelsene og kampene som aldri ville ta slutt. Og din egen Recap, om du er logget inn.",
     "opensIn": "Åpner om",
     "opens": "Åpner {when}",
     "open": "Åpen nå!",
@@ -99,14 +99,14 @@
         "other": "sek"
       }
     },
-    "mine": "Se ditt eget {year}",
+    "mine": "Se din egen Recap",
     "waiting": "Venter fortsatt på resultater fra …",
     "ready": {
-      "signIn": "Ditt eget {year} åpner samtidig: kampene dine, de største øyeblikkene og ratingreisen din. Lag en gratis konto nå, så er det klart på dagen.",
+      "signIn": "Din egen Recap åpner samtidig: kampene dine, de største øyeblikkene og ratingreisen din. Lag en gratis konto nå, så er den klar på dagen.",
       "signInButton": "Logg inn eller lag en konto",
-      "choose": "Velg deg selv under «Dette er meg», så er ditt eget {year} klart når det åpner.",
+      "choose": "Velg deg selv under «Dette er meg», så er din egen Recap klar når den åpner.",
       "chooseButton": "Velg deg selv",
-      "ready": "Alt er klart: ditt eget {year} åpner samtidig."
+      "ready": "Kontoen din er klar. Din egen Recap åpner når nedtellingen er over."
     },
     "patience": {
       "title": "Alle resultatene er inne.",

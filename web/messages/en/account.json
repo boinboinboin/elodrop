@@ -375,5 +375,5 @@
       "none": "No EloStonk squad has picked you yet."
     }
   },
-  "next": { "choose": "Choose yourself under “This is me”, and you’ll go straight back to your year in review.", "finish": "See your year" }
+  "next": { "choose": "Choose yourself under “This is me”, and you’ll go straight back to your own Recap.", "finish": "See your own Recap" }
 }

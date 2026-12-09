@@ -218,15 +218,15 @@
     "again": "Watch again"
   },
   "personal": {
-    "signInTitle": "Your own {year} is waiting",
-    "signInText": "Sign in to see your year on court: your matches, your biggest win, your rival and how you compare with everyone else.",
+    "signInTitle": "Your own Recap is waiting",
+    "signInText": "Sign in to see your own Recap: your matches, your biggest win, your rival and how you compare with everyone else.",
     "signInButton": "Sign in",
     "chooseTitle": "Which player are you?",
-    "chooseText": "Choose yourself under “This is me” in your account, and your own year appears here.",
+    "chooseText": "Choose yourself under “This is me” in your account, and your own Recap appears here.",
     "chooseButton": "Choose yourself",
-    "readyTitle": "Your own {year} is ready",
+    "readyTitle": "Your own Recap is ready",
     "readyText": "Your matches, your biggest moments, your rating's journey and the people you shared the court with.",
-    "readyButton": "See your year"
+    "readyButton": "See your own Recap"
   },
   "me": {
     "metadata": {
@@ -234,11 +234,11 @@
       "description": "Your own year in Norwegian badminton: your matches, your biggest moments and your rating's journey."
     },
     "label": "Your {year} Elodrop Recap",
-    "loading": "Putting your year together…",
+    "loading": "Putting your own Recap together…",
     "noneTitle": "No matches in {year}",
     "noneText": "We found no matches of yours in {year}. But the year on court has plenty more to see.",
-    "offTitle": "Your own {year}",
-    "offText": "Your own year on court isn't available here. The whole year in Norwegian badminton is.",
+    "offTitle": "Your own Recap",
+    "offText": "Your own Recap isn't available here. The whole year in Norwegian badminton is.",
     "story": "See {name}",
     "intro": {
       "kicker": "Elodrop presents",

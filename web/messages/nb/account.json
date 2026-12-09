@@ -375,5 +375,5 @@
       "none": "Ingen EloStonk-lag har valgt deg ennå."
     }
   },
-  "next": { "choose": "Velg deg selv under «Dette er meg», så kommer du rett tilbake til året ditt.", "finish": "Se året ditt" }
+  "next": { "choose": "Velg deg selv under «Dette er meg», så kommer du rett tilbake til din egen Recap.", "finish": "Se din egen Recap" }
 }
