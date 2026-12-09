@@ -54,9 +54,13 @@ const P = (id) => ({ id: +id, name: name(id), club: players.get(+id)?.club ?? nu
 const lastDay = today < `${Y}-12-31` ? today : `${Y}-12-31`;
 
 // ---------------------------------------------------------------- every player's matches
+const LAST = String(+Y - 1);
 const unique = new Map(); // pool|key -> match (from the first player's side seen)
+const uniqueLast = new Map(); // the same, the year before (to compare with)
 const per = new Map(); // id -> { pools: { pool: [match, oldest first] }, last: { pool: matches the year before } }
 const firstEver = new Map();
+const years = new Map(); // id -> the years they played a match in
+const lastCount = new Map(); // id -> their matches the year before
 const playedDays = new Map(POOLS.map((p) => [p, new Map()]));
 for (const f of readdirSync(`${DATA}/matches`)) {
   const id = +f.replace(".json", "");
@@ -64,11 +68,16 @@ for (const f of readdirSync(`${DATA}/matches`)) {
   const me = { pools: {}, last: {} };
   for (const pool of POOLS) {
     const all = m[pool]?.all ?? [];
-    for (const x of all) if (!firstEver.has(id) || x.day < firstEver.get(id)) firstEver.set(id, x.day);
+    for (const x of all) {
+      if (!firstEver.has(id) || x.day < firstEver.get(id)) firstEver.set(id, x.day);
+      (years.get(id) ?? years.set(id, new Set()).get(id)).add(x.day.slice(0, 4));
+    }
     const days = all.map((x) => x.day).filter((d) => d >= `${+Y - 1}-01-01` && d <= `${Y}-12-31`);
     if (days.length) playedDays.get(pool).set(id, days.sort());
     const yr = all.filter((x) => x.day.startsWith(Y));
-    me.last[pool] = all.filter((x) => x.day.startsWith(String(+Y - 1))).length;
+    const ly = all.filter((x) => x.day.startsWith(LAST));
+    me.last[pool] = ly.length;
+    for (const x of ly) if (!uniqueLast.has(`${pool}|${x.key}`)) uniqueLast.set(`${pool}|${x.key}`, x);
     if (!yr.length) continue;
     // The files list the newest first
     me.pools[pool] = yr.slice().reverse();
@@ -78,6 +87,7 @@ for (const f of readdirSync(`${DATA}/matches`)) {
     }
   }
   if (Object.keys(me.pools).length) per.set(id, me);
+  if (Object.values(me.last).some(Boolean)) lastCount.set(id, Object.values(me.last).reduce((a, b) => a + b, 0));
 }
 const matches = [...unique.values()];
 const tId = (m) => (m.key[0] === "T" ? m.key.split(" ")[0].replace(/\..*/, "") : null);
@@ -102,7 +112,7 @@ const parseScore = (s) => (s ? s.split(", ").map((x) => x.split("-").map(Number)
 const matchPoints = (m) => parseScore(m.score).flat().reduce((a, b) => a + b, 0);
 
 // ---------------------------------------------------------------- the year in numbers
-const tMatches = matches.filter(tId), lMatches = matches.filter((m) => m.key[0] === "L");
+const tMatches = matches.filter(tId);
 const tournaments = new Map();
 for (const m of tMatches) {
   const t = tournaments.get(tId(m)) ?? { id: tId(m), name: eventName(m), matches: [], players: new Set() };
@@ -110,18 +120,33 @@ for (const m of tMatches) {
   tournaments.set(tId(m), t);
 }
 for (const [id, p] of per) for (const pool in p.pools) for (const x of p.pools[pool]) if (tId(x)) tournaments.get(tId(x)).players.add(id);
-let sets = 0, points = 0, threeSet = 0, scored = 0;
-for (const m of matches) {
-  const s = parseScore(m.score);
-  if (!s.length) continue;
-  scored++;
-  sets += s.length;
-  points += s.reduce((a, [x, y]) => a + x + y, 0);
-  if (s.length === 3) threeSet++;
-}
+/** A year's matches in numbers (`pointsPerMatch`: of the matches with a score) */
+const matchStats = (list) => {
+  let sets = 0, points = 0, threeSet = 0, scored = 0;
+  for (const m of list) {
+    const s = parseScore(m.score);
+    if (!s.length) continue;
+    scored++;
+    sets += s.length;
+    points += s.reduce((a, [x, y]) => a + x + y, 0);
+    if (s.length === 3) threeSet++;
+  }
+  const t = list.filter(tId);
+  return { matches: list.length, tournamentMatches: t.length, teamMatches: list.filter((m) => m.key[0] === "L").length, tournaments: new Set(t.map(tId)).size, sets, points, threeSetShare: +(threeSet / scored).toFixed(3), pointsPerMatch: +(points / scored).toFixed(1) };
+};
+/** Matches per player: the mean, the median and the percentiles (the 0th to the 100th) */
+const countStats = (values) => {
+  const counts = [...values].sort((a, b) => a - b);
+  return { medianMatches: counts[Math.floor(counts.length / 2)], meanMatches: +avg(counts).toFixed(1), matchCounts: Array.from({ length: 101 }, (_, i) => counts[Math.min(counts.length - 1, Math.floor((i / 100) * counts.length))]) };
+};
+const FOREIGN_CLUB = (id) => /\(/.test(players.get(+id)?.club ?? "");
+/** Gone: played the year before, not this one (playing for a Norwegian club) */
+const goneIn = (year) => [...years].filter(([id, ys]) => ys.has(String(+year - 1)) && !ys.has(String(year)) && players.get(id)?.club && !FOREIGN_CLUB(id)).length;
 const newcomers = [...per.keys()].filter((id) => firstEver.get(id)?.startsWith(Y));
 const story = { year: +Y, generatedAt: new Date().toISOString() };
-story.totals = { matches: matches.length, tournamentMatches: tMatches.length, teamMatches: lMatches.length, tournaments: tournaments.size, players: per.size, newcomers: newcomers.length, sets, points, threeSetShare: +(threeSet / scored).toFixed(3) };
+story.totals = { ...matchStats(matches), players: per.size, newcomers: newcomers.length };
+// The year before, to compare with: its totals and its players' matches
+story.lastYear = { year: +LAST, ...matchStats([...uniqueLast.values()]), players: lastCount.size, newcomers: [...lastCount.keys()].filter((id) => firstEver.get(id)?.startsWith(LAST)).length, gone: goneIn(LAST), ...countStats(lastCount.values()) };
 
 // The longest matches: sets went from 21 to 15 points with the 2026/2027 season (from July 1st), so each part apart;
 // every player in them U13+
@@ -187,18 +212,7 @@ for (const pool of POOLS) {
     gains[pool].push({ id: +id, before, now, gain: now - before, n });
   }
 }
-const FOREIGN_CLUB = (id) => /\(/.test(players.get(+id)?.club ?? "");
-
-// Gone: played last year, not this year (playing for a Norwegian club)
-{
-  const last = String(+Y - 1), lastYear = new Set(), thisYear = new Set();
-  for (const pool of POOLS)
-    for (const [id, days] of playedDays.get(pool)) {
-      if (days.some((d) => d.startsWith(last))) lastYear.add(id);
-      if (days.some((d) => d.startsWith(Y))) thisYear.add(id);
-    }
-  story.totals.gone = [...lastYear].filter((id) => !thisYear.has(id) && players.get(id)?.club && !FOREIGN_CLUB(id)).length;
-}
+story.totals.gone = goneIn(Y);
 
 // The most improved, seniors and juniors U13+, each discipline's top 5 (the best with their weekly line)
 const weekly = (pool, id) => {
@@ -233,10 +247,7 @@ story.busiest = Object.fromEntries(
 {
   // Every player's matches this year, for the medians and the personal story's "more than X % of the players"
   // (percentiles, 0th to 100th)
-  const counts = [...per.values()].map((p) => Object.values(p.pools).flat().length).sort((a, b) => a - b);
-  story.medianMatches = counts[Math.floor(counts.length / 2)];
-  story.meanMatches = +avg(counts).toFixed(1);
-  story.matchCounts = Array.from({ length: 101 }, (_, i) => counts[Math.min(counts.length - 1, Math.floor((i / 100) * counts.length))]);
+  Object.assign(story, countStats([...per.values()].map((p) => Object.values(p.pools).flat().length)));
 }
 
 // The newcomers: their first match in Norway this year, for a Norwegian club, U13+, 5+ matches in the discipline

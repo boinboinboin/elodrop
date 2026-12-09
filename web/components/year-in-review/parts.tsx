@@ -6,8 +6,20 @@
 import { motion } from "motion/react";
 import { type ReactNode, useId } from "react";
 import { EASE } from "@/components/ui/Motion";
+import { useI18n } from "@/messages/client";
 import { ACCENT, MARK } from "@/utils/logo";
 import type { StoryPlayer } from "./types";
+
+/**
+ * How much a number changed since the year before, as a share of it: "▲ 6 %", "▼ 3 %", "≈" under half a percent;
+ * nothing without a year before to compare with (or one at 0)
+ */
+export function Change({ now, before, className = "" }: { now: number; before: number | null | undefined; className?: string }) {
+  const { pct } = useI18n();
+  if (!before) return null;
+  const change = now / before - 1;
+  return <span className={`whitespace-nowrap font-mono font-semibold tabular-nums ${className}`}>{Math.abs(change) < 0.005 ? "≈" : `${change > 0 ? "▲" : "▼"} ${pct(Math.abs(change))}`}</span>;
+}
 
 /** Small capitals over a part: a label */
 export const LABEL = "font-mono text-[max(12px,3.4cqw)] font-semibold uppercase tracking-[0.14em] leading-tight";
@@ -67,6 +79,28 @@ export function Row({ children, value, d, label, sub, className = "" }: { childr
       </div>
       {sub && <p className="text-[max(13px,3.6cqw)] leading-snug">{sub}</p>}
     </In>
+  );
+}
+
+/**
+ * A Row comparing a number with the year before's: the label above, the change on the left (unless `change` is false:
+ * a share's change in percent of itself reads oddly), "before → now" on the right, each as `show` writes it
+ */
+export function VsRow({ label, now, before, show, d, change = true, sub, className }: { label: ReactNode; now: number; before: number; show: (value: number) => string; d: number; change?: boolean; sub?: ReactNode; className?: string }) {
+  return (
+    <Row
+      d={d}
+      label={label}
+      sub={sub}
+      className={className}
+      value={
+        <>
+          <span className="font-normal opacity-70">{show(before)} →</span> {show(now)}
+        </>
+      }
+    >
+      {change && <Change now={now} before={before} />}
+    </Row>
   );
 }
 

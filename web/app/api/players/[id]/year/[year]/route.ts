@@ -63,7 +63,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/playe
     });
     earned.push({ ...view, value: award.value, level, levels });
   }
-  const personal = personalStory(+year, player, matches, tournaments, story.matchCounts, earned);
+  const personal = personalStory(+year, player, matches, tournaments, story.matchCounts, story.lastYear?.matchCounts ?? null, earned);
   if (!personal) return Response.json({ error: "No matches that year" }, { status: 404 });
   return Response.json(personal, { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } });
 }
