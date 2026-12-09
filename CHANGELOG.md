@@ -8,6 +8,12 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.2 (2026-12-09)
+
+- Elodrop Recap: before it opens, a signed-in visitor who has chosen themselves is told their account is ready, instead of “all set”, which sounded as if the story already was.
+- Elodrop Recap: your own story is now called “your own Recap” everywhere (the description, the buttons and the sign-in prompts), instead of “your own 2026” or “your year”.
+- Elodrop Recap: the Norwegian description says “fortalt som en story”, as in an Instagram story.
+
 ## v1.40.1 (2026-12-08)
 
 - Elodrop Recap: until it opens, its page is the countdown card's night sky from top to bottom, the site's header and footer included, with the countdown, the tournaments still waited for and the way to get your account ready.

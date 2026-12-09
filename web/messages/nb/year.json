@@ -218,15 +218,15 @@
     "again": "Se igjen"
   },
   "personal": {
-    "signInTitle": "Ditt eget {year} venter",
-    "signInText": "Logg inn for å se året ditt på banen: kampene dine, den største seieren, rivalen din og hvordan du står deg mot alle andre.",
+    "signInTitle": "Din egen Recap venter",
+    "signInText": "Logg inn for å se din egen Recap: kampene dine, den største seieren, rivalen din og hvordan du står deg mot alle andre.",
     "signInButton": "Logg inn",
     "chooseTitle": "Hvilken spiller er du?",
-    "chooseText": "Velg deg selv under «Dette er meg» på kontoen din, så dukker året ditt opp her.",
+    "chooseText": "Velg deg selv under «Dette er meg» på kontoen din, så dukker din egen Recap opp her.",
     "chooseButton": "Velg deg selv",
-    "readyTitle": "Ditt eget {year} er klart",
+    "readyTitle": "Din egen Recap er klar",
     "readyText": "Kampene dine, de største øyeblikkene, ratingreisen og folkene du delte banen med.",
-    "readyButton": "Se året ditt"
+    "readyButton": "Se din egen Recap"
   },
   "me": {
     "metadata": {
@@ -234,11 +234,11 @@
       "description": "Ditt eget år i norsk badminton: kampene, de største øyeblikkene og ratingreisen."
     },
     "label": "Din {year} Elodrop Recap",
-    "loading": "Setter sammen året ditt …",
+    "loading": "Setter sammen din egen Recap …",
     "noneTitle": "Ingen kamper i {year}",
     "noneText": "Vi fant ingen kamper for deg i {year}. Men året på banen har mye annet å by på.",
-    "offTitle": "Ditt eget {year}",
-    "offText": "Året ditt på banen er ikke tilgjengelig her. Hele året i norsk badminton er det.",
+    "offTitle": "Din egen Recap",
+    "offText": "Din egen Recap er ikke tilgjengelig her. Hele året i norsk badminton er det.",
     "story": "Se {name}",
     "intro": {
       "kicker": "Elodrop presenterer",
