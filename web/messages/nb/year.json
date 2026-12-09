@@ -23,7 +23,21 @@
     "players": "spillere",
     "newcomers": "spilte sin aller første kamp",
     "gone": "spillere la racketen på hylla",
-    "points": "poeng spilt. Hvert eneste ett telte."
+    "points": "poeng spilt. Hvert eneste ett telte.",
+    "vs": "▲▼ mot {last}"
+  },
+  "lastYear": {
+    "kicker": "{year} mot {last}",
+    "title": "Året mot fjoråret",
+    "mean": "kamper per spiller i snitt",
+    "before": "{last}: {value}",
+    "tournamentMatches": "Turneringskamper",
+    "teamMatches": "Lagkamper",
+    "median": "Kamper for en typisk spiller (medianen)",
+    "most": "Flest kamper av én spiller",
+    "threeSets": "Kamper som gikk til tre sett",
+    "pointsPerMatch": "Poeng per kamp",
+    "fifteen": "Settene gikk til 15 poeng fra {date}."
   },
   "missing": {
     "kicker": "Savnet i {year}",
@@ -245,6 +259,19 @@
       "title": "Ditt {year}",
       "lead": "Året ditt på banen, fortalt av resultatene dine."
     },
+    "lastYear": {
+      "kicker": "{year} mot {last}",
+      "title": "Du mot deg selv",
+      "winShare": "av kampene vunnet",
+      "matches": "Kamper",
+      "wins": "Seire",
+      "tournaments": "Turneringer",
+      "teamMatches": "Lagkamper",
+      "opponents": "Ulike motstandere",
+      "days": "Dager på banen",
+      "threeSetters": "Kamper til tre sett",
+      "moreThan": "Andel spillere med færre kamper enn deg"
+    },
     "numbers": {
       "kicker": "Året ditt i tall",
       "matches": "kamper",
@@ -261,6 +288,7 @@
       "opponents": "ulike motstandere",
       "moreThan": "Flere kamper enn {pct} av spillerne i {year}.",
       "months": "Kampene dine måned for måned",
+      "monthsLast": "Kampene dine måned for måned, {last} stiplet",
       "busiestDay": "Den travleste dagen: {count} kamper {day}."
     },
     "streak": {

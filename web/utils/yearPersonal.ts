@@ -1,6 +1,7 @@
 // A member's own year in review (the personal part of the year in review): worked out from their player file (each
 // discipline's weekly ratings and ranks, their badges), their matches and the tournaments they played that year
-// (their draws' luck and how far they got), with the public story's numbers for how they compare. It's their own, so
+// (their draws' luck and how far they got), with the public story's numbers for how they compare, and their year
+// before's numbers beside this year's. It's their own, so
 // it tells the whole year, falls and losses too, though it leads with the best of it.
 // app/api/players/[id]/year/[year] serves it; PersonalSlides.tsx plays it.
 import type { StoryPlayer } from "@/components/year-in-review/types";
@@ -40,12 +41,17 @@ export type PersonalBadge = BadgeView & {
 /** An event in a tournament: where they got to */
 export type PersonalPlacing = { tournament: string; className: string; pool: Pool };
 
+/** A year's matches in numbers */
+export type PersonalTotals = { matches: number; wins: number; tournaments: number; teamMatches: number; sets: number; points: number; opponents: number; days: number; threeSetters: number };
+
 export type PersonalStory = {
   year: number;
   player: StoryPlayer;
-  totals: { matches: number; wins: number; tournaments: number; teamMatches: number; sets: number; points: number; opponents: number; days: number; threeSetters: number };
+  totals: PersonalTotals;
   /** Matches in each month, January first */
   months: number[];
+  /** The year before, to compare with: the same numbers, and the share of its players who played fewer (null: none known); null when they played no match in it */
+  last: (PersonalTotals & { year: number; months: number[]; moreThan: number | null }) | null;
   /** The day with the most matches */
   busiestDay: { day: string; matches: number; wins: number } | null;
   /** The share of the year's players who played fewer matches (0–1) */
@@ -111,11 +117,16 @@ export function personalStory(
   matchesByPool: Partial<Record<Pool, Match[]>>,
   tournaments: Tournament[],
   matchCounts: number[],
+  lastMatchCounts: number[] | null,
   badges: PersonalBadge[],
 ): PersonalStory | null {
   const Y = String(year);
-  const all: (Match & { pool: Pool })[] = [];
-  for (const pool of POOLS) for (const m of matchesByPool[pool] ?? []) if (m.day.startsWith(Y)) all.push({ ...m, pool });
+  const ofYear = (y: string) => {
+    const list: (Match & { pool: Pool })[] = [];
+    for (const pool of POOLS) for (const m of matchesByPool[pool] ?? []) if (m.day.startsWith(y)) list.push({ ...m, pool });
+    return list;
+  };
+  const all = ofYear(Y);
   if (!all.length) return null;
   all.sort((a, b) => a.day.localeCompare(b.day));
   const won = (m: Match) => m.result === 1;
@@ -131,23 +142,31 @@ export function personalStory(
     opponents: m.opponents.map((o) => ({ ...who(o), rating: Math.round(o.rating) })),
   });
 
-  // The numbers
-  const sets = all.map((m) => parseScore(m.score));
-  const months = Array.from({ length: 12 }, () => 0);
-  for (const m of all) months[+m.day.slice(5, 7) - 1]++;
-  const opponentIds = new Set(all.flatMap((m) => m.opponents.map((o) => o.id ?? o.name)));
-  const totals = {
-    matches: all.length,
-    wins: all.filter(won).length,
-    tournaments: new Set(all.map(tournamentId).filter(Boolean)).size,
-    teamMatches: all.filter((m) => m.key?.startsWith("L")).length,
-    sets: sets.reduce((a, s) => a + s.length, 0),
-    points: sets.reduce((a, s) => a + s.flat().reduce((x, y) => x + y, 0), 0),
-    opponents: opponentIds.size,
-    days: new Set(all.map((m) => m.day)).size,
-    threeSetters: sets.filter((s) => s.length === 3).length,
+  // The numbers, this year's and the year before's
+  const numbers = (list: Match[]) => {
+    const sets = list.map((m) => parseScore(m.score));
+    const months = Array.from({ length: 12 }, () => 0);
+    for (const m of list) months[+m.day.slice(5, 7) - 1]++;
+    const totals: PersonalTotals = {
+      matches: list.length,
+      wins: list.filter(won).length,
+      tournaments: new Set(list.map(tournamentId).filter(Boolean)).size,
+      teamMatches: list.filter((m) => m.key?.startsWith("L")).length,
+      sets: sets.reduce((a, s) => a + s.length, 0),
+      points: sets.reduce((a, s) => a + s.flat().reduce((x, y) => x + y, 0), 0),
+      opponents: new Set(list.flatMap((m) => m.opponents.map((o) => o.id ?? o.name))).size,
+      days: new Set(list.map((m) => m.day)).size,
+      threeSetters: sets.filter((s) => s.length === 3).length,
+    };
+    return { totals, months, sets };
   };
-  const moreThan = matchCounts.length ? matchCounts.filter((c) => c < totals.matches).length / matchCounts.length : 0;
+  /** The share of a year's players who played fewer matches */
+  const share = (counts: number[], n: number) => (counts.length ? counts.filter((c) => c < n).length / counts.length : 0);
+  const { totals, months, sets } = numbers(all);
+  const moreThan = share(matchCounts, totals.matches);
+  const lastList = ofYear(String(year - 1));
+  const lastNumbers = lastList.length ? numbers(lastList) : null;
+  const last = lastNumbers && { year: year - 1, ...lastNumbers.totals, months: lastNumbers.months, moreThan: lastMatchCounts ? share(lastMatchCounts, lastNumbers.totals.matches) : null };
   const byDay = new Map<string, { day: string; matches: number; wins: number }>();
   for (const m of all) {
     const d = byDay.get(m.day) ?? { day: m.day, matches: 0, wins: 0 };
@@ -271,6 +290,7 @@ export function personalStory(
     player: who(player),
     totals,
     months,
+    last,
     busiestDay: busiestDay ?? null,
     moreThan,
     pools,

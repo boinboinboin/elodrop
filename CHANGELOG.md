@@ -8,6 +8,12 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.3 (2026-12-09)
+
+- Elodrop Recap: the year in numbers shows how each number changed since 2025, and a new slide follows it, the year against the year before: matches per player, tournament and team matches, the typical player's matches and the most by one player, three-setters, and points per match (with the shorter sets from 1 July).
+- Your own Recap does the same with your own year: each number's change since 2025, last year's months dashed over this year's, and a slide of you against you: the share of matches won, matches, wins, tournaments, team matches, opponents, days on court, three-setters and how many players you played more matches than.
+- Pipeline: the year's story also has the year before's totals (`lastYear`).
+
 ## v1.40.2 (2026-12-09)
 
 - Elodrop Recap: before it opens, a signed-in visitor who has chosen themselves is told their account is ready, instead of “all set”, which sounded as if the story already was.

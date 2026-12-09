@@ -17,7 +17,7 @@ import { useShare } from "@/components/ui/useShare";
 import { useI18n } from "@/messages/client";
 import type { Pool } from "@/types";
 import { ACCENT } from "@/utils/logo";
-import { BLUE, Body, Chips, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
+import { BLUE, Body, Change, Chips, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
 import Story, { type Slide } from "./Story";
 import type { Draw, LongMatch, Rivalry, StoryPlayer, StreakEnd, YearStory, YearWaiting } from "./types";
 import YearGate from "./YearGate";
@@ -90,25 +90,29 @@ function Intro({ s }: { s: YearStory }) {
   );
 }
 
+/** The year's totals, each with its change since the year before (the points without: sets went to 15 in 2026) */
 function Numbers({ s }: { s: YearStory }) {
   const { t, locale } = useI18n();
+  const last = s.lastYear;
   const rows = [
-    [s.totals.matches, t("year.numbers.matches")],
-    [s.totals.tournaments, t("year.numbers.tournaments")],
-    [s.totals.players, t("year.numbers.players")],
-    [s.totals.newcomers, t("year.numbers.newcomers")],
-    [s.totals.gone, t("year.numbers.gone")],
+    [s.totals.matches, last?.matches, t("year.numbers.matches")],
+    [s.totals.tournaments, last?.tournaments, t("year.numbers.tournaments")],
+    [s.totals.players, last?.players, t("year.numbers.players")],
+    [s.totals.newcomers, last?.newcomers, t("year.numbers.newcomers")],
+    [s.totals.gone, last?.gone, t("year.numbers.gone")],
   ] as const;
   return (
     <Body>
-      <In>
+      <In className="flex items-baseline justify-between gap-3">
         <Label>{t("year.numbers.kicker")}</Label>
+        {last && <Label className="shrink-0">{t("year.numbers.vs", { last: last.year })}</Label>}
       </In>
       <div className="mt-[5cqw] flex flex-col gap-[2.5cqw]">
-        {rows.map(([value, label], i) => (
+        {rows.map(([value, before, label], i) => (
           <In key={label} d={0.15 + i * 0.25}>
-            <p className="font-bold leading-[0.85] tracking-tight text-[15cqw]">
+            <p className="flex flex-wrap items-baseline gap-x-[3cqw] font-bold leading-[0.85] tracking-tight text-[15cqw]">
               <CountUp value={value} locale={locale} duration={1.4 + i * 0.2} />
+              <Change now={value} before={before} className="text-[max(14px,4.4cqw)] tracking-normal" />
             </p>
             <p className="text-[max(16px,5cqw)] italic leading-tight">{label}</p>
           </In>
@@ -120,6 +124,48 @@ function Numbers({ s }: { s: YearStory }) {
         </p>
         <p className={TEXT}>{t("year.numbers.points")}</p>
       </In>
+    </Body>
+  );
+}
+
+/** The day sets went from 21 points to 15 (the 2026/2027 season): the points per match changed with it */
+const SETS_TO_15 = "2026-07-01";
+
+/**
+ * The year against the year before: the matches per player on average, then the rest of what the totals tell (each
+ * player's matches as the median and the most, three-setters, points per match). Only with the year before's numbers.
+ */
+function LastYear({ s, last }: { s: YearStory; last: NonNullable<YearStory["lastYear"]> }) {
+  const { t, num, pct, date } = useI18n();
+  const whole = (x: number) => num(x);
+  const max = (counts: number[]) => counts[counts.length - 1];
+  // The note on the shorter sets while either year had them for part of it
+  const fifteen = +SETS_TO_15.slice(0, 4);
+  const shorter = s.year >= fifteen && last.year <= fifteen;
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.lastYear.kicker", { year: s.year, last: last.year })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.lastYear.title")}</h2>
+      </In>
+      <In d={0.3} className="mt-[5cqw]">
+        <p className="flex flex-wrap items-baseline gap-x-[3cqw] text-[22cqw] font-bold leading-[0.85] tabular-nums">
+          <CountUp value={s.meanMatches} format={(n) => num(n, 1)} duration={1.6} />
+          <Change now={s.meanMatches} before={last.meanMatches} className="text-[max(15px,5cqw)]" />
+        </p>
+        <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.lastYear.mean")}</p>
+        <p className={TEXT}>{t("year.lastYear.before", { last: last.year, value: num(last.meanMatches, 1) })}</p>
+      </In>
+      <div className="mt-auto pt-[4cqw]">
+        <VsRow d={0.8} label={t("year.lastYear.tournamentMatches")} now={s.totals.tournamentMatches} before={last.tournamentMatches} show={whole} />
+        <VsRow d={0.9} label={t("year.lastYear.teamMatches")} now={s.totals.teamMatches} before={last.teamMatches} show={whole} />
+        <VsRow d={1} label={t("year.lastYear.median")} now={s.medianMatches} before={last.medianMatches} show={whole} />
+        <VsRow d={1.1} label={t("year.lastYear.most")} now={max(s.matchCounts)} before={max(last.matchCounts)} show={whole} className={TALL_ONLY} />
+        <VsRow d={1.2} label={t("year.lastYear.threeSets")} now={s.totals.threeSetShare} before={last.threeSetShare} show={(x) => pct(x, 1)} change={false} />
+        {s.totals.pointsPerMatch !== undefined && last.pointsPerMatch !== undefined && (
+          <VsRow d={1.3} label={t("year.lastYear.pointsPerMatch")} now={s.totals.pointsPerMatch} before={last.pointsPerMatch} show={(x) => num(x, 1)} sub={shorter && t("year.lastYear.fifteen", { date: date(SETS_TO_15, "long") })} />
+        )}
+      </div>
     </Body>
   );
 }
@@ -1151,6 +1197,7 @@ export function yearSlides(s: YearStory, path: string): Slide[] {
   return [
     { key: "intro", className: "bg-black text-white", content: <Intro s={s} /> },
     { key: "numbers", className: "bg-[#f97316] text-black", content: <Numbers s={s} /> },
+    ...(s.lastYear ? [{ key: "last-year", className: "bg-[#fdba74] text-black", content: <LastYear s={s} last={s.lastYear} /> }] : []),
     { key: "missing", className: "bg-[#334155] text-white", content: <Missing s={s} /> },
     { key: "moments", className: BLUE, content: <Moments s={s} /> },
     { key: "longest", className: BLUE, content: <Longest s={s} part="spring" /> },

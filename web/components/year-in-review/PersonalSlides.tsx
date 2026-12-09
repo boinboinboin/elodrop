@@ -14,7 +14,7 @@ import Link from "@/components/ui/Link";
 import { CountUp, EASE } from "@/components/ui/Motion";
 import { useI18n } from "@/messages/client";
 import type { PersonalBadge, PersonalMatch, PersonalPlacing, PersonalStory } from "@/utils/yearPersonal";
-import { BLUE, Body, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, Who, withoutClass } from "./parts";
+import { BLUE, Body, Change, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
 import { PersonalPrompt } from "./Slides";
 import Story, { type Slide } from "./Story";
 import type { StoryPlayer } from "./types";
@@ -67,32 +67,37 @@ function Intro({ s }: Props) {
   );
 }
 
+/** Their numbers, each with its change since the year before (when they played then), and their months against its (dashed) */
 function Numbers({ s }: Props) {
   const { t, plural, pct, date, locale } = useI18n();
-  const { totals } = s;
+  const { totals, last } = s;
   const cells = [
-    [totals.wins, t("year.me.numbers.wins")],
-    [totals.tournaments, plural("year.me.numbers.tournaments", totals.tournaments)],
-    [totals.teamMatches, plural("year.me.numbers.teamMatches", totals.teamMatches)],
-    [totals.opponents, t("year.me.numbers.opponents")],
-  ].filter(([value]) => value) as [number, string][];
-  const most = Math.max(...s.months, 1);
+    [totals.wins, last?.wins, t("year.me.numbers.wins")],
+    [totals.tournaments, last?.tournaments, plural("year.me.numbers.tournaments", totals.tournaments)],
+    [totals.teamMatches, last?.teamMatches, plural("year.me.numbers.teamMatches", totals.teamMatches)],
+    [totals.opponents, last?.opponents, t("year.me.numbers.opponents")],
+  ].filter(([value]) => value) as [number, number | undefined, string][];
+  const most = Math.max(...s.months, ...(last?.months ?? []), 1);
+  const height = (count: number) => `${Math.max((count / most) * 100, count ? 6 : 2)}%`;
   return (
     <Body>
-      <In>
+      <In className="flex items-baseline justify-between gap-3">
         <Label>{t("year.me.numbers.kicker")}</Label>
+        {last && <Label className="shrink-0">{t("year.numbers.vs", { last: last.year })}</Label>}
       </In>
       <In d={0.15} className="mt-[4cqw]">
-        <p className="text-[24cqw] font-bold leading-[0.8] tracking-tight">
+        <p className="flex flex-wrap items-baseline gap-x-[3cqw] text-[24cqw] font-bold leading-[0.8] tracking-tight">
           <CountUp value={totals.matches} locale={locale} duration={1.4} />
+          <Change now={totals.matches} before={last?.matches} className="text-[max(15px,5cqw)] tracking-normal" />
         </p>
         <p className="text-[max(18px,6cqw)] italic leading-tight">{t("year.me.numbers.matches")}</p>
       </In>
       <div className="mt-[4cqw] grid grid-cols-2 gap-x-[4cqw] gap-y-[3cqw]">
-        {cells.map(([value, label], i) => (
+        {cells.map(([value, before, label], i) => (
           <In key={label} d={0.4 + i * 0.15}>
-            <p className="text-[10cqw] font-bold leading-[0.9] tabular-nums">
+            <p className="flex flex-wrap items-baseline gap-x-[2cqw] text-[10cqw] font-bold leading-[0.9] tabular-nums">
               <CountUp value={value} locale={locale} duration={1.2} />
+              <Change now={value} before={before} className="text-[max(12px,3.4cqw)]" />
             </p>
             <p className="text-[max(14px,4cqw)] leading-tight">{label}</p>
           </In>
@@ -108,12 +113,15 @@ function Numbers({ s }: Props) {
         {s.busiestDay && s.busiestDay.matches > 2 && <p className={`${TEXT} ${TALL_ONLY}`}>{t("year.me.numbers.busiestDay", { count: s.busiestDay.matches, day: date(s.busiestDay.day, "dayMonthLong") })}</p>}
         {s.moreThan >= 0.5 && <p className={`font-semibold ${TEXT}`}>{t("year.me.numbers.moreThan", { pct: pct(s.moreThan), year: s.year })}</p>}
       </In>
-      {/* The year's months as bars, each its matches; the busiest the tallest */}
+      {/* The year's months as bars, each its matches, the busiest the tallest; the year before's as dashed outlines over them */}
       <In d={1.3} className="mt-auto pt-[3cqw]">
-        <Label className="mb-[1.5cqw]">{t("year.me.numbers.months")}</Label>
+        <Label className="mb-[1.5cqw]">{last ? t("year.me.numbers.monthsLast", { last: last.year }) : t("year.me.numbers.months")}</Label>
         <div className="flex h-[16cqw] min-h-10 shrink items-end gap-[1.2cqw]" aria-hidden="true">
           {s.months.map((count, i) => (
-            <motion.span key={i} className="flex-1 rounded-t-[1cqw] bg-black" style={{ height: `${Math.max((count / most) * 100, count ? 6 : 2)}%`, transformOrigin: "bottom" }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: EASE, delay: 1.5 + i * 0.05 }} />
+            <span key={i} className="relative flex h-full flex-1 items-end">
+              <motion.span className="w-full rounded-t-[1cqw] bg-black" style={{ height: height(count), transformOrigin: "bottom" }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: EASE, delay: 1.5 + i * 0.05 }} />
+              {last && last.months[i] > 0 && <motion.span className="absolute inset-x-0 bottom-0 rounded-t-[1cqw] border-2 border-dashed border-white" style={{ height: height(last.months[i]), transformOrigin: "bottom" }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: EASE, delay: 1.7 + i * 0.05 }} />}
+            </span>
           ))}
         </div>
         <div className="mt-[1cqw] flex gap-[1.2cqw] font-mono text-[max(11px,3cqw)] font-semibold" aria-hidden="true">
@@ -124,6 +132,44 @@ function Numbers({ s }: Props) {
           ))}
         </div>
       </In>
+    </Body>
+  );
+}
+
+/**
+ * Their year against the year before: the share of matches won, then each number before and now (those at 0 both years
+ * left out; on a short screen the last ones). Only when they played the year before.
+ */
+function LastYear({ s, last }: Props & { last: NonNullable<PersonalStory["last"]> }) {
+  const { t, num, pct } = useI18n();
+  const { totals } = s;
+  const whole = (x: number) => num(x);
+  const rows = [
+    ["matches", totals.matches, last.matches],
+    ["wins", totals.wins, last.wins],
+    ["tournaments", totals.tournaments, last.tournaments],
+    ["teamMatches", totals.teamMatches, last.teamMatches],
+    ["opponents", totals.opponents, last.opponents],
+    ["days", totals.days, last.days],
+    ["threeSetters", totals.threeSetters, last.threeSetters],
+  ].filter(([, now, before]) => now || before) as ["matches" | "wins" | "tournaments" | "teamMatches" | "opponents" | "days" | "threeSetters", number, number][];
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.me.lastYear.kicker", { year: s.year, last: last.year })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.me.lastYear.title")}</h2>
+      </In>
+      <In d={0.3} className="mt-[5cqw]">
+        <p className="text-[22cqw] font-bold leading-[0.85] tabular-nums">{pct(totals.wins / totals.matches)}</p>
+        <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.me.lastYear.winShare")}</p>
+        <p className={TEXT}>{t("year.lastYear.before", { last: last.year, value: pct(last.wins / last.matches) })}</p>
+      </In>
+      <div className="mt-auto pt-[4cqw]">
+        {rows.map(([key, now, before], i) => (
+          <VsRow key={key} d={0.8 + i * 0.1} label={t(`year.me.lastYear.${key}`)} now={now} before={before} show={whole} className={i >= 5 ? TALL_ONLY : ""} />
+        ))}
+        {last.moreThan !== null && <VsRow d={0.8 + rows.length * 0.1} label={t("year.me.lastYear.moreThan")} now={s.moreThan} before={last.moreThan} show={(x) => pct(x)} change={false} className={TALL_ONLY} />}
+      </div>
     </Body>
   );
 }
@@ -646,6 +692,7 @@ export function personalSlides(s: PersonalStory): Slide[] {
   const slides: (Slide | false)[] = [
     { key: "intro", className: "bg-black text-white", content: <Intro s={s} /> },
     { key: "numbers", className: "bg-[#f97316] text-black", content: <Numbers s={s} /> },
+    !!s.last && { key: "last-year", className: "bg-[#fdba74] text-black", content: <LastYear s={s} last={s.last} /> },
     s.pools.length > 0 && { key: "rating", className: "bg-[#0a0a0a] text-white", content: <Rating s={s} /> },
     s.upsets.length > 0 && { key: "upsets", className: "bg-[#facc15] text-black", content: <Upsets s={s} /> },
     s.bestWins.length > 0 && { key: "best-wins", className: PURPLE, content: <BestWins s={s} /> },

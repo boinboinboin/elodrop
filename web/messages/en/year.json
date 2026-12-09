@@ -23,7 +23,21 @@
     "players": "players",
     "newcomers": "played their first match ever",
     "gone": "players hung up their racket",
-    "points": "points played. Every one of them counted."
+    "points": "points played. Every one of them counted.",
+    "vs": "▲▼ vs {last}"
+  },
+  "lastYear": {
+    "kicker": "{year} vs {last}",
+    "title": "This year against last",
+    "mean": "matches per player on average",
+    "before": "{last}: {value}",
+    "tournamentMatches": "Tournament matches",
+    "teamMatches": "Team matches",
+    "median": "Matches for a typical player (the median)",
+    "most": "Most matches by one player",
+    "threeSets": "Matches that went to three sets",
+    "pointsPerMatch": "Points per match",
+    "fifteen": "Sets went to 15 points from {date}."
   },
   "missing": {
     "kicker": "Missed in {year}",
@@ -245,6 +259,19 @@
       "title": "Your {year}",
       "lead": "Your year on court, told by your results."
     },
+    "lastYear": {
+      "kicker": "{year} vs {last}",
+      "title": "You against you",
+      "winShare": "of your matches won",
+      "matches": "Matches",
+      "wins": "Wins",
+      "tournaments": "Tournaments",
+      "teamMatches": "Team matches",
+      "opponents": "Different opponents",
+      "days": "Days on court",
+      "threeSetters": "Three-set matches",
+      "moreThan": "Share of players with fewer matches than you"
+    },
     "numbers": {
       "kicker": "Your year in numbers",
       "matches": "matches",
@@ -261,6 +288,7 @@
       "opponents": "different opponents",
       "moreThan": "More matches than {pct} of the players in {year}.",
       "months": "Your matches month by month",
+      "monthsLast": "Your matches month by month, {last} dashed",
       "busiestDay": "Your busiest day: {count} matches on {day}."
     },
     "streak": {

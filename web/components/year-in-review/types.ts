@@ -12,7 +12,9 @@ type Ranked<T> = (T & { player: StoryPlayer })[];
 
 export type YearStory = {
   year: number;
-  totals: { matches: number; tournamentMatches: number; teamMatches: number; tournaments: number; players: number; newcomers: number; sets: number; points: number; threeSetShare: number; gone: number };
+  totals: YearTotals;
+  /** The year before, to compare with (left out by a story made before it was added) */
+  lastYear?: YearTotals & { year: number; medianMatches: number; meanMatches: number; matchCounts: number[] };
   /** The longest matches by points (both sides U13+), longest first: before the summer (sets to 21), and after it (sets to 15, from July 1st) */
   longestMatches: LongMatch[];
   longestMatches15: LongMatch[];
@@ -65,6 +67,9 @@ export type YearStory = {
     performance: { name: string; gain: number; players: number; matchesEach: number; newcomers: number }[];
   };
 };
+
+/** A year's numbers; `pointsPerMatch` of the matches with a score, `gone`: played the year before, not this one */
+export type YearTotals = { matches: number; tournamentMatches: number; teamMatches: number; tournaments: number; players: number; newcomers: number; sets: number; points: number; threeSetShare: number; pointsPerMatch?: number; gone: number };
 
 /** A long match: `score` and `won` from `side`'s view */
 export type LongMatch = { score: string; points: number; event: string; pool: Pool; day: string; won: boolean; side: StoryPlayer[]; opponents: StoryPlayer[] };
