@@ -182,7 +182,7 @@ jobs:
         if: steps.mode.outputs.weekly == 'true'
         run: node fetch/fetch-players.mjs && node fetch/fetch-clubs.mjs
 
-      # The birth years of players not seen before (one request each), for the junior rankings and
+      # The birth years of players not seen before (one request each), for the rankings' juniors (U19) and
       # the player pages; after the results and the register, which bring the new players
       - name: Fetch new players' birth years
         run: node fetch/fetch-birth-years.mjs

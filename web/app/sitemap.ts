@@ -16,7 +16,7 @@ import { getTeamMatchesIndex, getTeamMatchWeek, seasonWeeks } from "@/data/teamM
 import { getUpsetsIndex } from "@/data/upsets";
 import { clubHref, ELITESERIEN_HREF, ELITESERIEN_TEN_MATCHES_HREF, eliteserienHref, playerHref, seasonSlug, SITE_URL, teamDivisionHref, teamMatchesHref, teamMatchHref, tournamentHref, upsetsHref } from "@/utils/hrefs";
 import { POOL_KEYS } from "@/utils/pools";
-import { combinedRankingHref, juniorRankingHref, RANKING_LISTS, rankingHref, strongestClubsHref } from "@/utils/rankings";
+import { combinedRankingHref, RANKING_LISTS, rankingHref, strongestClubsHref } from "@/utils/rankings";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [meta, players, clubs, tournaments, upsets, teamMatches, written] = await Promise.all([getMeta(), getSearchIndex(), getClubEntries(), getTournamentsIndex(), getUpsetsIndex(), getTeamMatchesIndex(), getPublishedPages()]);
@@ -32,8 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: [path: string, changed?: string | null][] = [
     ["/"],
     ...lists.map((l): [string] => [rankingHref(l.pool, l.gender)]),
-    ...lists.map((l): [string] => [juniorRankingHref(l.pool, l.gender)]),
-    ...(["M", "K"] as const).flatMap((g): [string][] => [[combinedRankingHref(g)], [combinedRankingHref(g, true)]]),
+    ...(["M", "K"] as const).map((g): [string] => [combinedRankingHref(g)]),
     [strongestClubsHref("combined")],
     ...POOL_KEYS.map((pool): [string] => [strongestClubsHref(pool)]),
     ...clubs.map((c): [string] => [clubHref(c.slug)]),

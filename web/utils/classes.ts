@@ -16,7 +16,7 @@ export const CLASSES: RatingClass[] = ["E", "A", "B", "C", "D"];
 export const CLASS_CUTOFFS = [1875, 1500, 1150, 800] as const;
 
 /**
- * A rating's class (for the senior ratings: junior rankings are on their own scale). By the rating as shown
+ * A rating's class. By the rating as shown
  * (rounded), so a player shown at 1875 is in E everywhere
  */
 export function classOf(rating: number): RatingClass {

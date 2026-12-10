@@ -5,14 +5,13 @@
 // export/
 //   meta.json                     generatedAt (ratings), updatedAt (this export), pool labels,
 //                                 Eliteserien seasons, tournament links, players and matches rated
-//   rankings/<pool>.json          ranked (active) players, best first
+//   rankings/<pool>.json          ranked (active) players, best first; the juniors (U19, born in bornFrom or
+//                                 later) marked u19: true, as in the inactive and combined lists
 //   rankings/<pool>-inactive.json players not ranked (no match in the last 12 months; not players of
 //                                 the other gender, see rules.mjs rankedIn)
 //   clubs.json                    strongest clubs per pool and how club strength is calculated
 //   rankings/combined-<men|women>.json  the combined rankings: singles, doubles and mixed doubles
 //                                 together, players ranked in all three, best first
-//   junior/<pool>.json            the junior rankings (U19, from junior matches only), ranked
-//                                 players, best first; junior/combined-<men|women>.json likewise
 //   club-history/<NBF id>.json    a club's strength and rank per week
 //   players/<id>.json             one player (with their birth year, and noindex: true if too young for search engines): per pool their rating, weekly history (with the
 //                                 number of ranked players each week) and match log, with only the
@@ -101,23 +100,27 @@ mkdirSync(OUT, { recursive: true });
 const ratings = read("ratings.json");
 const generatedAt = ratings.generatedAt;
 
+const optional = (file) => (existsSync(`${DATA}/${file}`) ? read(file) : {});
+// From the players' profiles on badmintonportalen (fetch-birth-years.mjs); null if not shown. A merged
+// player's is the id kept's, else their other ids'
+const birthYears = fillFromMerged(optional("birth-years.json"));
+// The rankings mark the juniors (U19: born in the season's bornFrom or later: rate.mjs), u19: true, for the rankings'
+// "U19 only" switch
+const bornFrom = ratings.bornFrom ?? null;
+const markU19 = (players) => (bornFrom === null ? players : players.map((p) => (birthYears[p.id] >= bornFrom ? { ...p, u19: true } : p)));
+
 // Rankings and clubs
 for (const [pool, players] of Object.entries(ratings.pools)) {
-  write(`rankings/${pool}.json`, { generatedAt, pool, players: players.filter((p) => p.rank !== null) });
+  write(`rankings/${pool}.json`, { generatedAt, pool, bornFrom, players: markU19(players.filter((p) => p.rank !== null)) });
   // Inactive: not ranked though of the pool's gender (women in men's singles are in neither list)
-  write(`rankings/${pool}-inactive.json`, { generatedAt, pool, players: players.filter((p) => p.rank === null && rankedIn(pool, p.gender)) });
+  write(`rankings/${pool}-inactive.json`, { generatedAt, pool, players: markU19(players.filter((p) => p.rank === null && rankedIn(pool, p.gender))) });
 }
 write("clubs.json", { generatedAt, clubs: ratings.clubs, clubStrength: ratings.clubStrength });
-// Junior rankings (U19, from junior matches only: rate.mjs), ranked players only
-const junior = existsSync(`${DATA}/junior.json`) ? read("junior.json") : null;
-for (const [pool, players] of Object.entries(junior?.pools ?? {})) write(`junior/${pool}.json`, { generatedAt, pool, season: junior.season, bornFrom: junior.bornFrom, players });
-// Combined rankings (singles, doubles and mixed doubles together: rate.mjs), men and women, of
-// everyone and of the juniors
+// Combined rankings (singles, doubles and mixed doubles together: rate.mjs), men and women
 const combined = existsSync(`${DATA}/combined.json`) ? read("combined.json") : null;
 for (const [gender, name] of [["M", "men"], ["K", "women"]]) {
   if (!combined) break;
-  write(`rankings/combined-${name}.json`, { generatedAt, gender, players: combined.senior[gender] });
-  write(`junior/combined-${name}.json`, { generatedAt, gender, bornFrom: junior?.bornFrom ?? null, players: combined.junior[gender] });
+  write(`rankings/combined-${name}.json`, { generatedAt, gender, bornFrom, players: markU19(combined.senior[gender]) });
 }
 for (const f of readdirSync(`${DATA}/club-history`)) write(`club-history/${f}`, read(`club-history/${f}`));
 
@@ -138,10 +141,6 @@ for (const [pool, players] of Object.entries(ratings.pools)) {
     byPlayer.get(p.id)[pool] = p;
   }
 }
-const optional = (file) => (existsSync(`${DATA}/${file}`) ? read(file) : {});
-// From the players' profiles on badmintonportalen (fetch-birth-years.mjs); null if not shown. A merged
-// player's is the id kept's, else their other ids'
-const birthYears = fillFromMerged(optional("birth-years.json"));
 // Young players aren't shown to search engines: those who turn 15 or younger this year (by birth year only, so no
 // one under 15 is listed). Their file says noindex (the page asks search engines to leave it out) and the search
 // index marks them (the sitemap leaves them out). Their files change on 1 January the year they turn 16, so their

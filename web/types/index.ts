@@ -38,15 +38,11 @@ export interface RatingEntry {
   genderInferred?: boolean;
   active: boolean;
   plusMinus: number;
+  /** A junior (U19: born in the rankings' bornFrom or later), in the rankings (rankings/<pool>.json and -inactive.json) */
+  u19?: boolean;
 }
 
-/** A player in the junior rankings (junior/<pool>.json): from junior matches only, ranked players only */
-export type JuniorEntry = Pick<RatingEntry, "rank" | "previousRank" | "ratingChange" | "id" | "name" | "club" | "gender" | "rating" | "rd" | "plusMinus" | "peak" | "matches" | "wins" | "draws" | "losses" | "firstPlayed" | "lastPlayed"> & {
-  rank: number;
-  birthYear: number;
-};
-
-/** A player in a combined ranking (rankings/combined-<men|women>.json, junior/combined-<...>.json) */
+/** A player in a combined ranking (rankings/combined-<men|women>.json) */
 export interface CombinedEntry {
   rank: number;
   previousRank: number | null;
@@ -66,6 +62,8 @@ export interface CombinedEntry {
    * last played; null: no rating counted (a discipline counted as their weaker one)
    */
   pools: Partial<Record<Pool, { rank: number | null; rating: number; lastPlayed?: string } | null>>;
+  /** A junior (U19: born in bornFrom or later), in the combined ranking of everyone */
+  u19?: boolean;
 }
 
 export interface SeasonRow {

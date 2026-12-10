@@ -1,8 +1,8 @@
 import { AbsoluteFill, Sequence, interpolate, useVideoConfig } from "remotion";
-import { contributorsAt, contributorsText, poolRanksText } from "./contributors";
+import { contributorsAt, contributorsText, partnersText, poolRanksText, surname } from "./contributors";
 import { Mark } from "./Logo";
 import { Outro } from "./Outro";
-import { COLORS, ClubLogo, FADE_SECONDS, GRID, INK, MUTED, RACES, ROWS, type RaceProps, clamp, dateOf, lerp, niceStep, show, useFont, useRaceCore } from "./Race";
+import { COLORS, ClubLogo, FADE_SECONDS, GRID, INK, LOSS, MUTED, RACES, ROWS, type RaceProps, clamp, dateOf, lerp, niceStep, show, useFont, useRaceCore } from "./Race";
 import { fitSize, textWidth } from "./text";
 import { TitleCard } from "./TitleCard";
 
@@ -11,9 +11,13 @@ import { TitleCard } from "./TitleCard";
 // stays on the chart as a faint grey line, without its logo. Under the chart the top 10 as a list, with the players or
 // pairs counted in each club's strength that week (the combined race: its rank in each of the five pools). The places,
 // the values and the timing are the bar race's (useRaceCore).
+// The U19 races (u19-*) the same way, with players: each line ends in the player's first initial and surname in its
+// colour ("M. Barth"), the list shows each player's club, and the header the birth years ranked.
 const WINDOW = 156; // weeks on the chart: three years
 const DOT = 14;
 const HEAD = 72; // the logo at a line's end
+const NAME_W = 210; // the room for a player's initial and surname at a line's end
+const NAME_H = 34;
 const LEADER = 26; // the gap from a line's end to its logo, bridged by a thin grey leader line
 const OUT = "#d1d5db"; // the line of a club outside the top 10
 
@@ -22,13 +26,16 @@ export function LineRace(props: RaceProps) {
   const { width, height, fps } = useVideoConfig();
   const { d, times, start, last, frame, tw, w0, w1, f, axis, rows } = useRaceCore(props);
   const decimals = d.decimals ?? 0;
+  const clubs = d.group === "clubs";
+  const headW = clubs ? HEAD : NAME_W;
+  const headH = clubs ? HEAD : NAME_H;
 
   const pad = 48;
-  const chartTop = 186;
+  const chartTop = clubs ? 186 : 220; // (juniors: room for the birth years under the title)
   const chartBottom = 1000;
   const axisW = 76; // the value labels left of the chart
   const chartLeft = pad + axisW;
-  const chartRight = width - pad - HEAD - LEADER;
+  const chartRight = width - pad - headW - LEADER;
   const chartW = chartRight - chartLeft;
   const chartH = chartBottom - chartTop;
 
@@ -76,12 +83,14 @@ export function LineRace(props: RaceProps) {
     .filter((l) => l.r && l.top > 0 && l.headY != null)
     .sort((a, b) => a.headY! - b.headY!)
     .map((l) => ({ id: l.p.id, y: l.headY! }));
-  const gap = HEAD + 2;
-  const headTop = chartTop + HEAD / 2 - 24;
+  const gap = headH + 2;
+  const headTop = chartTop + headH / 2 - (clubs ? 24 : 10);
   const headBottom = chartBottom + 10;
   heads.forEach((h, i) => (h.y = Math.max(h.y, i ? heads[i - 1].y + gap : headTop)));
   for (let i = heads.length - 1; i >= 0; i--) heads[i].y = Math.min(heads[i].y, i < heads.length - 1 ? heads[i + 1].y - gap : headBottom);
   const headAt = new Map(heads.map((h) => [h.id, h.y]));
+  // A player's label: the first initial and the surname ("M. Barth")
+  const label = (name: string) => `${name.trim()[0]}. ${surname(name)}`;
 
   const step = niceStep(yMax - yMin);
   const ticks = [];
@@ -100,10 +109,15 @@ export function LineRace(props: RaceProps) {
   const gapX = 14;
   const nameLeft = pad + rankW + 12 + swatch + gapX + logoSize + gapX;
   const valueW = 130;
-  const room = width - pad - valueW - nameLeft;
+  // The U19 races: a tag before the value with the seasons left as a junior ("2 år igjen", "siste år")
+  const juniors = d.group === "u19";
+  const tagW = juniors ? 150 : 0;
+  const room = width - pad - valueW - nameLeft - (juniors ? tagW + gapX : 0);
 
-  const { month, year, week } = dateOf(d, tw);
+  const { date, month, year, week } = dateOf(d, tw);
   const { title, subtitle } = RACES[d.list];
+  // Juniors: everyone under 19 in the season (from July), so the oldest drop out each summer (as in the bar race)
+  const season = date.getUTCMonth() >= 6 ? year : year - 1;
 
   return (
     <AbsoluteFill style={{ background: "#fff", fontFamily: "Redaction, Georgia, serif", color: INK }}>
@@ -111,6 +125,7 @@ export function LineRace(props: RaceProps) {
       <div style={{ position: "absolute", left: pad, right: pad, top: 60 }}>
         {/* (the title card says what it shows: the title alone here, to give the chart the room) */}
         <div style={{ fontSize: fitSize(title, 68, 700, width - 2 * pad), fontWeight: 700, lineHeight: 1, whiteSpace: "nowrap" }}>{title}</div>
+        {d.group === "u19" && <div style={{ fontSize: 32, color: MUTED, marginTop: 12 }}>Født {season - 18} eller senere</div>}
       </div>
 
       {/* Grid: values left, a line at each new year */}
@@ -157,8 +172,14 @@ export function LineRace(props: RaceProps) {
       </svg>
       {lines.map((l) =>
         headAt.has(l.p.id) ? (
-          <div key={l.p.id} style={{ position: "absolute", left: x(tw) + LEADER, top: headAt.get(l.p.id)! - HEAD / 2, opacity: l.top }}>
-            <ClubLogo club={l.r!.club} logo={d.logos[l.r!.club]} size={HEAD} plain />
+          <div key={l.p.id} style={{ position: "absolute", left: x(tw) + LEADER, top: headAt.get(l.p.id)! - headH / 2, opacity: l.top }}>
+            {clubs ? (
+              <ClubLogo club={l.r!.club} logo={d.logos[l.r!.club]} size={HEAD} plain />
+            ) : (
+              <div style={{ height: NAME_H, display: "flex", alignItems: "center", fontSize: Math.max(20, fitSize(label(l.p.name), 28, 700, NAME_W)), fontWeight: 700, color: l.color, whiteSpace: "nowrap" }}>
+                {label(l.p.name)}
+              </div>
+            )}
           </div>
         ) : null,
       )}
@@ -172,7 +193,10 @@ export function LineRace(props: RaceProps) {
       {/* The list */}
       <div style={{ position: "absolute", left: 0, right: 0, top: listTop, height: ROWS * rowH, overflow: "hidden" }}>
         {rows.map((r) => {
-          const text = poolRanksText(d, r.p.id, Math.round(tw)) ?? contributorsText(d, contributorsAt(d, r.p.id, Math.round(tw)) ?? []);
+          // A club: the players counted; a player: the club (doubles: and their most common partners); combined: the place in
+          // each pool or discipline
+          const partners = partnersText(d, r.p.id, Math.round(tw));
+          const text = poolRanksText(d, r.p.id, Math.round(tw)) ?? (clubs ? contributorsText(d, contributorsAt(d, r.p.id, Math.round(tw)) ?? []) : partners ? `${r.club} · ${partners}` : r.club);
           const nameSize = Math.min(34, fitSize(r.p.name, 34, 700, room));
           const small = Math.max(19, Math.min(24, (24 * room * 0.94) / textWidth(text, 24, 400)));
           return (
@@ -183,6 +207,7 @@ export function LineRace(props: RaceProps) {
                 <div style={{ fontSize: nameSize, fontWeight: 700, lineHeight: 1.1 }}>{r.p.name}</div>
                 <div style={{ fontSize: small, lineHeight: 1.2, color: MUTED, overflow: "hidden", textOverflow: "ellipsis" }}>{text}</div>
               </div>
+              {juniors && <SeasonsLeft born={r.p.born} season={season} width={tagW} />}
               <div style={{ marginLeft: "auto", fontSize: 36, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{show(r.value, decimals)}</div>
             </div>
           );
@@ -216,5 +241,33 @@ export function LineRace(props: RaceProps) {
         <TitleCard title={title} subtitle={subtitle} years={`${d.weeks[start].slice(0, 4)}–${d.weeks[last].slice(0, 4)}`} />
       </Sequence>
     </AbsoluteFill>
+  );
+}
+
+// A junior's seasons left as a junior after this one: under 19 in the season by birth year, so the last is the one
+// starting the year they turn 18 ("siste år", in red); none without a birth year or once aged out. As the site's Badge
+// (web/components/ui/Badge.tsx): an outlined monospace label, grey or red, scaled up for the video
+function SeasonsLeft({ born, season, width }: { born?: number | null; season: number; width: number }) {
+  const left = born == null ? -1 : born + 18 - season;
+  return (
+    <div style={{ width, flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
+      {left >= 0 && (
+        <div
+          style={{
+            fontFamily: "'Geist Mono', ui-monospace, monospace",
+            fontSize: 22,
+            lineHeight: 1.3,
+            padding: "3px 10px",
+            border: "2px solid",
+            borderRadius: 6,
+            whiteSpace: "nowrap",
+            // the site's red-700, else gray-500 and gray-700
+            ...(left === 0 ? { borderColor: LOSS, color: LOSS } : { borderColor: "#6b7280", color: "#374151" }),
+          }}
+        >
+          {left === 0 ? "siste år" : `${left} år igjen`}
+        </div>
+      )}
+    </div>
   );
 }

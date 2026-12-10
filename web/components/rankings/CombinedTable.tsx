@@ -4,13 +4,15 @@
 // order, by matches played (a click on the Matches header, and again to go back) or by the score change since last week
 // (a click on its header: the biggest gain first, again: the biggest loss first, again: back), as the rankings table.
 // Rows come as compact arrays: [id, name, club, rank, score, matches in the three disciplines, [rank, rating] in each of
-// `pools` (rank null: an inactive rating; null: none counted), rank last week, score change since last week]. `clubs`:
+// `pools` (rank null: an inactive rating; null: none counted), rank last week, score change since last week, 1 for a
+// junior (U19)]. With the "U19 only" switch on (U19Filter), only the juniors, with their overall rank. `clubs`:
 // the clubs in the table with a page, short name → [slug, logo]. A discipline's rating links to the player's page on
 // that discipline.
 import { useMemo, useState } from "react";
 import LogoImage from "@/components/clubs/LogoImage";
 import PoolName from "@/components/format/PoolName";
 import RankMovement, { WeekChange } from "@/components/rankings/RankMovement";
+import { useU19Only } from "@/components/rankings/U19Filter";
 import ChangeSortButton, { type ChangeOrder, nextChangeOrder } from "@/components/ui/ChangeSortButton";
 import Link from "@/components/ui/Link";
 import SearchField from "@/components/ui/SearchField";
@@ -23,26 +25,45 @@ import { EMPTY } from "@/utils/format";
 import { clubHref, playerHref } from "@/utils/hrefs";
 import { sortByChange, sortByDesc } from "@/utils/sort";
 
-export type CombinedRow = [number, string, string | null, number, number, number, ([number | null, number] | null)[], number | null, (number | null)?];
+export type CombinedRow = [number, string, string | null, number, number, number, ([number | null, number] | null)[], number | null, (number | null)?, (1 | 0)?];
 
-export default function CombinedTable({ pools, rows, clubs, summary }: { pools: Pool[]; rows: CombinedRow[]; clubs: Record<string, ClubLink>; summary: string }) {
+export default function CombinedTable({
+  pools,
+  rows,
+  clubs,
+  summary,
+  bornFrom = null,
+}: {
+  pools: Pool[];
+  rows: CombinedRow[];
+  clubs: Record<string, ClubLink>;
+  summary: string;
+  /** The juniors' first birth year, for the summary while only they are shown */
+  bornFrom?: number | null;
+}) {
   const { num, signed, t } = useI18n();
   const [query, setQuery] = useState("");
   const [byMatches, setByMatches] = useState(false);
   const [byChange, setByChange] = useState<ChangeOrder>(null);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const search = useMemo(() => rows.map(([, name, club]) => `${name} ${club ?? ""}`.toLowerCase()), [rows]);
-  const found = terms.length ? rows.filter((_, i) => terms.every((t) => search[i].includes(t))) : rows;
+  const u19Only = useU19Only();
+  const listed = u19Only ? rows.filter((row) => row[9]) : rows;
+  const found = terms.length ? rows.filter((row, i) => (!u19Only || row[9]) && terms.every((t) => search[i].includes(t))) : listed;
   // Most matches first; equal ones keep their rank order (the rows' order)
   const shown = byMatches ? sortByDesc(found, (row) => row[5]) : byChange ? sortByChange(found, (row) => row[8], byChange) : found;
   // The first rows, and more as the end comes near
-  const { limit, sentinel } = useGrowingList(shown.length, `${query}|${byMatches}|${byChange}`);
+  const { limit, sentinel } = useGrowingList(shown.length, `${query}|${byMatches}|${byChange}|${u19Only}`);
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <p className="text-gray-600" aria-live="polite">
-          {terms.length ? t("rankings.table.found", { found: num(shown.length), total: num(rows.length) }) : summary}
+          {terms.length
+            ? t("rankings.table.found", { found: num(shown.length), total: num(listed.length) })
+            : u19Only
+              ? t("rankings.u19.summary", { count: num(listed.length), year: bornFrom ?? "" })
+              : summary}
         </p>
         <SearchField label={t("rankings.table.search")} value={query} onChange={setQuery} />
       </div>

@@ -9,8 +9,8 @@
 // Writes data/ratings.json (current ratings and strongest clubs per pool), data/ratings-weekly.json and
 // data/history/<id>.json (each player's rating at the end of every week, for history graphs), and
 // data/matches/<id>.json (each player's matches and biggest wins and losses per pool, and their rivals
-// over all pools, in singles and in doubles), data/junior.json (the U19 rankings, from junior matches only) and data/combined.json
-// (the combined rankings of singles, doubles and mixed doubles, men and women, also for juniors).
+// over all pools, in singles and in doubles) and data/combined.json (the combined rankings of singles, doubles and mixed
+// doubles, men and women).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as R from "./rules.mjs";
 import { createHash } from "node:crypto";
@@ -43,7 +43,7 @@ const RIVAL_MIN_MATCHES = 3;
 const RIVAL_PRIOR_MATCHES = 10;
 const TYPICAL_MARGIN = 0.2;
 const RIVALS = 3;
-// The junior rankings: players under this age in the season (U19), by birth year
+// The juniors: players under this age in the season (U19), by birth year
 const JUNIOR_AGE = 19;
 // Club history: a tournament club counts for this long; otherwise the league team's club is used.
 const TOURNAMENT_CLUB_DAYS = 365;
@@ -1280,50 +1280,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const score = (strengths, club) => Math.round((100 * poolNames.reduce((sum, pool) => sum + scale[pool](strengths[pool].get(club)), 0)) / poolNames.length);
     for (const c of clubs.combined) c.scoreChange = listedThen.has(c.club) ? (score(now, c.club) - score(then, c.club)) / 100 : null;
   }
-  // matches: how many were rated, in every pool (the site's numbers: export.mjs meta.json)
-  writeFileSync(`${DIR}data/ratings.json`, JSON.stringify({ generatedAt: new Date().toISOString(), matches: games.length, pools: ratings, clubs, clubStrength: Object.fromEntries(Object.entries(CLUB_STRENGTH).map(([pool, c]) => [pool, { ...c, weights: slotWeights(c.slots) }])) }, null, 1));
-
-  // Junior rankings (U19): the matches in junior classes and leagues (level.junior) rated again on
-  // their own, with the same rules, so only results between juniors count. Ranked: everyone under 19
-  // in the season by birth year (fetch-birth-years.mjs; players without one aren't ranked), so in a
-  // season starting in year S everyone born in S - 18 or later, as on badmintonportalen. Active and
-  // gender as in the rankings (mixed doubles ranks men and women separately). "Since last week" as
-  // there: the ratings and ranks from the junior matches up to the end of baseWeek.
+  // The juniors (U19): everyone under 19 in the season by birth year (fetch-birth-years.mjs; players
+  // without one are left out), so in a season starting in year S everyone born in S - 18 or later, as on
+  // badmintonportalen. ratings.json says from which year (bornFrom), for the rankings' "U19 only" switch.
   const birthYears = fillFromMerged(existsSync(`${DIR}data/birth-years.json`) ? JSON.parse(readFileSync(`${DIR}data/birth-years.json`, "utf8")) : {});
   const season = +today.slice(5, 7) >= 7 ? +today.slice(0, 4) : +today.slice(0, 4) - 1;
   const bornFrom = season - (JUNIOR_AGE - 1);
-  const juniorGames = games.filter((g) => g.level.junior);
-  const baseEnd = addDays(firstWeek, (baseWeek + 1) * 7); // the Monday after baseWeek
-  const juniorNow = computeRatings(juniorGames, R.INACTIVITY, { weekly: false }).players;
-  const juniorThen = computeRatings(juniorGames.filter((g) => g.day < baseEnd), R.INACTIVITY, { weekly: false }).players;
-  // The ranked juniors of a pool on `day`, best first, each with their rank
-  function juniorRanking(pool, map, day) {
-    const counts = {};
-    return [...map.values()]
-      .filter((p) => birthYears[p.id] >= bornFrom && R.isActive(p.lastPlayed, day) && R.rankedIn(pool, genderOf(p.id)))
-      .sort(byRanking)
-      .map((p) => {
-        const key = pool === "mixedDoubles" ? genderOf(p.id) : "all";
-        return { p, rank: (counts[key] = (counts[key] ?? 0) + 1) };
-      });
-  }
-  const junior = {};
-  for (const [pool, map] of Object.entries(juniorNow)) {
-    const before = new Map(juniorRanking(pool, juniorThen[pool], addDays(baseEnd, -1)).map(({ p, rank }) => [p.id, rank]));
-    junior[pool] = juniorRanking(pool, map, today).map(({ p, rank }) => {
-      const then = juniorThen[pool].get(p.id);
-      return {
-        rank, previousRank: before.get(p.id) ?? null,
-        id: p.id, name: p.name, club: clubOf(p), gender: genderOf(p.id), birthYear: birthYears[p.id],
-        rating: round(p.rating), ratingChange: then ? Math.round(p.rating) - Math.round(then.rating) : null,
-        rd: Math.round(p.rd), plusMinus: Math.round(2 * p.rd), peak: round(p.peak),
-        matches: p.matches, wins: p.wins, draws: p.draws, losses: p.losses, firstPlayed: p.firstPlayed, lastPlayed: p.lastPlayed,
-      };
-    });
-  }
-  writeFileSync(`${DIR}data/junior.json`, JSON.stringify({ generatedAt: new Date().toISOString(), season, bornFrom, pools: junior }));
+  // matches: how many were rated, in every pool (the site's numbers: export.mjs meta.json)
+  writeFileSync(`${DIR}data/ratings.json`, JSON.stringify({ generatedAt: new Date().toISOString(), matches: games.length, bornFrom, pools: ratings, clubs, clubStrength: Object.fromEntries(Object.entries(CLUB_STRENGTH).map(([pool, c]) => [pool, { ...c, weights: slotWeights(c.slots) }])) }, null, 1));
 
-  // Combined rankings (combinedRanking), of the rankings and of the junior rankings, with "since last
+  // Combined rankings (combinedRanking), with "since last
   // week" from the same lists at the end of baseWeek: the rank then, and the score gained or lost. That
   // is last week's ratings scored against this week's field (each discipline's mean and standard
   // deviation now), so it comes from the player's own ratings only: the others moving, starting or
@@ -1371,15 +1337,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     return p && p.rank === null && (age === null || age >= JUNIOR_AGE) ? p : null;
   };
   const seniorThen = Object.fromEntries(Object.entries(lastWeekActive).map(([pool, list]) => [pool, list.map(({ p, rating, gender }) => ({ id: p.id, rating, gender }))]));
-  const juniorBefore = Object.fromEntries(
-    Object.entries(juniorThen).map(([pool, map]) => [pool, juniorRanking(pool, map, addDays(baseEnd, -1)).map(({ p }) => ({ id: p.id, rating: p.rating, gender: genderOf(p.id) }))]),
-  );
   writeFileSync(
     `${DIR}data/combined.json`,
     JSON.stringify({
       generatedAt: new Date().toISOString(),
       senior: combined(Object.fromEntries(Object.entries(ratings).map(([pool, list]) => [pool, list.filter((p) => p.rank !== null)])), seniorThen, inactiveRating),
-      junior: combined(junior, juniorBefore),
     }),
   );
 

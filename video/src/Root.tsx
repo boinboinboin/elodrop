@@ -23,6 +23,8 @@ const calculateMetadata: CalculateMetadataFunction<RaceProps> = async ({
 // (clubs-v2-bars-<pool>-portrait) and as a line race (clubs-v2-lines-<pool>-portrait), portrait only; and the combined
 // club race as a line race, with each club's rank in the five pools (clubs-v2-lines-combined-portrait)
 const V2_POOLS = ["men", "women", "mensDoubles", "womensDoubles", "mixedDoubles"];
+// The U19 races as line races too
+const U19_RACES = Object.keys(RACES).filter((list) => list.startsWith("u19-"));
 
 // One composition per race and format: <race>-portrait (9:16, Reels/TikTok/Shorts) and <race>-landscape (16:9)
 export function Root() {
@@ -54,6 +56,20 @@ export function Root() {
         defaultProps={{ list: "clubs-combined", from: "2009-09-01", framesPerWeek: 5, data: null } as RaceProps}
         calculateMetadata={calculateMetadata}
       />
+      {/* The U19 races as line races: u19-v2-lines-<list>-portrait */}
+      {U19_RACES.map((race) => (
+        <Composition
+          key={race.replace("-", "-v2-lines-")}
+          id={`${race.replace("-", "-v2-lines-")}-portrait`}
+          component={LineRace}
+          width={1080}
+          height={1920}
+          fps={FPS}
+          durationInFrames={1}
+          defaultProps={{ list: race, from: "2009-09-01", framesPerWeek: 5, data: null } as RaceProps}
+          calculateMetadata={calculateMetadata}
+        />
+      ))}
       {Object.keys(RACES).map((list) =>
         (
           [

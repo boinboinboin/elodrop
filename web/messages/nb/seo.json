@@ -1,13 +1,10 @@
 {
   "homeTitle": "Elodrop · Elo-ratinger og rangeringer for norsk badminton",
   "listTitle": "{list} badmintonrangering, Norge",
-  "juniorListTitle": "{list} juniorrangering i badminton (U19), Norge",
   "descriptions": {
     "rankings": "{list}: alle aktive norske badmintonspillere rangert etter Elo-rating, fra alle turnerings- og seriekamper på badmintonportalen.no, oppdatert hver natt.",
     "rankingsInactive": "{list}: alle norske badmintonspilleres Elo-rating, også de som ikke har spilt de siste 12 månedene.",
-    "junior": "{list}: alle norske juniorer (U19) rangert etter Elo-rating fra bare juniorkamper, oppdatert hver natt.",
     "combined": "Den samlede rangeringen i norsk badminton, {gender}: single, double og mixdouble samlet, for alle som er rangert i minst to av dem.",
-    "juniorCombined": "Den samlede juniorrangeringen (U19) i norsk badminton, {gender}: single, double og mixdouble samlet.",
     "player": "Badmintonspilleren {name}{club}: {ratings}. Rating- og plasseringshistorikk, alle kamper siden {since}, rivaler og head to head.",
     "playerRating": "{pool}-rating {rating}, #{rank} i Norge",
     "playerUnranked": "{pool}-rating {rating}",
