@@ -1,4 +1,4 @@
-// Bar chart race data for the combined rankings, the junior (U19) rankings and the strongest clubs, week by week:
+// Bar chart race data for the combined rankings, the juniors (U19) and the strongest clubs, week by week:
 // node export-races.mjs  (writes pipeline/data/racing/races/<race>.json; then prepare.mjs)
 //
 // The six ranking lists' races come from the weekly ranks rate.mjs saves (export-top10.mjs). These lists are saved
@@ -7,8 +7,8 @@
 // months, Covid-adjusted), ranked in a pool by gender (mixed doubles: men and women separately), in ranking order.
 // - combined: combinedRanking of those, a discipline not ranked in counting with the rating from when it was last
 //   played as an adult (as the current combined ranking does)
-// - junior (U19): the junior matches rated on their own; ranked, everyone under 19 in the season by birth year (so the
-//   oldest drop out each July), and the combined ranking of those
+// - u19: the rankings of everyone (every match rated) with the juniors only, as the site's "U19 only" switch: the
+//   six lists and the combined ranking, of those under 19 in the season by birth year (so the oldest drop out each July)
 // - clubs: each club's strength from its active players that week (clubStrength, every club, also those since
 //   closed), and the combined score of the clubs listed in all five pools
 // The players' weekly ranks are checked against rate.mjs's (data/history) and the club strengths against its club
@@ -40,7 +40,6 @@ const birthYears = fillFromMerged(read("birth-years.json"));
 const t0 = Date.now();
 const games = collectGames();
 const senior = computeRatings(games).players;
-const junior = computeRatings(games.filter((g) => g.level.junior)).players;
 console.log(`rated ${games.length} matches in ${Math.round((Date.now() - t0) / 1000)} s`);
 
 const firstWeek = Object.values(senior).flatMap((map) => [...map.values()].map((p) => p.firstWeek)).sort()[0];
@@ -101,15 +100,44 @@ const PLAYER_LISTS = { men: ["men", "all"], women: ["women", "all"], mensDoubles
 const round1 = (x) => Math.round(x * 10) / 10;
 const hundredths = (x) => Math.round(x * 100);
 
-// The last day played up to `day` (the matches' days in playing order)
-function lastPlayedBy(p, day) {
+// How many of a player's matches (in playing order) were played up to `day`
+function logEnd(p, day) {
   let lo = 0;
   for (let hi = p.log.length; lo < hi; ) {
     const mid = (lo + hi) >> 1;
     if (p.log[mid].day <= day) lo = mid + 1;
     else hi = mid;
   }
-  return lo ? p.log[lo - 1].day : null;
+  return lo;
+}
+// The last day played up to `day`
+function lastPlayedBy(p, day) {
+  const end = logEnd(p, day);
+  return end ? p.log[end - 1].day : null;
+}
+
+// The doubles races of the juniors (u19-*): per race, per week, Map(id -> their most common partner in
+// the 12 months up to the week, as [[name, matches]]), for the line races to show; for the week's top PARTNERS_OF
+const DOUBLES_LISTS = Object.keys(PLAYER_LISTS).filter((list) => /Doubles/.test(list));
+const PARTNERS_SHOWN = 1;
+const PARTNERS_OF = 12;
+const playerPartners = {};
+function partnersOf(p, day) {
+  const from = addDays(day, -365);
+  const counts = new Map();
+  for (let i = logEnd(p, day) - 1; i >= 0 && p.log[i].day > from; i--) {
+    const partner = p.log[i].partner;
+    if (!partner) continue;
+    const key = partner.id ?? partner.name;
+    const c = counts.get(key) ?? { name: partner.name, matches: 0, last: i };
+    c.matches++;
+    counts.set(key, c);
+  }
+  // Most matches first; equal ones, the latest partner first
+  return [...counts.values()].sort((a, b) => b.matches - a.matches || b.last - a.last).slice(0, PARTNERS_SHOWN).map((c) => [c.name, c.matches]);
+}
+function addPartners(race, w, entries) {
+  ((playerPartners[race] ??= [])[w] = new Map(entries.slice(0, PARTNERS_OF).map((e) => [e.id, partnersOf(e.p, weekEnd(w))])));
 }
 
 // The weekly ranks, checked against rate.mjs's own (data/history, the files of its latest run)
@@ -124,13 +152,22 @@ for (const f of readdirSync(`${PIPELINE}data/history`)) {
 }
 
 const seniorActive = activeByWeek(senior);
-const juniorActive = activeByWeek(junior);
 const clubStrengths = {}; // pool -> week -> Map(club -> strength), for the check and the combined score
 // pool -> week -> Map(club -> the players or pairs counted, best first, as ids), for the club videos (v2) to show
 const clubContributors = {};
 // week -> Map(club -> its rank in each pool, as POOL_ORDER), for the clubs in the combined list: the combined v2 video
 const POOL_ORDER = ["men", "women", "mensDoubles", "womensDoubles", "mixedDoubles"];
 const clubPoolRanks = [];
+// The combined player races of the juniors (u19-combined-*): per race, per week, Map(id -> their place in each of their
+// three disciplines among the juniors in everyone's lists), for the line races to show ("HS 2 · HD 1 · MD 3"); null
+// where not ranked
+const COMBINED_LISTS = { M: [["men", "all"], ["mensDoubles", "all"], ["mixedDoubles", "M"]], K: [["women", "all"], ["womensDoubles", "all"], ["mixedDoubles", "K"]] };
+const COMBINED_LABELS = { M: ["HS", "HD", "MD"], K: ["DS", "DD", "MD"] };
+const playerPoolRanks = {};
+function addPoolRanks(race, w, gender, groups, keep, ids) {
+  const places = COMBINED_LISTS[gender].map(([pool, group]) => new Map((groups[pool][group] ?? []).filter((e) => keep(e.id)).map((e, i) => [e.id, i + 1])));
+  ((playerPoolRanks[race] ??= [])[w] = new Map(ids.map((id) => [id, places.map((m) => m.get(id) ?? null)])));
+}
 const playerNames = new Map();
 
 for (let w = 0; w < weekCount; w++) {
@@ -212,23 +249,22 @@ for (let w = 0; w < weekCount; w++) {
     for (const e of list.slice(0, KEEP)) for (const x of e.entries) if (x?.p) playerPools.set(e.id, { ...playerPools.get(e.id), [x.p.pool]: x.p });
   }
 
-  // Juniors: born in the season's year minus 18 or later, ranked from the junior matches alone
+  // Juniors: born in the season's year minus 18 or later
   const bornFrom = seasonOf(day) - (JUNIOR_AGE - 1);
-  const juniorRanked = {};
-  const juniorGroups = {};
-  for (const [pool, byWeek] of Object.entries(juniorActive)) {
-    juniorGroups[pool] = rank(pool, byWeek[w].filter((e) => birthYears[e.id] >= bornFrom));
-    juniorRanked[pool] = Object.values(juniorGroups[pool]).flat();
-  }
+
+  // U19 from every match: everyone's lists and combined ranking, the juniors only (their places among the juniors)
+  const isU19 = (id) => birthYears[id] >= bornFrom;
   for (const [list, [pool, group]] of Object.entries(PLAYER_LISTS)) {
-    const entries = juniorGroups[pool][group] ?? [];
-    for (const e of entries.slice(0, KEEP)) playerPools.set(e.id, { ...playerPools.get(e.id), [`junior-${pool}`]: e.p });
-    add(`junior-${list}`, w, entries.map((e) => [e.id, e.shown]));
+    const entries = (seniorGroups[pool][group] ?? []).filter((e) => isU19(e.id));
+    for (const e of entries.slice(0, KEEP)) playerPools.set(e.id, { ...playerPools.get(e.id), [pool]: e.p });
+    add(`u19-${list}`, w, entries.map((e) => [e.id, e.shown]));
+    if (DOUBLES_LISTS.includes(list)) addPartners(`u19-${list}`, w, entries);
   }
-  const juniorCombined = combinedRanking(forCombined(juniorRanked));
-  for (const [gender, { list }] of Object.entries(juniorCombined)) {
-    add(`junior-combined-${gender === "M" ? "men" : "women"}`, w, list.map((e) => [e.id, hundredths(e.score)]));
-    for (const e of list.slice(0, KEEP)) for (const x of e.entries) if (x?.p) playerPools.set(e.id, { ...playerPools.get(e.id), [`junior-${x.p.pool}`]: x.p });
+  for (const [gender, { list }] of Object.entries(combined)) {
+    const entries = list.filter((e) => isU19(e.id));
+    add(`u19-combined-${gender === "M" ? "men" : "women"}`, w, entries.map((e) => [e.id, hundredths(e.score)]));
+    addPoolRanks(`u19-combined-${gender === "M" ? "men" : "women"}`, w, gender, seniorGroups, isU19, entries.slice(0, KEEP).map((e) => e.id));
+    for (const e of entries.slice(0, KEEP)) for (const x of e.entries) if (x?.p) playerPools.set(e.id, { ...playerPools.get(e.id), [x.p.pool]: x.p });
   }
 }
 console.log(`weekly ranks checked against rate.mjs: ${checked}, different: ${mismatches.length}${mismatches.length ? "\n" + mismatches.join("\n") : ""}`);
@@ -269,9 +305,9 @@ for (const [pool, list] of Object.entries(clubRanking)) {
 const RACES = {
   "combined-men": ["combined", 2],
   "combined-women": ["combined", 2],
-  ...Object.fromEntries(Object.keys(PLAYER_LISTS).map((list) => [`junior-${list}`, ["junior", 0]])),
-  "junior-combined-men": ["junior", 2],
-  "junior-combined-women": ["junior", 2],
+  ...Object.fromEntries(Object.keys(PLAYER_LISTS).map((list) => [`u19-${list}`, ["u19", 0]])),
+  "u19-combined-men": ["u19", 2],
+  "u19-combined-women": ["u19", 2],
   ...Object.fromEntries(["men", "women", "mensDoubles", "womensDoubles", "mixedDoubles", "combined"].map((pool) => [`clubs-${pool}`, ["clubs", pool === "combined" ? 2 : 0]])),
 };
 // A player's club as periods of global weeks, from the pool they have played most (of those in `pools`)
@@ -296,13 +332,15 @@ for (const [race, [group, decimals]] of Object.entries(RACES)) {
   const values = new Map(keys.map((key) => [key, Array(weekCount).fill(null)]));
   byWeek.forEach((list, w) => list.forEach(([key, value]) => values.get(key)?.splice(w, 1, value)));
   // The pools to take a player's club from: the list's own, or all three of a combined list
-  const list = race.replace(/^junior-/, "");
-  const pools = (PLAYER_LISTS[list] ? [PLAYER_LISTS[list][0]] : Object.keys(senior)).map((pool) => (group === "junior" ? `junior-${pool}` : pool));
+  const list = race.replace(/^u19-/, "");
+  const pools = PLAYER_LISTS[list] ? [PLAYER_LISTS[list][0]] : Object.keys(senior);
   const players = keys.map((key) => ({
     id: ids.get(key),
     name: group === "clubs" ? key : nameOf(key),
     values: values.get(key),
     clubs: group === "clubs" ? [[0, key]] : clubPeriods(key, pools),
+    // The juniors' birth year, for the line races' seasons left as a junior
+    ...(group === "u19" ? { born: birthYears[key] ?? null } : {}),
   }));
   const top = byWeek.map((list) => list.slice(0, 10).map(([key]) => ids.get(key)));
   // A club race of one pool: each club's players or pairs counted, as periods [firstWeek, [[id], [id, id], ...]] that
@@ -336,6 +374,33 @@ for (const [race, [group, decimals]] of Object.entries(RACES)) {
         return [ids.get(club), periods];
       }),
     );
+  }
+  // The juniors' doubles races: each player's most common partner, as periods [firstWeek, [[name, matches], ...]]
+  if (playerPartners[race]) {
+    extra.partners = Object.fromEntries(
+      keys.map((id) => {
+        const periods = [];
+        playerPartners[race].forEach((byId, w) => {
+          const partners = byId?.get(id);
+          if (partners && JSON.stringify(periods.at(-1)?.[1]) !== JSON.stringify(partners)) periods.push([w, partners]);
+        });
+        return [id, periods];
+      }),
+    );
+  }
+  // The juniors' combined races: each player's places in their three disciplines, as periods [firstWeek, ranks]
+  if (playerPoolRanks[race]) {
+    extra.poolRanks = Object.fromEntries(
+      keys.map((id) => {
+        const periods = [];
+        playerPoolRanks[race].forEach((ranks, w) => {
+          const r = ranks?.get(id) ?? null;
+          if (JSON.stringify(periods.at(-1)?.[1]) !== JSON.stringify(r)) periods.push([w, r]);
+        });
+        return [id, periods];
+      }),
+    );
+    extra.poolLabels = COMBINED_LABELS[race.endsWith("-women") ? "K" : "M"];
   }
   writeFileSync(`${OUT}/${race}.json`, JSON.stringify({ list: race, group, decimals, weeks, players, top, ...extra }));
   // When the race fills up: the first week with ten in its top 10

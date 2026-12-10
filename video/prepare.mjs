@@ -101,7 +101,7 @@ const noLogo = (club, list) => {
 };
 for (const [, list, , , , club] of long) noLogo(club, list);
 
-// The other races (combined, junior, clubs): already in the videos' format, the logos added
+// The other races (combined, U19, clubs): already in the videos' format, the logos added
 const RACES = `${RACING}/races`;
 for (const file of existsSync(RACES) ? readdirSync(RACES).filter((f) => f.endsWith(".json")) : []) {
   const race = JSON.parse(readFileSync(`${RACES}/${file}`, "utf8"));
@@ -120,3 +120,5 @@ for (const f of ["Redaction-Regular.woff2", "Redaction-Bold.woff2"]) {
   const from = `${ROOT}web/app/fonts/redaction/${f}`;
   cpSync(existsSync(from) ? from : `${ROOT}web/app/fonts/${f}`, `${PUBLIC}fonts/${f}`);
 }
+// The site's monospace font (Geist Mono, latin; the site loads it from Google Fonts), for the tags as the site's Badge
+cpSync("fonts/GeistMono-latin.woff2", `${PUBLIC}fonts/GeistMono-latin.woff2`);

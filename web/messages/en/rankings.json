@@ -13,6 +13,10 @@
     "combined": "Combined"
   },
   "showInactive": "Show inactive players",
+  "u19": {
+    "only": "U19 only",
+    "summary": "{count} players under 19: born in {year} or later, with their rating from every match (not only junior matches)."
+  },
   "genders": {
     "label": "Men or women",
     "M": "Men",
@@ -43,25 +47,13 @@
   "pageHeading": "Norwegian badminton rankings",
   "intro": "Every player's rating in each discipline. Ranked players have played in the last 12 months; the arrows show the change since last week.",
   "classes": "The list is divided by class: E for elite, A, B, C and D. A player's class comes from their rating, not from ranking points: each class starts about one standard deviation above the next. E is from {e}, A from {a}, B from {b} and C from {c}, in every discipline; D is everyone below. The cut-offs are set at the start of each season. <link>How the classes work</link>",
-  "junior": {
-    "heading": "Norwegian junior badminton rankings (U19)",
-    "crumb": "Juniors (U19)",
-    "intro": "Every junior's rating in each discipline, from matches in junior classes and junior leagues only: results against seniors don't count here. The arrows show the change since last week.",
-    "ages": "Age",
-    "allAges": "All players",
-    "tab": "Juniors (U19)",
-    "summary": "{count} ranked juniors: everyone born in {year} or later who has played a junior match in the last 12 months.",
-    "title": "{list}, juniors (U19)"
-  },
   "combined": {
     "tab": "Combined",
     "crumb": "Combined",
     "explanation": "Singles, doubles and mixed doubles together, for everyone ranked in at least two of them. The score is the average of how far each of their ratings is above or below the others', in standard deviations, so each discipline counts the same.\n\n- A discipline a player isn't ranked in counts with their rating from when they last played it (less any not playing penalty, only above 1750).\n- A discipline they never played as an adult counts as their weaker one. But never above anyone who plays it and is at least as good in the other two.",
     "summary": "{count} players ranked in at least two of the three disciplines.",
-    "juniorSummary": "{count} juniors ranked in at least two of the three disciplines: born in {year} or later, with junior matches in the last 12 months.",
     "score": "Score",
     "title": "Combined, {gender}",
-    "juniorTitle": "Combined, {gender}, juniors (U19)",
     "notRanked": "Never played as an adult: counts as their weaker one, at most as anyone at least as good in the other two",
     "inactive": "inactive",
     "inactiveTitle": "Not played in the last 12 months: their rating from when they last played it counts, less any not playing penalty"

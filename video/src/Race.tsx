@@ -7,8 +7,8 @@ import { Outro } from "./Outro";
 import { TITLE_OUT_SECONDS, TITLE_SECONDS, TitleCard } from "./TitleCard";
 
 const RATING = "Topp 10 i Norge etter Elo-rating";
-const JUNIOR = "Topp 10 juniorer i Norge etter Elo-rating";
-/** Each race's title and what it shows: the ranking lists, combined, junior (U19) and clubs */
+const U19 = "Topp 10 under 19 år i Norge, Elo-rating fra alle kamper";
+/** Each race's title and what it shows: the ranking lists, combined, U19 and clubs */
 export const RACES: Record<string, { title: string; subtitle: string }> = {
   men: { title: "Herresingle", subtitle: RATING },
   women: { title: "Damesingle", subtitle: RATING },
@@ -18,14 +18,15 @@ export const RACES: Record<string, { title: string; subtitle: string }> = {
   "mixedDoubles-women": { title: "Mixdouble – damer", subtitle: RATING },
   "combined-men": { title: "Samlet – herrer", subtitle: "Topp 10 i Norge, tre disipliner samlet" },
   "combined-women": { title: "Samlet – damer", subtitle: "Topp 10 i Norge, tre disipliner samlet" },
-  "junior-men": { title: "Herresingle U19", subtitle: JUNIOR },
-  "junior-women": { title: "Damesingle U19", subtitle: JUNIOR },
-  "junior-mensDoubles": { title: "Herredouble U19", subtitle: JUNIOR },
-  "junior-womensDoubles": { title: "Damedouble U19", subtitle: JUNIOR },
-  "junior-mixedDoubles-men": { title: "Mixdouble U19 – herrer", subtitle: JUNIOR },
-  "junior-mixedDoubles-women": { title: "Mixdouble U19 – damer", subtitle: JUNIOR },
-  "junior-combined-men": { title: "Samlet U19 – herrer", subtitle: "Topp 10 juniorer, tre disipliner samlet" },
-  "junior-combined-women": { title: "Samlet U19 – damer", subtitle: "Topp 10 juniorer, tre disipliner samlet" },
+  // U19 from every match: everyone's rankings with the juniors only (the site's "U19 only" switch)
+  "u19-men": { title: "Herresingle U19", subtitle: U19 },
+  "u19-women": { title: "Damesingle U19", subtitle: U19 },
+  "u19-mensDoubles": { title: "Herredouble U19", subtitle: U19 },
+  "u19-womensDoubles": { title: "Damedouble U19", subtitle: U19 },
+  "u19-mixedDoubles-men": { title: "Mixdouble U19 – herrer", subtitle: U19 },
+  "u19-mixedDoubles-women": { title: "Mixdouble U19 – damer", subtitle: U19 },
+  "u19-combined-men": { title: "Samlet U19 – herrer", subtitle: "Topp 10 under 19 år, tre disipliner samlet, alle kamper" },
+  "u19-combined-women": { title: "Samlet U19 – damer", subtitle: "Topp 10 under 19 år, tre disipliner samlet, alle kamper" },
   "clubs-men": { title: "Klubber – herresingle", subtitle: "Topp 10 klubber etter klubbstyrke" },
   "clubs-women": { title: "Klubber – damesingle", subtitle: "Topp 10 klubber etter klubbstyrke" },
   "clubs-mensDoubles": { title: "Klubber – herredouble", subtitle: "Topp 10 klubber etter klubbstyrke" },
@@ -43,11 +44,13 @@ export interface RacePlayer {
   values: (number | null)[];
   /** The club played for, as periods [firstWeek, club]; a club's own name */
   clubs: [number, string][];
+  /** The U19 races: the birth year */
+  born?: number | null;
 }
 export interface RaceData {
   list: string;
-  /** The races of export-races.mjs: combined, junior (U19) or clubs; none for the ranking lists */
-  group?: "combined" | "junior" | "clubs";
+  /** The races of export-races.mjs: combined, u19 (the juniors, U19) or clubs; none for the ranking lists */
+  group?: "combined" | "u19" | "clubs";
   /** 2: the values are combined scores in hundredths, shown with two decimals */
   decimals?: number;
   /** Each week's last day (Sunday) */
@@ -61,8 +64,12 @@ export interface RaceData {
   contributors?: Record<string, [number, number[][]][]>;
   /** The names of the players in contributors, by id */
   names?: Record<string, string>;
-  /** The combined club race: each club's rank in the five pools (men, women, mensDoubles, womensDoubles, mixedDoubles), as periods [firstWeek, ranks] */
-  poolRanks?: Record<string, [number, number[] | null][]>;
+  /** The combined club race: each club's rank in the five pools; a juniors' combined race: each player's place in their three disciplines (men, women, mensDoubles, womensDoubles, mixedDoubles), as periods [firstWeek, ranks] */
+  poolRanks?: Record<string, [number, (number | null)[] | null][]>;
+  /** The juniors' doubles races: each player's most common partner in the 12 months up to the week, [[name, matches]], as periods [firstWeek, partners] */
+  partners?: Record<string, [number, [string, number][]][]>;
+  /** The juniors' combined races: the short names of poolRanks' disciplines (["HS", "HD", "MD"]); the clubs': all five */
+  poolLabels?: string[];
 }
 export type RaceProps = {
   list: string;
@@ -124,6 +131,7 @@ export function useFont() {
     const faces = [
       new FontFace("Redaction", `url(${staticFile("fonts/Redaction-Regular.woff2")})`, { weight: "400" }),
       new FontFace("Redaction", `url(${staticFile("fonts/Redaction-Bold.woff2")})`, { weight: "700" }),
+      new FontFace("Geist Mono", `url(${staticFile("fonts/GeistMono-latin.woff2")})`, { weight: "100 900" }),
     ];
     Promise.all(faces.map((f) => f.load()))
       .then((loaded) => loaded.forEach((f) => (document.fonts as unknown as Set<FontFace>).add(f)))
@@ -312,7 +320,7 @@ export function Race(props: RaceProps) {
   const { title, subtitle } = RACES[d.list];
   // Juniors: everyone under 19 in the season (from July), so the oldest drop out each summer
   const season = date.getUTCMonth() >= 6 ? year : year - 1;
-  const heading = d.group === "junior" ? `Topp 10 juniorer, født ${season - 18} eller senere` : subtitle;
+  const heading = d.group === "u19" ? `Topp 10 juniorer, født ${season - 18} eller senere` : subtitle;
   const titleSize = portrait ? 92 : 76;
 
   return (

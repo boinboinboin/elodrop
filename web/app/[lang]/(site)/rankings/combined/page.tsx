@@ -18,5 +18,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // No Suspense around the content: it is then part of the first paint, not a loading text swapped for it
 export default function CombinedMenPage() {
-  return <CombinedRankings gender="M" junior={false} />;
+  return <CombinedRankings gender="M" />;
 }

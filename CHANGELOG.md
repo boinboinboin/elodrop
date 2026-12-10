@@ -8,6 +8,13 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.4 (2026-12-10)
+
+- Rankings: a "U19 only" box beside "Show inactive players" (and on the combined rankings) shows only the players under 19 this season, with their rating from every match and their place in the whole list. It stays on when switching discipline, gender or inactive players, and is in the address (`?u19=true`), so a link can open it.
+- Rankings: the junior rankings (the "All players" and "Junior (U19)" tabs, rated from junior matches only) are gone, replaced by the "U19 only" box. Their old addresses lead to the same list of everyone.
+- For those making the race videos (`video/`): the junior races are now U19 races from every match, as the "U19 only" box (`u19-<list>`, each discipline and combined), instead of from junior matches only. They also come as line races, as the club races' v2 does (`u19-v2-lines-<list>-portrait`): each line ends in the player's initial and surname, the list under the chart shows each player's club and seasons left as a junior, and the birth years ranked are under the title. The doubles races show each player's most common partner in the last 12 months, and the combined races each player's place in the three disciplines.
+- Pipeline: the rankings files mark the players under 19 (`u19`), with the season's first birth year (`bornFrom`, also in `data/ratings.json`). The junior rankings are no longer made (`data/junior.json`, `junior/*.json`, the juniors' combined rankings), which shortens each run a little.
+
 ## v1.40.3 (2026-12-09)
 
 - Elodrop Recap: the year in numbers shows how each number changed since 2025, and a new slide follows it, the year against the year before: matches per player, tournament and team matches, the typical player's matches and the most by one player, three-setters, and points per match (with the shorter sets from 1 July).

@@ -4,14 +4,16 @@
 // header, and again to go back) or by the rating change since last week (a click on its header: the biggest gain first,
 // again: the biggest loss first, again: back). A long list renders its first rows and more on scrolling (useGrowingList).
 // Rows come as compact arrays (sent once, instead of as server-rendered markup and its copy in the page payload): [id, name, club, rank,
-// rating, matches, last played, rank last week, rating change since last week]. `clubs`: the clubs in the table with a
-// page, short name → [slug, logo]. Players and clubs link to their page on the list's discipline (`pool`). `classes`: for
-// the senior lists (the junior ratings are on their own scale), in rating order (unless sorted by matches or change)
+// rating, matches, last played, rank last week, rating change since last week, 1 for a junior (U19)]. On a page with the
+// "U19 only" switch (U19Filter) only the juniors are shown while it's on, with their overall rank. `clubs`: the clubs in the table with a
+// page, short name → [slug, logo]. Players and clubs link to their page on the list's discipline (`pool`). `classes`: in
+// rating order (unless sorted by matches or change)
 // the rows grouped by rating class under sticky headers with each class's ratings (ClassGroups).
 import { useMemo, useState } from "react";
 import LogoImage from "@/components/clubs/LogoImage";
 import { ClassHeader, classGroups, useHeadHeight } from "@/components/rankings/ClassGroups";
 import RankMovement, { WeekChange } from "@/components/rankings/RankMovement";
+import { useU19Only } from "@/components/rankings/U19Filter";
 import ChangeSortButton, { type ChangeOrder, nextChangeOrder } from "@/components/ui/ChangeSortButton";
 import Link from "@/components/ui/Link";
 import SearchField from "@/components/ui/SearchField";
@@ -24,7 +26,7 @@ import { EMPTY } from "@/utils/format";
 import { clubHref, playerHref } from "@/utils/hrefs";
 import { sortByChange, sortByDesc } from "@/utils/sort";
 
-export type RankingRow = [number, string, string | null, number | null, number, number, string, (number | null)?, (number | null)?];
+export type RankingRow = [number, string, string | null, number | null, number, number, string, (number | null)?, (number | null)?, (1 | 0)?];
 
 /** The table's columns, for a class header across them all (some are left out on small screens) */
 const COLUMNS = 7;
@@ -34,12 +36,15 @@ export default function RankingTable({
   rows,
   clubs,
   summary,
+  bornFrom = null,
   classes = false,
 }: {
   pool: Pool;
   rows: RankingRow[];
   clubs: Record<string, ClubLink>;
   summary: string;
+  /** The juniors' first birth year, for the summary while only they are shown */
+  bornFrom?: number | null;
   classes?: boolean;
 }) {
   const { date, num, t } = useI18n();
@@ -48,11 +53,13 @@ export default function RankingTable({
   const [byChange, setByChange] = useState<ChangeOrder>(null);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const search = useMemo(() => rows.map(([, name, club]) => `${name} ${club ?? ""}`.toLowerCase()), [rows]);
-  const found = terms.length ? rows.filter((_, i) => terms.every((t) => search[i].includes(t))) : rows;
+  const u19Only = useU19Only();
+  const listed = u19Only ? rows.filter((row) => row[9]) : rows;
+  const found = terms.length ? rows.filter((row, i) => (!u19Only || row[9]) && terms.every((t) => search[i].includes(t))) : listed;
   // Most matches first; equal ones keep their rank order (the rows' order)
   const shown = byMatches ? sortByDesc(found, (row) => row[5]) : byChange ? sortByChange(found, (row) => (row[3] === null ? null : row[8]), byChange) : found;
   // The first rows, and more as the end comes near
-  const { limit, sentinel } = useGrowingList(shown.length, `${query}|${byMatches}|${byChange}`);
+  const { limit, sentinel } = useGrowingList(shown.length, `${query}|${byMatches}|${byChange}|${u19Only}`);
   // The rows shown, grouped by class while in rating order (a search keeps it), else one group without a header
   const groups = classGroups(shown.slice(0, limit), (row) => row[4], classes && !byMatches && !byChange);
   const [head, headHeight] = useHeadHeight();
@@ -61,7 +68,11 @@ export default function RankingTable({
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <p className="text-gray-600" aria-live="polite">
-          {terms.length ? t("rankings.table.found", { found: num(shown.length), total: num(rows.length) }) : summary}
+          {terms.length
+            ? t("rankings.table.found", { found: num(shown.length), total: num(listed.length) })
+            : u19Only
+              ? t("rankings.u19.summary", { count: num(listed.length), year: bornFrom ?? "" })
+              : summary}
         </p>
         <SearchField label={t("rankings.table.search")} value={query} onChange={setQuery} />
       </div>

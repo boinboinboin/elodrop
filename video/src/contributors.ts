@@ -13,7 +13,7 @@ export function contributorsAt(d: RaceData, id: number, w: number): number[][] |
 }
 
 // A surname: the name's last word, with a "jr"/"sr" kept with the word before it ("Bergland sr")
-const surname = (name: string) => {
+export const surname = (name: string) => {
   const words = name.trim().split(/\s+/);
   const lastWord = words.at(-1) ?? "";
   return words.length > 2 && /^(jr|sr)\.?$/i.test(lastWord) ? words.slice(-2).join(" ") : lastWord;
@@ -40,14 +40,30 @@ export function contributorsText(d: RaceData, slots: number[][]): string {
 // The pools' short names, in the order of RaceData.poolRanks
 const POOLS = ["HS", "DS", "HD", "DD", "MD"];
 
-/** The combined club race: a club's rank in each pool in week `w` ("HS 2 · DS 1 · HD 1 · DD 1 · MD 1"), or null */
+/**
+ * The combined club race: a club's rank in each pool in week `w` ("HS 2 · DS 1 · HD 1 · DD 1 · MD 1"); a juniors'
+ * combined race: a player's place in each of their disciplines (`poolLabels`: "HS 2 · HD 1 · MD –", – not ranked); or null
+ */
 export function poolRanksText(d: RaceData, id: number, w: number): string | null {
   const periods = d.poolRanks?.[id];
   if (!periods) return null;
-  let ranks: number[] | null = null;
+  let ranks: (number | null)[] | null = null;
   for (const [from, r] of periods) {
     if (from > w) break;
     ranks = r;
   }
-  return ranks ? ranks.map((r, i) => `${POOLS[i]} ${r}`).join(" · ") : "";
+  const labels = d.poolLabels ?? POOLS;
+  return ranks ? ranks.map((r, i) => `${labels[i]} ${r ?? "–"}`).join(" · ") : "";
+}
+
+/** A juniors' doubles race: a player's most common partner in the 12 months up to week `w` ("med K. Ellingsen (14)"), or null */
+export function partnersText(d: RaceData, id: number, w: number): string | null {
+  const periods = d.partners?.[id];
+  if (!periods) return null;
+  let partners: [string, number][] = [];
+  for (const [from, p] of periods) {
+    if (from > w) break;
+    partners = p;
+  }
+  return partners.length ? `med ${partners.map(([name, matches]) => `${name.trim()[0]}. ${surname(name)} (${matches})`).join(", ")}` : null;
 }
