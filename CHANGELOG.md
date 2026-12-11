@@ -8,6 +8,11 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.6 (2026-12-11)
+
+- For those running the site: an Audit workflow runs `pnpm audit` every Monday and keeps one GitHub issue (label `vulnerabilities`) with what it finds: opened when something turns up, updated each week with a comment when something is new, and closed once the audit is clean. So vulnerabilities in the packages get fixed within the week instead of piling up.
+- For those running the site: `pnpm audit` finds no known vulnerabilities again (34 before: 1 critical, 26 high, 7 moderate). Sanity 6.28.2 and React 19.3.1, the newest within their versions, bring newer Sanity CLI packages; overrides in `pnpm-workspace.yaml` (ws, tar, minimatch, css-what) cover the rest until Sanity takes the fixes up. All of them were in Sanity's command-line tools and ESLint, not in the site's pages, except DOMPurify, which the Studio uses.
+
 ## v1.40.5 (2026-12-11)
 
 - For those running the site: the traffic watch now denies a scraper network that gets past the challenge. When the visitors of a challenged network solve the challenge 50 times or more in 6 hours, it's moved to a second firewall rule, "auto: denied scraper networks", with a comment on its issue (label `denied`). Closing the issue lets it in again. GTT (AS3257) has done this since 9 December: a headless browser solving the challenge for every page, about 500 uncached pages a day, around the clock.
