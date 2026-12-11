@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.5 (2026-12-11)
+
+- For those running the site: the traffic watch now denies a scraper network that gets past the challenge. When the visitors of a challenged network solve the challenge 50 times or more in 6 hours, it's moved to a second firewall rule, "auto: denied scraper networks", with a comment on its issue (label `denied`). Closing the issue lets it in again. GTT (AS3257) has done this since 9 December: a headless browser solving the challenge for every page, about 500 uncached pages a day, around the clock.
+
 ## v1.40.4 (2026-12-10)
 
 - Rankings: a "U19 only" box beside "Show inactive players" (and on the combined rankings) shows only the players under 19 this season, with their rating from every match and their place in the whole list. It stays on when switching discipline, gender or inactive players, and is in the address (`?u19=true`), so a link can open it.

@@ -18,7 +18,14 @@
 //     check real visitors pass and scrapers don't) and opens a GitHub issue for each (label scraper-network), with
 //     the numbers. The open issues are the list: closing one takes its network out of the rule on the next run;
 //     labelling it not-a-scraper as well keeps it from being flagged again.
-//   - lets networks go again: one challenged for 30 days without a single request since is taken out, its issue closed.
+//   - denies the challenged networks that get past the challenge: one whose visitors solve it by the dozen (MIN_SOLVED
+//     in WINDOW_HOURS in a row) is a headless browser starting afresh for every page, not people, and is moved to a
+//     second rule, "auto: denied scraper networks" (Deny), with a comment on its issue (label denied). That rule is
+//     the list of denied networks, each kept while its issue is open: closing the issue lets the network in again.
+//     (AS3257 GTT, Dec 2026: from Dec 9 it solved the challenge 375–567 times a day, a page and a fresh browser each
+//     time, around the clock, and its visitors ran the script, so they sent beacons.)
+//   - lets networks go again: one challenged or denied for 30 days without a single request since is taken out, its
+//     issue closed.
 //   - keeps a per-IP rate limit, "auto: page rate limit per IP": more than 60 full page loads a minute from one IP get
 //     429 (not the client-side navigations and prefetches, which carry an RSC header, nor files).
 //   - warns when the ISR writes of the last hours are far above the week's (an issue labelled isr-spike; none while
@@ -48,6 +55,9 @@ const MAX_HOURS = 24;
 const MIN_MISSES = 150;
 /** Beacons per page request below which a network's visitors don't run the script */
 const MAX_BEACON_RATIO = 0.01;
+/** Challenges solved from one challenged network in WINDOW_HOURS in a row before it's denied (people on it solve a few;
+ *  GTT's headless browsers about 140) */
+const MIN_SOLVED = 50;
 /** Days a challenged network must stay away before it's let go */
 const QUIET_DAYS = 30;
 /** ISR writes in the window, against the week's average for as many hours, that count as a spike, and the least */
@@ -57,6 +67,7 @@ const SPIKE_MIN_UNITS = 15000;
 const NEVER = new Set(["15169", "8075", "714", "32934"]);
 
 const SCRAPER_RULE = "auto: scraper networks";
+const DENY_RULE = "auto: denied scraper networks";
 const RATE_RULE = "auto: page rate limit per IP";
 const RATE_RULE_VALUE = {
   name: RATE_RULE,
@@ -73,7 +84,7 @@ const RATE_RULE_VALUE = {
   ],
   action: { mitigate: { action: "rate_limit", rateLimit: { algo: "fixed_window", window: 60, limit: 60, keys: ["ip"], action: "rate_limit" } } },
 };
-const LABEL = { scraper: "scraper-network", allowed: "not-a-scraper", spike: "isr-spike" };
+const LABEL = { scraper: "scraper-network", allowed: "not-a-scraper", denied: "denied", spike: "isr-spike" };
 
 // ---- Vercel ----
 
@@ -177,22 +188,28 @@ async function patchFirewall(change) {
 
 const isAsnGroup = (group) => group.conditions.length === 1 && group.conditions[0].type === "geo_as_number";
 
-/** Makes the scraper rule challenge exactly these networks. Its other condition groups (added by hand, e.g. a user
- * agent pattern: the groups are alternatives) are kept; without networks or other groups the rule is removed. */
-async function setScraperRule(rules, asns) {
-  const rule = rules.find((r) => r.name === SCRAPER_RULE);
-  const groups = rule?.conditionGroup ?? [];
-  const others = groups.filter((g) => !isAsnGroup(g));
-  const current = [groups.find(isAsnGroup)?.conditions[0].value ?? []].flat().map(String);
-  const want = [...asns].map(String).sort((a, b) => a - b);
-  if (rule?.active && JSON.stringify(current.sort((a, b) => a - b)) === JSON.stringify(want)) return;
+/** The networks a rule names (in its one group of AS numbers) */
+const ruleAsns = (rule) => [rule?.conditionGroup.find(isAsnGroup)?.conditions[0].value ?? []].flat().map(String);
+
+/** Makes a rule (the scraper rule: challenge; the deny rule: deny) stop exactly these networks. Its other condition
+ * groups (added by hand, e.g. a user agent pattern: the groups are alternatives) are kept; without networks or other
+ * groups the rule is removed. */
+async function setNetworkRule(rules, name, action, asns) {
+  const rule = rules.find((r) => r.name === name);
+  const others = (rule?.conditionGroup ?? []).filter((g) => !isAsnGroup(g));
+  const byNumber = (a, b) => a - b;
+  const want = [...asns].map(String).sort(byNumber);
+  if (rule?.active && rule.action?.mitigate?.action === action && JSON.stringify(ruleAsns(rule).sort(byNumber)) === JSON.stringify(want)) return;
   if (!want.length && !others.length) return rule && patchFirewall({ action: "rules.remove", id: rule.id, value: null });
   const value = {
-    name: SCRAPER_RULE,
-    description: "Kept by pipeline/tools/traffic-watch.mjs from the open scraper-network issues; close an issue to let its network in",
+    name,
+    description:
+      name === DENY_RULE
+        ? "Kept by pipeline/tools/traffic-watch.mjs: challenged networks that kept solving the challenge; close a network's issue to let it in"
+        : "Kept by pipeline/tools/traffic-watch.mjs from the open scraper-network issues; close an issue to let its network in",
     active: true,
     conditionGroup: [...(want.length ? [{ conditions: [{ type: "geo_as_number", op: "inc", value: want }] }] : []), ...others],
-    action: { mitigate: { action: "challenge" } },
+    action: { mitigate: { action } },
   };
   await patchFirewall(rule ? { action: "rules.update", id: rule.id, value } : { action: "rules.insert", id: null, value });
 }
@@ -238,6 +255,13 @@ async function openIssue(title, body, labels) {
   await github("POST", "/issues", { title, body, labels });
 }
 
+async function commentIssue(issue, comment, labels = []) {
+  if (DRY) return console.log(`[dry run] comment on #${issue.number}${labels.length ? ` (+ ${labels.join(", ")})` : ""}: ${comment}`);
+  await github("POST", `/issues/${issue.number}/comments`, { body: comment });
+  for (const name of labels) await github("POST", "/labels", { name });
+  if (labels.length) await github("POST", `/issues/${issue.number}/labels`, { labels });
+}
+
 async function closeIssue(issue, comment) {
   if (DRY) return console.log(`[dry run] close #${issue.number}: ${comment}`);
   await github("POST", `/issues/${issue.number}/comments`, { body: comment });
@@ -253,10 +277,13 @@ const all = await issues(LABEL.scraper);
 const open = all.filter((i) => i.state === "open");
 const challenged = new Set(open.map(asnOf).filter(Boolean));
 const allowed = new Set(all.filter((i) => hasLabel(i, LABEL.allowed)).map(asnOf).filter(Boolean));
-// Networks other rules already stop (the scraper rule is rebuilt from the issues, so it doesn't count)
+// Denied: the networks in the deny rule whose issue is still open
+const denyRule = rules.find((r) => r.name === DENY_RULE);
+const denied = new Set(ruleAsns(denyRule).filter((asn) => challenged.has(asn)));
+// Networks other rules already stop (the scraper and deny rules are rebuilt from the issues, so they don't count)
 const elsewhere = new Set(
   rules
-    .filter((r) => r.active && r.name !== SCRAPER_RULE)
+    .filter((r) => r.active && r.name !== SCRAPER_RULE && r.name !== DENY_RULE)
     .flatMap((r) => r.conditionGroup.flatMap((g) => g.conditions))
     .filter((c) => c.type === "geo_as_number" && !c.neg)
     .flatMap((c) => [c.value].flat().map(String)),
@@ -288,7 +315,7 @@ for (const n of flagged) {
       n.byHand
         ? `Added by hand (\`--challenge AS${n.asn}\`). In the last ${HOURS} hours it made ${n.pages} page requests, ${n.misses} of them uncached, and sent ${n.beacons} analytics beacons.`
         : `In the last ${HOURS} hours, AS${n.asn} (${n.name || "no name"}) made **${n.pages}** page requests, **${n.misses}** of them uncached (each an ISR write${n.peak < n.misses ? `; **${n.peak}** in its busiest ${WINDOW_HOURS} hours` : ""}), and sent **${n.beacons}** analytics beacons: its visitors don't run the site's script, so it's a scraper, not people.`,
-      `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge). It's let in again after ${QUIET_DAYS} days without a request.`,
+      `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge); if it keeps solving the challenge, it's moved to "${DENY_RULE}" (Deny). It's let in again after ${QUIET_DAYS} days without a request.`,
       [
         `- **Not a scraper?** Add the label \`${LABEL.allowed}\` and close this issue: the next run takes it out of the rule and won't flag it again.`,
         `- Close it without the label to let it in now; it's flagged again if it comes back the same way.`,
@@ -299,17 +326,57 @@ for (const n of flagged) {
   );
 }
 
+// Challenged networks that get past the challenge: denied. A failed query leaves them challenged until the next run.
+const ruleId = rules.find((r) => r.name === SCRAPER_RULE)?.id;
+if (ruleId) {
+  let solved = [];
+  try {
+    solved = await query("vercel.firewall_action.count", {
+      filter: `waf_rule_id eq '${ruleId}' and waf_action eq 'challenge-solved'`,
+      groupBy: ["asn_id"],
+      from: hoursAgo(HOURS),
+      hourly: true,
+    });
+  } catch (error) {
+    console.warn(`Couldn't read the challenges solved, so no network is denied this run: ${error.message}`);
+  }
+  const solvedByAsn = new Map();
+  for (const row of solved) {
+    const asn = String(row.asn_id ?? "");
+    if (!asn) continue;
+    if (!solvedByAsn.has(asn)) solvedByAsn.set(asn, new Map());
+    addHour(solvedByAsn.get(asn), row);
+  }
+  for (const [asn, byHour] of solvedByAsn) {
+    const peak = busiest(byHour);
+    const issue = open.find((i) => asnOf(i) === asn);
+    if (peak.value < MIN_SOLVED || !issue || denied.has(asn) || NEVER.has(asn)) continue;
+    const n = seen.find((s) => s.asn === asn);
+    console.log(`Denied: AS${asn} solved ${peak.value} challenges in ${WINDOW_HOURS} hours`);
+    denied.add(asn);
+    await commentIssue(
+      issue,
+      [
+        `AS${asn} gets past the challenge: its visitors solved it **${peak.value}** times in ${WINDOW_HOURS} hours (from ${new Date(peak.from).toISOString().slice(0, 13)}:00 UTC)${n ? `, and it made ${n.pages} page requests in the last ${HOURS} hours, ${n.misses} of them uncached` : ""}. A browser starting afresh for each page, not people, so it's now in the firewall rule "${DENY_RULE}" (Deny).`,
+        `Close this issue to let it in again; it's flagged and challenged again if it comes back the same way.`,
+        "_pipeline/tools/traffic-watch.mjs_",
+      ].join("\n\n"),
+      [LABEL.denied],
+    );
+  }
+}
+
 // Networks quiet for long enough. Only asked once an open issue is QUIET_DAYS old: the month of firewall hits is a heavy
 // query, and Vercel times out on it now and then (408 query_timeout, Dec 2026). Then the networks wait for the next
 // run, and this one still keeps the rules and checks for an ISR spike.
-const ruleId = rules.find((r) => r.name === SCRAPER_RULE)?.id;
+const ruleIds = [ruleId, denyRule?.id].filter(Boolean);
 const ageInDays = (issue) => (Date.now() - Date.parse(issue.created_at)) / 86400_000;
 const due = open.filter((issue) => asnOf(issue) && ageInDays(issue) >= QUIET_DAYS);
-if (ruleId && due.length) {
+if (ruleIds.length && due.length) {
   let hits = null;
   try {
     hits = await query("vercel.firewall_action.count", {
-      filter: `waf_rule_id eq '${ruleId}'`,
+      filter: ruleIds.map((id) => `waf_rule_id eq '${id}'`).join(" or "),
       groupBy: ["asn_id"],
       from: hoursAgo(QUIET_DAYS * 24),
     });
@@ -321,12 +388,16 @@ if (ruleId && due.length) {
     const asn = asnOf(issue);
     if (active.has(asn)) continue;
     console.log(`Quiet for ${QUIET_DAYS} days: AS${asn}`);
+    const rule = denied.has(asn) ? DENY_RULE : SCRAPER_RULE;
     challenged.delete(asn);
-    await closeIssue(issue, `No requests from AS${asn} in ${QUIET_DAYS} days: taken out of "${SCRAPER_RULE}".`);
+    denied.delete(asn);
+    await closeIssue(issue, `No requests from AS${asn} in ${QUIET_DAYS} days: taken out of "${rule}".`);
   }
 }
 
-await setScraperRule(rules, challenged);
+// Each network in one of the two rules: denied ones out of the challenge
+await setNetworkRule(rules, DENY_RULE, "deny", denied);
+await setNetworkRule(rules, SCRAPER_RULE, "challenge", [...challenged].filter((asn) => !denied.has(asn)));
 
 // The per-IP rate limit
 const rateRule = rules.find((r) => r.name === RATE_RULE);
