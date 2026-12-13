@@ -15,6 +15,7 @@ import EntryNames from "@/components/tournaments/EntryNames";
 import GroupResults from "@/components/tournaments/GroupResults";
 import EventResult, { EventFavourite } from "@/components/tournaments/EventResult";
 import PredictionStats from "@/components/tournaments/PredictionStats";
+import { TournamentSearchField, TournamentSearchProvider, TournamentSearchResults } from "@/components/tournaments/TournamentSearch";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -120,7 +121,7 @@ export default async function TournamentPage({ params }: PageProps<"/[lang]/tour
   const hallLine = hall && [hall.name, hall.streetAddress, [hall.postalCode, hall.town].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
-    <>
+    <TournamentSearchProvider>
       <Section>
         <Breadcrumbs trail={[{ label: t("layout.nav.tournaments"), href: "/tournaments" }, { label: tour.name }]} />
         <JsonLd
@@ -168,20 +169,37 @@ export default async function TournamentPage({ params }: PageProps<"/[lang]/tour
         {/* Still to be played: draw notifications, for a signed-out visitor (in the browser) */}
         {!tour.cancelled && tour.events.some((e) => !e.played) && <SignInPrompt message="account.prompts.draw" until={tour.endDate ?? tour.startDate} className="mt-4" />}
         {/* Two views: the event tables (default) and the tournament's summary. Moving within the tournament (views,
-            events, table orders) replaces the page in the history: the back button goes to where the visitor came from */}
-        <LinkTabs
-          label={t("tournaments.page.views")}
-          className="flex gap-2 mt-6"
-          replace
-          current={view}
-          tabs={[
-            { key: "events", href: tournamentHref(tour.cup2000Id), label: t("tournaments.page.events") },
-            { key: "summary", href: tournamentHref(tour.cup2000Id, "summary"), label: t("tournaments.page.summary") },
-          ]}
-        />
+            events, table orders) replaces the page in the history: the back button goes to where the visitor came from.
+            Beside them the search for a player's or a club's matches, which take the view's place while it has words */}
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <LinkTabs
+            label={t("tournaments.page.views")}
+            className="flex gap-2"
+            replace
+            current={view}
+            tabs={[
+              { key: "events", href: tournamentHref(tour.cup2000Id), label: t("tournaments.page.events") },
+              { key: "summary", href: tournamentHref(tour.cup2000Id, "summary"), label: t("tournaments.page.summary") },
+            ]}
+          />
+          <TournamentSearchField />
+        </div>
       </Section>
-      {shown.view === "summary" ? <Summary tour={tour} clubs={clubs} /> : <Events tour={tour} clubs={clubs} eventIndex={shown.event} requestedOrder={shown.order} />}
-    </>
+      <TournamentSearchResults cup2000Id={tour.cup2000Id} clubs={clubLogos(tour, clubs)}>
+        {shown.view === "summary" ? <Summary tour={tour} clubs={clubs} /> : <Events tour={tour} clubs={clubs} eventIndex={shown.event} requestedOrder={shown.order} />}
+      </TournamentSearchResults>
+    </TournamentSearchProvider>
+  );
+}
+
+/** The logos of the tournament's clubs, by name, for its search: only these, so the page carries little more */
+function clubLogos(tour: Tournament, clubs: Record<string, ClubEntry>): Record<string, Pick<ClubEntry, "logo" | "logoInvert">> {
+  const names = new Set(tour.events.flatMap((e) => e.entries.flatMap((entry) => entry.players.map((p) => p.club))));
+  return Object.fromEntries(
+    [...names].flatMap((name) => {
+      const club = name ? clubs[name] : undefined;
+      return club?.logo ? [[name, { logo: club.logo, ...(club.logoInvert ? { logoInvert: club.logoInvert } : {}) }]] : [];
+    }),
   );
 }
 

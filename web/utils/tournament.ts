@@ -398,3 +398,73 @@ export function groupStandings(event: TournamentEvent, group: TournamentEvent["g
       rating(b) - rating(a),
   );
 }
+
+/** Each seeded entry's seed number (entry index → 1 for the first seed) */
+export const seedNumbers = (event: TournamentEvent) => new Map(event.seeds.map((entry, i) => [entry, i + 1]));
+
+/** A bracket match's entries, where its sides name them (null for a side not known yet, or a bye) */
+export const bracketEntries = (match: BracketMatch) => match.sides.map((side) => (side && "entry" in side ? side.entry : null));
+
+/** A match the tournament's search found (TournamentSearch): where it is ("Group 3", "Semi-finals") and its sides */
+export interface FoundMatch {
+  heading: string;
+  match: Pick<BracketMatch, "no" | "winner" | "sets" | "walkover" | "chance">;
+  entries: (number | null)[];
+  names: string[];
+}
+
+/** An event with entries the search found: their matches, groups' first and then the knockout's, in the order they're played */
+export interface FoundEvent {
+  eventIndex: number;
+  entries: number[];
+  matches: FoundMatch[];
+}
+
+/** A search's words, as the rankings' search: lower case, split at spaces */
+export const searchTerms = (query: string) => query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+/**
+ * The entries whose players' names and clubs have every word (`terms`, searchTerms), event by event, and their matches:
+ * a player's ("Ola Nordmann"), a club's ("Haugerud") or a pair's
+ */
+export function searchTournament(i18n: I18n, tour: Pick<Tournament, "events">, terms: string[]): FoundEvent[] {
+  const { t } = i18n;
+  if (!terms.length) return [];
+  return tour.events.flatMap((event, eventIndex) => {
+    const entries = event.entries.flatMap((entry, i) => {
+      const text = entry.players.map((p) => `${p.name} ${p.club ?? ""}`).join(" ").toLowerCase();
+      return terms.every((term) => text.includes(term)) ? [i] : [];
+    });
+    if (!entries.length) return [];
+    const found = new Set(entries);
+    // Never played, the event over: both had withdrawn (as GroupResults)
+    const heading = (text: string, m: Pick<BracketMatch, "winner">) => (event.played && !m.winner ? `${text} · ${t("tournaments.groups.notPlayed")}` : text);
+    const groups = event.groups.flatMap((group) =>
+      (group.matches ?? [])
+        .filter((m) => m.sides.some((side) => found.has(side)))
+        .map((m) => ({ heading: heading(t("tournaments.search.group", { number: group.number }), m), match: m, entries: m.sides, names: ["", ""] })),
+    );
+    const stages = (event.bracket ?? []).filter((s) => s.matches.length);
+    const knockout = stages.flatMap((stage) => {
+      const { top } = bracketLayout(stage);
+      const title = stages.length > 1 ? stageTitle(i18n, stage, event) : null;
+      // The round, as the bracket names it ("Semi-finals"); a stage of one match has none (a placing match isn't a
+      // "final"): the stage's title then, else the match's number
+      const round = (m: BracketMatch) => {
+        const name = m.third || m.round === null ? t("tournaments.bracket.third") : top > 0 ? roundTitle(i18n, m.round, top) : null;
+        return [title, name].filter(Boolean).join(" · ") || t("tournaments.bracket.matchNo", { no: m.no });
+      };
+      return stage.matches
+        .filter((m) => bracketEntries(m).some((entry) => entry !== null && found.has(entry)))
+        // The first round first, the final last, a play-off for third after it
+        .sort((a, b) => (b.round ?? -1) - (a.round ?? -1))
+        .map((m) => ({
+          heading: heading(round(m), m),
+          match: m,
+          entries: bracketEntries(m),
+          names: m.sides.map((side) => sideLabel(i18n, side, event, stage)),
+        }));
+    });
+    return [{ eventIndex, entries, matches: [...groups, ...knockout] }];
+  });
+}

@@ -52,6 +52,22 @@
     "events": "Events",
     "summary": "Summary"
   },
+  "search": {
+    "label": "Search player or club",
+    "found": {
+      "one": "{count} match",
+      "other": "{count} matches"
+    },
+    "inEvents": {
+      "one": "in {count} event",
+      "other": "in {count} events"
+    },
+    "loading": "Loading the matches…",
+    "failed": "The matches couldn't be loaded. Try again in a moment.",
+    "none": "No players or clubs in this tournament match your search.",
+    "noMatches": "No matches yet.",
+    "group": "Group {number}"
+  },
   "summary": {
     "predictionsExplained": "The favourite is the entry with the best chance of winning the event with the actual draw.\n\n“Luck showed in the results” sets each entry's rounds minus its fair-draw expectation against its luck (a regression through zero). Near 1, a draw rated a round luckier gave about a round more. Near 0, the luck didn't show.",
     "lists": "Lists",

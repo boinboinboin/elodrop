@@ -11,8 +11,8 @@ import Badge from "@/components/ui/Badge";
 import { getI18n } from "@/messages/server";
 import type { ClubEntry, TournamentEvent } from "@/types";
 import { isSingles } from "@/utils/pools";
-import { groupAnchor, groupStandings, hasGroupResults, upsetChance } from "@/utils/tournament";
-import { MatchSides } from "./Bracket";
+import { groupAnchor, groupStandings, hasGroupResults, seedNumbers, upsetChance } from "@/utils/tournament";
+import { MatchSides } from "./MatchCard";
 import EntryNames from "./EntryNames";
 import GroupMatches from "./GroupMatches";
 
@@ -22,7 +22,7 @@ export default async function GroupResults({ event, group, clubs }: { event: Tou
   if (!hasGroupResults(event, group)) return null;
   const matches = group.matches!;
   const standings = groupStandings(event, group);
-  const seedOf = new Map(event.seeds.map((entry, i) => [entry, i + 1]));
+  const seedOf = seedNumbers(event);
   const anyPlayed = matches.some((m) => m.winner > 0);
   const cell = "py-1.5 px-2 text-right tabular-nums whitespace-nowrap";
   return (
