@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.7 (2026-12-13)
+
+- Tournament pages have a search for a player or a club, as on the rankings. Type a name and the page shows only their matches in the whole tournament, class by class: group matches first, then the knockout, each with its result (or, before it's played, each side's chance) and an upset badge where there was one. Click a class to go back to its draw.
+
 ## v1.40.6 (2026-12-11)
 
 - For those running the site: an Audit workflow runs `pnpm audit` every Monday and keeps one GitHub issue (label `vulnerabilities`) with what it finds: opened when something turns up, updated each week with a comment when something is new, and closed once the audit is clean. So vulnerabilities in the packages get fixed within the week instead of piling up.

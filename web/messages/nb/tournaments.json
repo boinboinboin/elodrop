@@ -52,6 +52,22 @@
     "events": "Klasser",
     "summary": "Oppsummering"
   },
+  "search": {
+    "label": "Søk etter spiller eller klubb",
+    "found": {
+      "one": "{count} kamp",
+      "other": "{count} kamper"
+    },
+    "inEvents": {
+      "one": "i {count} klasse",
+      "other": "i {count} klasser"
+    },
+    "loading": "Henter kampene…",
+    "failed": "Kampene kunne ikke hentes. Prøv igjen om litt.",
+    "none": "Ingen spillere eller klubber i turneringen passer med søket ditt.",
+    "noMatches": "Ingen kamper ennå.",
+    "group": "Gruppe {number}"
+  },
   "summary": {
     "predictionsExplained": "Favoritten er deltakeren med størst sjanse til å vinne klassen med den faktiske trekningen.\n\n«Flaksen viste seg i resultatene» setter hver deltakers runder minus forventningen med rettferdig trekning opp mot flaksen (en regresjon gjennom null). Nær 1 ga en trekning som var en runde heldigere, omtrent en runde mer. Nær 0 viste ikke flaksen seg.",
     "lists": "Lister",
