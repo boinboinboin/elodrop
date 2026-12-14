@@ -19,8 +19,8 @@ import LinkSelect from "@/components/ui/LinkSelect";
 import { Collapse, EASE } from "@/components/ui/Motion";
 import { ROW, toggleClass } from "@/components/ui/styles";
 import { useI18n } from "@/messages/client";
-import { seasonLabel, toneClass } from "@/utils/format";
-import { currentRound, seasonOfRound } from "@/utils/rounds";
+import { toneClass } from "@/utils/format";
+import { currentRound, seasonOfRound, seasonParts } from "@/utils/rounds";
 
 type View = "season" | "round" | "alltime";
 const TOP = 100;
@@ -161,7 +161,10 @@ export default function Leaderboard({ league }: { league?: number }) {
           label={t("elostonk.board.season")}
           current={String(season ?? "")}
           onSelect={(key) => setSeason(Number(key))}
-          options={seasons.map((s) => ({ key: String(s), label: seasonLabel(s) }))}
+          options={seasons.map((s) => {
+            const { year, half } = seasonParts(s);
+            return { key: String(s), label: t(`elostonk.board.seasonName.${half}`, { year }) };
+          })}
           className="mb-4 w-full sm:w-72"
         />
       )}

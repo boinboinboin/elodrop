@@ -177,12 +177,14 @@ function parseEvent(pages) {
   const walkovers = new Set();
   const groupOrder = []; // group index -> slots in final order, once played
   const withdrawals = new Map(); // slot -> number of the first match it lost by walkover
+  const playedSlots = new Set(); // slots that played a match (one with a result that isn't a walkover)
   const placing = new Map(); // slot -> { group number, rank } once the group is played
   const unknownPlaceholders = new Set();
   // A match's result; `sides` (slots of side 1 and 2, if known) to note who lost by walkover
   const record = (m, sides = []) => {
     winners[String(m[0])] = m[5] === 1 || m[5] === 2 ? m[5] : 0;
     scores[String(m[0])] = m[3] ?? "";
+    if ((m[5] === 1 || m[5] === 2) && !/w\.?\s*o/i.test(m[3] ?? "")) for (const s of sides) if (s !== undefined) playedSlots.add(s);
     if (/w\.?\s*o/i.test(m[3] ?? "") && (m[5] === 1 || m[5] === 2)) {
       walkovers.add(String(m[0]));
       const loser = sides[m[5] === 1 ? 1 : 0];
@@ -298,7 +300,7 @@ function parseEvent(pages) {
     title: pages[0].stageTitle,
     entries,
     event,
-    results: done ? { winners, groupOrder, walkovers: [...walkovers], withdrawals: [...withdrawals], unplayed } : null,
+    results: done ? { winners, groupOrder, walkovers: [...walkovers], withdrawals: [...withdrawals], played: [...playedSlots], unplayed } : null,
     // Each match's winner and score so far, also while it's played (the groups' results: groupMatchesOf)
     played: { winners, scores },
     final: done ? final : null,
@@ -706,6 +708,10 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
     const withdrawn = new Map(results?.withdrawals ?? []);
     const after = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, seed: 3, withdrawn, spreads }) : null;
     const fairAfter = withdrawn.size ? simulate(event, ratings, { pool, runs: RUNS, redraw: true, seeding: seeds, seed: 4, withdrawn, spreads }) : null;
+    // EloStonk's expectation (site/elostonk.mjs): with only those who withdrew before playing a match out, so a walkover
+    // through the draw isn't doing better than expected, while beating someone who withdrew injured mid-way still is
+    const early = new Map([...withdrawn].filter(([slot]) => !results?.played?.includes(slot)));
+    const afterEarly = early.size ? simulate(event, ratings, { pool, runs: RUNS, seed: 5, withdrawn: early, spreads }) : null;
     // Results from badmintonportalen count only if they decide the event (someone won it)
     if (outcome && !results && !outcome.some((o) => o.win === 1)) outcome = null;
     const groupOf = new Map(event.groups.flatMap((g, gi) => g.slots.map((s) => [s, gi])));
@@ -794,6 +800,8 @@ function analyse({ cupId, portalenId, fetchedAt, info, draws, seeding = null }, 
           // With withdrawals: the expectation with the actual draw once they're out, and whether this entry withdrew
           after: after ? rounded(after[i]) : null,
           fairAfter: fairAfter ? rounded(fairAfter[i]) : null,
+          // EloStonk's expectation, with only those who withdrew before playing out (null without any: then actual)
+          early: afterEarly ? rounded(afterEarly[i]) : null,
           withdrew: withdrawn.has(i),
         };
       }),

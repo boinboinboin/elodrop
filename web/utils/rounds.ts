@@ -26,5 +26,10 @@ export function lockOf(round: string): Date {
   const offset = local.getTime() - new Date(noon.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
   return new Date(Date.parse(`${round}T00:00:00Z`) + LOCK_HOUR * 3_600_000 - offset);
 }
-/** The season a round is in: it starts in July */
-export const seasonOfRound = (round: string) => (+round.slice(5, 7) >= 7 ? +round.slice(0, 4) : +round.slice(0, 4) - 1);
+/**
+ * The season a round is in (in step with the database's stonk_scores_mv): half a year, spring (January to June) or fall
+ * (July to December), as year × 10 + 1 or 2 (20271: spring 2027), so seasons sort in order
+ */
+export const seasonOfRound = (round: string) => +round.slice(0, 4) * 10 + (+round.slice(5, 7) >= 7 ? 2 : 1);
+/** A season's year and half */
+export const seasonParts = (season: number) => ({ year: Math.floor(season / 10), half: season % 10 === 1 ? ("spring" as const) : ("fall" as const) });
