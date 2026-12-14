@@ -30,9 +30,12 @@
 // all three of their own gender's disciplines (singles, doubles and mixed), so a player back from a break can be picked before their first match.
 //
 //   elostonk/players.json         { minAge, rounds: [the last ROUNDS Fridays, newest first], tournaments: { cup2000Id:
-//                                  [name, startDate] } (drawn, not over), players: [[id, name, club, gender,
-//                                  { pool: rating }, [points in each of those rounds, to a tenth as in the round
-//                                  files, so a squad's players add up to its score], [cup2000Id, …]], …] }
+//                                  [name, startDate] } (drawn, not over), teamMatches: { Friday: [[division, home,
+//                                  away], …] } (the senior team matches of the weekends ahead, Friday to Sunday: the
+//                                  round under way's, if not over, and the next two; only those that have any),
+//                                  players: [[id, name, club, gender, { pool: rating }, [points in each of those
+//                                  rounds, to a tenth as in the round files, so a squad's players add up to its
+//                                  score], [cup2000Id, …]], …] }
 //                                  Only what the game's page shows, each tournament named once: it's loaded by every
 //                                  visitor of the page, straight from the data bucket (free traffic, not Vercel's).
 //   elostonk/rounds/<Friday>.json { round, final, points: { id: [points, matches] } } for the last SCORED rounds: late
@@ -105,9 +108,9 @@ export const osloToday = () => new Date().toLocaleDateString("sv-SE", { timeZone
  * The game's files. `byPlayer`: id → { pool: rating entry } (ratings.json); `matchesOf(id)`: the player's match logs per
  * pool (data/matches/<id>.json); `birthYears`: id → year; `tournaments`: the drawn tournaments (upcoming.json's) with
  * `entriesOf(cup2000Id)` giving each one's analysis (its events): the entries of those not over yet, and the played
- * events' placements.
+ * events' placements; `fixtures`: the senior team matches from today on (data/team-fixtures.json, team-matches.mjs).
  */
-export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entriesOf, today = osloToday() }) {
+export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entriesOf, fixtures = [], today = osloToday() }) {
   const youngest = +today.slice(0, 4) - MIN_AGE;
   const current = roundOf(today);
   const rounds = Array.from({ length: ROUNDS }, (_, i) => addDays(current, -7 * i));
@@ -191,7 +194,14 @@ export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entri
     })
     .sort((a, b) => a[1].localeCompare(b[1], "nb"));
 
-  const files = [{ path: "elostonk/players.json", value: { minAge: MIN_AGE, rounds, tournaments: drawn, players } }];
+  // The weekends' team matches ahead: who plays, though not who's in the lineups (they aren't known ahead)
+  const teamMatches = {};
+  for (const friday of [current, addDays(current, 7), addDays(current, 14)]) {
+    const weekend = (Array.isArray(fixtures) ? fixtures : []).filter((f) => f.time.slice(0, 10) >= friday && f.time.slice(0, 10) <= addDays(friday, 2) && f.time.slice(0, 10) >= today);
+    if (weekend.length) teamMatches[friday] = weekend.map((f) => [f.division, f.home, f.away]);
+  }
+
+  const files = [{ path: "elostonk/players.json", value: { minAge: MIN_AGE, rounds, tournaments: drawn, teamMatches, players } }];
   for (const round of rounds.slice(0, SCORED)) {
     const final = addDays(round, 6 + FINAL_DAYS) < today;
     files.push({ path: `elostonk/rounds/${round}.json`, value: { round, final, points: points.get(round) } });

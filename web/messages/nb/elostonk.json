@@ -53,7 +53,6 @@
     "save": "Lagre laget",
     "saved": "Lagret. Det følger med til du endrer det.",
     "need": "{count} til å velge, og en kaptein",
-    "tip": "Tips: huk av for «{filter}» nedenfor for å se hvem som spiller turnering denne helgen.",
     "unsaved": "Ikke lagret ennå",
     "carries": "Lagret",
     "now": "Runden som pågår, fra {date}",
@@ -101,7 +100,7 @@
       "mixed": "Mix"
     },
     "upcoming": "Bare spillere med en kommende turnering",
-    "upcomingHelp": "Trukket i en turnering som ikke er over, gruppert etter uke, nærmeste først. Lagkamper kan ikke vites på forhånd.",
+    "upcomingHelp": "Trukket i en turnering som ikke er over, gruppert etter uke, nærmeste først.",
     "count": "{count} spillere",
     "next": "Neste: {name}, {date}",
     "drawn": "{name}, {date}",
@@ -111,7 +110,13 @@
     "chart": "Poengene til {name} de siste 8 rundene",
     "formTitle": "Poeng de siste 4 rundene",
     "clubFull": "Kan ikke legge til {name}: laget ditt har allerede {max} fra {club}",
-    "add": "Legg {name} til laget"
+    "add": "Legg {name} til laget",
+    "teamMatches": {
+      "one": "{count} lagkamp {dates}",
+      "other": "{count} lagkamper {dates}"
+    },
+    "teamMatchesHelp": "En spiller får poeng i en lagkamp bare hvis de spiller den, og lagoppstillingene er ikke kjent på forhånd.",
+    "noneDrawn": "Ingen her er trukket inn i en turnering som ikke er over. Fjern haken for å se alle."
   },
   "board": {
     "views": {

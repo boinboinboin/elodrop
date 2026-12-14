@@ -16,6 +16,9 @@
 //   venues.json         every hall team matches were played in (badmintonportalen's free text), most
 //                       used first, with the clubs hosting there: for the site's venues in Sanity
 //                       (web/scripts/import-venues.mts)
+//
+// And data/team-fixtures.json (not uploaded): this season's senior team matches from today on, [{ time, home, away,
+// division }] by time, for EloStonk's note of the weekend's team matches (site/elostonk.mjs).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { lowestRatings, playedOdds, playedTie, playerRatings } from "../eliteserien/eliteserien.mjs";
 import { correctedTieGames } from "../rating/rate.mjs";
@@ -263,6 +266,7 @@ writeFileSync(`${OUT}/index.json`, JSON.stringify({ generatedAt: new Date().toIS
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
   const season = Math.max(0, ...ties.map((t) => t.summary.season));
   const clubs = {};
+  const senior = [];
   const add = (team, key, item) => {
     if (team.includes("/")) return;
     const club = (clubs[clubOf(team)] ??= { fixtures: [], results: [] });
@@ -277,6 +281,7 @@ writeFileSync(`${OUT}/index.json`, JSON.stringify({ generatedAt: new Date().toIS
       const fixture = { matchId: t.matchId, time: t.time, home, away, division: group.division, divisionSlug: slugs.get(divisionKey(group)) ?? null };
       add(home, "fixtures", fixture);
       add(away, "fixtures", fixture);
+      if (group.ageGroup === "SEN") senior.push({ time: t.time, home, away, division: group.division });
     }
   }
   for (const { summary: s } of ties) {
@@ -290,6 +295,7 @@ writeFileSync(`${OUT}/index.json`, JSON.stringify({ generatedAt: new Date().toIS
     club.results = club.results.sort((a, b) => b.day.localeCompare(a.day) || b.matchId - a.matchId).slice(0, RESULTS);
   }
   writeFileSync(`${OUT}/clubs.json`, JSON.stringify({ generatedAt: new Date().toISOString(), season, clubs }));
+  writeFileSync(`${DIR}data/team-fixtures.json`, JSON.stringify(senior.sort((a, b) => a.time.localeCompare(b.time) || a.division.localeCompare(b.division, "nb"))));
 }
 
 // The halls: { name, ties, hosts: { club: ties } } (the host: the arranging club, else the home team's)

@@ -83,3 +83,18 @@ test("stonkFiles: a played event scores by placement from NEW_SCORING_FROM, matc
   const points = 2.5 * PLACEMENT.round + 1.5 * 2.5 * 1.5 + 2 + 7 - 6;
   assert.deepEqual(round("2027-01-01"), [Math.round(points * 10) / 10, 4]);
 });
+
+test("players.json lists the weekends' team matches ahead by round (Friday to Sunday), only those that have any", () => {
+  const fixture = (time, home) => ({ time, home, away: `${home} B`, division: "1. divisjon" });
+  const files = stonkFiles({
+    byPlayer: new Map(),
+    matchesOf: () => ({}),
+    birthYears: {},
+    tournaments: [],
+    entriesOf: () => null,
+    fixtures: [fixture("2027-01-19T18:00", "Past"), fixture("2027-01-21T19:00", "Thursday"), fixture("2027-01-23T10:00", "Saturday"), fixture("2027-01-24T12:00", "Sunday"), fixture("2027-01-26T18:00", "Tuesday"), fixture("2027-02-13T10:00", "Later")],
+    today: "2027-01-20", // a Wednesday: the round under way is 2027-01-15's
+  });
+  const { teamMatches } = files.find((f) => f.path === "elostonk/players.json").value;
+  assert.deepEqual(teamMatches, { "2027-01-22": [["1. divisjon", "Saturday", "Saturday B"], ["1. divisjon", "Sunday", "Sunday B"]] });
+});

@@ -11,6 +11,8 @@ export interface StonkPlayersFile {
   rounds: string[];
   /** The drawn tournaments not over: Cup2000 id → [name, startDate] */
   tournaments: Record<string, [string, string]>;
+  /** The senior team matches of the weekends ahead (Friday to Sunday), by round (its Friday): [division, home, away] */
+  teamMatches?: Record<string, [string, string, string][]>;
   players: StonkPlayerRow[];
 }
 

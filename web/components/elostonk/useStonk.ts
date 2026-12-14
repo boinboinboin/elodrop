@@ -41,15 +41,21 @@ const toPlayer = ([id, name, club, gender, ratings, points, upcoming]: StonkPlay
   upcoming: upcoming.flatMap((cup2000Id) => (tournaments[cup2000Id] ? [{ cup2000Id, name: tournaments[cup2000Id][0], startDate: tournaments[cup2000Id][1] }] : [])),
 });
 
-/** The players file, with the players by id (null while loading) */
-export function useStonkPlayers(): { rounds: string[]; players: StonkPlayer[]; byId: Map<number, StonkPlayer> } | null {
-  const [data, setData] = useState<{ rounds: string[]; players: StonkPlayer[]; byId: Map<number, StonkPlayer> } | null>(null);
+/** The players file, with the players by id and the weekends' team matches ahead (null while loading) */
+export interface StonkPlayersData {
+  rounds: string[];
+  players: StonkPlayer[];
+  byId: Map<number, StonkPlayer>;
+  teamMatches: NonNullable<StonkPlayersFile["teamMatches"]>;
+}
+export function useStonkPlayers(): StonkPlayersData | null {
+  const [data, setData] = useState<StonkPlayersData | null>(null);
   useEffect(() => {
     let live = true;
     loadPlayers().then((file) => {
       if (!live) return;
       const players = (file?.players ?? []).map((row) => toPlayer(row, file?.tournaments ?? {}));
-      setData({ rounds: file?.rounds ?? [], players, byId: new Map(players.map((p) => [p.id, p])) });
+      setData({ rounds: file?.rounds ?? [], players, byId: new Map(players.map((p) => [p.id, p])), teamMatches: file?.teamMatches ?? {} });
     });
     return () => {
       live = false;

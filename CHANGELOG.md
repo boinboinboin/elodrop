@@ -16,6 +16,7 @@ Every change merged into `main` gets an entry here, newest first.
   - Going 2 or more knockout rounds further than expected earns extra (+3 for two rounds, +9 for three), and an upset (a win with under an even chance between players with settled ratings, as in the weekly upsets) earns 10 × (0.5 − the chance) on top.
   - A player whose rating is still uncertain (fewer than 10 matches in a discipline, or a long break) doesn't score their group places or the deep-run extra.
   - Team matches still score match by match.
+- EloStonk's player search starts with only the players drawn in a tournament ticked (unless no one is, as in the Christmas break), and lists the senior team matches of the round's weekend, by division, when there are any.
 - EloStonk's leaderboard runs by half-year seasons from 2027: spring (January to June) and fall (July to December), each starting from zero. The rounds so far stay on the leaderboard as fall 2026, and all time counts from spring 2027.
 
 ## v1.40.7 (2026-12-13)

@@ -53,7 +53,6 @@
     "save": "Save squad",
     "saved": "Saved. It carries over until you change it.",
     "need": "{count} more to pick, and a captain",
-    "tip": "Tip: tick “{filter}” below to see who plays a tournament this weekend.",
     "unsaved": "Not saved yet",
     "carries": "Saved",
     "now": "The round under way, from {date}",
@@ -101,7 +100,7 @@
       "mixed": "Mixed"
     },
     "upcoming": "Only players with an upcoming tournament",
-    "upcomingHelp": "Drawn in a tournament that isn't over, grouped by week, nearest first. Team matches can't be known ahead.",
+    "upcomingHelp": "Drawn in a tournament that isn't over, grouped by week, nearest first.",
     "count": "{count} players",
     "next": "Next: {name}, {date}",
     "drawn": "{name}, {date}",
@@ -111,7 +110,13 @@
     "chart": "{name}'s points in the last 8 rounds",
     "formTitle": "Points over the last 4 rounds",
     "clubFull": "Can't add {name}: your squad already has {max} from {club}",
-    "add": "Add {name} to your squad"
+    "add": "Add {name} to your squad",
+    "teamMatches": {
+      "one": "{count} team match on {dates}",
+      "other": "{count} team matches on {dates}"
+    },
+    "teamMatchesHelp": "A player scores in a team match only if they play in it, and the line-ups aren't known ahead.",
+    "noneDrawn": "No one here is drawn in a tournament that isn't over. Untick the box to see everyone."
   },
   "board": {
     "views": {

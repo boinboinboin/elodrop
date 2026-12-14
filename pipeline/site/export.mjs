@@ -302,6 +302,7 @@ for (const { path, value } of stonkFiles({
   birthYears,
   tournaments: tournaments.tournaments,
   entriesOf: (cup2000Id) => optional(`upcoming/${cup2000Id}.json`),
+  fixtures: optional("team-fixtures.json"),
 }))
   write(path, value);
 

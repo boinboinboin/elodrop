@@ -6,7 +6,9 @@
 // rating, form (the last 4 rounds), last round or how many picked them. Each with their stonk chart (the last 8 rounds)
 // and a button to add them to the squad (off for a club the squad already has 2 from: rules.ts), or to take them out
 // again (ticked while in the squad, a minus on hover). With the upcoming filter on, they're grouped by the week they play in (Monday to
-// Sunday, nearest first: this weekend, next weekend, …), a player drawn in several weeks in each of them.
+// Sunday, nearest first: this weekend, next weekend, …), a player drawn in several weeks in each of them. The filter is
+// on to begin with, unless no one is drawn (a week without tournaments, as at Christmas). Under it, the round's weekend's
+// team matches, if it has any (the teams, by division: who plays in them isn't known ahead).
 import { getISOWeek } from "date-fns";
 import { useMemo, useState } from "react";
 import { MAX_PER_CLUB } from "@/components/elostonk/rules";
@@ -14,6 +16,7 @@ import Sparkline from "@/components/elostonk/Sparkline";
 import { Check, Minus, Plus } from "@/components/SVG";
 import { bestRating, form, type StonkPlayer, useNow } from "@/components/elostonk/useStonk";
 import CheckToggle from "@/components/ui/CheckToggle";
+import Disclosure from "@/components/ui/Disclosure";
 import Link from "@/components/ui/Link";
 import LinkSelect from "@/components/ui/LinkSelect";
 import SearchField from "@/components/ui/SearchField";
@@ -48,6 +51,8 @@ export default function PlayerSearch({
   owned,
   full,
   clubs,
+  round,
+  teamMatches,
   onAdd,
   onRemove,
 }: {
@@ -59,16 +64,21 @@ export default function PlayerSearch({
   full: boolean;
   /** How many of the squad being made are from each club */
   clubs: Map<string, number>;
+  /** The round squads are picked for (its Friday), and its weekend's team matches: [division, home, away] */
+  round: string;
+  teamMatches: [string, string, string][];
   onAdd: (id: number) => void;
   /** Take a player in the squad out again */
   onRemove: (id: number) => void;
 }) {
-  const { t, num, poolCodes, date, dateRange } = useI18n();
+  const { t, num, plural, poolCodes, date, dateRange } = useI18n();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [gender, setGender] = useState<"all" | "M" | "K">("all");
   const [kind, setKind] = useState<Kind>("all");
-  const [upcoming, setUpcoming] = useState(false);
+  // On until changed, unless no one is drawn in a tournament not over
+  const [chosen, setUpcoming] = useState<boolean | null>(null);
+  const upcoming = chosen ?? players.some((p) => p.upcoming.length > 0);
   const [sort, setSort] = useState<Sort>("form");
 
   const texts = useMemo(() => new Map(players.map((p) => [p.id, normalize(`${p.name} ${p.club ?? ""}`)])), [players]);
@@ -183,6 +193,24 @@ export default function PlayerSearch({
           <span className="block text-sm text-gray-600">{t("elostonk.search.upcomingHelp")}</span>
         </span>
       </CheckToggle>
+      {teamMatches.length > 0 && (
+        <Disclosure summary={plural("elostonk.search.teamMatches", teamMatches.length, { dates: dateRange(round, addDays(round, 2)) })} className="mb-4">
+          <p className="text-sm text-gray-600 mt-2">{t("elostonk.search.teamMatchesHelp")}</p>
+          {groupBy(teamMatches, ([division]) => division).map(([division, matches]) => (
+            <div key={division} className="mt-3">
+              <h3 className="text-sm font-semibold">{division}</h3>
+              <ul className="text-sm">
+                {matches.map(([, home, away], i) => (
+                  <li key={i}>
+                    {home} – {away}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Disclosure>
+      )}
+      {upcoming && rows.length === 0 && <p className="text-gray-600">{t("elostonk.search.noneDrawn")}</p>}
       {upcoming ? (
         shown.map(([week, list]) => (
           <section key={week} className="mb-6">
