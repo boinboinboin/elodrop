@@ -17,11 +17,11 @@
     },
     "rounds": {
       "title": "Runder",
-      "text": "En runde går fra fredag til torsdag og låses kl. 14.00 på fredagen (norsk tid): laget du har da, spiller hele runden, også fredagens kamper. En helgs turneringer og lagkampene uka etter hører altså til samme runde."
+      "text": "En runde går fra fredag til torsdag og låses kl. 14.00 på fredagen (norsk tid): laget du har da, spiller hele runden, også fredagens kamper. En helgs turneringer og lagkampene uka etter hører altså til samme runde.\n\nTabellen går i halvårssesonger: vår (januar til juni) og høst (juli til desember), som hver starter fra null. Tidligere sesonger blir liggende i tabellen. Totalt teller fra våren 2027, da poengene ble skalert ned til en tidel."
     },
     "points": {
       "title": "Poeng",
-      "text": "Hver kamp en av spillerne dine spiller i runden, gir 100 × (resultatet − sjansen for å vinne den, fra Elodrops rating):\n- seier med 20 % sjanse: +80\n- seier med 90 % sjanse: +10\n- tap med 90 % sjanse: −90\n\nFavoritter får altså mindre enn underdoger som vinner, og skalaen er den samme på alle nivåer. Tap teller også, så en stonk kan falle. Flere kamper gir flere sjanser begge veier."
+      "text": "Fra våren 2027 (runden 1. januar) gir hver kamp en av spillerne dine spiller i runden, 10 × (resultatet − sjansen for å vinne den, fra Elodrops rating):\n- seier med 20 % sjanse: +8\n- seier med 90 % sjanse: +1\n- tap med 90 % sjanse: −9\n\nFavoritter får altså mindre enn underdoger som vinner, og skalaen er den samme på alle nivåer. Tap teller også, så en stonk kan falle.\n\nEn turnering gir poeng etter hvor langt spilleren din kommer i hver klasse, ikke kamp for kamp:\n- <strong>Plassering.</strong> Før turneringen spiller Elodrop hver klasses trekning 20 000 ganger for å se hvor langt hver spiller kan ventes å komme, som på turneringssidene. Spilleren din får poeng for å komme lenger enn det, og mister for å komme kortere: 6 for hver sluttspillrunde i en klasse med bare sluttspill; med puljer 6 for hver plass høyere i puljen og 3 for hver sluttspillrunde; 7 for hver plass i en klasse som er én pulje. Spillere som trakk seg før sin første kamp, tas ut først, så en walkover regnes ikke som å gjøre det bedre enn ventet.\n- <strong>Langt løp.</strong> Å komme 2 eller flere sluttspillrunder lenger enn ventet gir ekstra: +3 for to runder, +9 for tre.\n- <strong>Overraskelser.</strong> En seier med under halvparten i sjanse, mellom spillere med sikker rating, som i ukens overraskelser, gir i tillegg 10 × (0,5 − sjansen): +0,2 med 48 %, +3 med 20 %.\n- <strong>Sikker rating.</strong> Med færre enn 10 kamper i en øvelse, eller et langt opphold fra den, er ratingen der usikker, så puljeplasseringene teller ikke (bare sluttspillrundene), og spilleren får ikke ekstra for et langt løp.\n\nLagkamper gir poeng kamp for kamp, og det gjør også en turneringsklasse til resultatene er klare. Høsten 2026, den første sesongen, ga hver kamp 100 × (resultatet − sjansen), også i turneringer."
     },
     "timing": {
       "title": "Når poengene kommer",
@@ -128,7 +128,11 @@
     "best": "Beste runde",
     "updated": "Tabellene oppdateres én gang i uka, mandag morgen, med helgas resultater.",
     "wins": "Seire",
-    "winsTitle": "Runder vunnet i ligaen"
+    "winsTitle": "Runder vunnet i ligaen",
+    "seasonName": {
+      "spring": "Vår {year}",
+      "fall": "Høst {year}"
+    }
   },
   "leagues": {
     "signIn": "<link>Logg inn</link> for å lage eller bli med i en liga. Det er helt gratis :)",

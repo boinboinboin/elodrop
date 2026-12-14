@@ -170,9 +170,17 @@ function playerTournamentLinks(matches, playerAwards) {
   for (const a of playerAwards) add(a.tournamentId);
   return Object.fromEntries(Object.entries(links).sort(([a], [b]) => a - b));
 }
+/**
+ * A player's match lists as the site has them: without EloStonk's marks (upset, sure), which only it reads (from
+ * data/matches). Adding them to the site's files would change every player's files at once, and refresh every page.
+ */
+const withoutStonkMarks = (lists) =>
+  Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, Array.isArray(list) ? list.map(({ upset: _, sure: __, ...m }) => m) : list]));
+
 for (const [id, entries] of byPlayer) {
   const history = optional(`history/${id}.json`);
-  const matches = optional(`matches/${id}.json`);
+  const logs = optional(`matches/${id}.json`);
+  const matches = Object.fromEntries(Object.entries(logs).map(([pool, lists]) => [pool, POOLS[pool] && lists ? withoutStonkMarks(lists) : lists]));
   const gender = Object.values(entries)[0].gender ?? "M";
   const pools = {};
   for (const pool of POOL_ORDER[gender] ?? POOL_ORDER.M) {
@@ -244,7 +252,9 @@ if (existsSync(`${DATA}/team-matches`)) {
 
 // Tournaments with a draw
 write("tournaments/index.json", tournaments);
-for (const { cup2000Id } of tournaments.tournaments ?? []) write(`tournaments/${cup2000Id}.json`, read(`upcoming/${cup2000Id}.json`));
+// Without each entry's `early` (EloStonk's expectation, upcoming.mjs), which the site doesn't show
+const withoutEarly = (t) => ({ ...t, events: t.events.map((e) => ({ ...e, entries: e.entries.map(({ early: _, ...entry }) => entry) })) });
+for (const { cup2000Id } of tournaments.tournaments ?? []) write(`tournaments/${cup2000Id}.json`, withoutEarly(read(`upcoming/${cup2000Id}.json`)));
 // Tournaments whose draw moved to another Cup2000 tournament (upcoming.mjs dropMovedDraws): old id → new, so
 // their old page sends visitors on
 write("tournaments/moved.json", optional("upcoming-moved.json"));

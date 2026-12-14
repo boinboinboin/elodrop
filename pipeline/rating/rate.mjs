@@ -747,6 +747,8 @@ export function computeRatings(
     // uncertainty of that rating (on the scale of the expected score: R.rdAfterMatch).
     for (const p of all) p.rd = R.rdAfterTime(p.rd, (toTime(g.day) - toTime(p.rdDay)) / DAY_MS, rdMax(g.pool));
     const certain = all.every((p) => p.rd <= UPSET_MAX_RD[DOUBLES.has(g.pool) ? "doubles" : "singles"]);
+    // Each side settled and certain by the same rule, before the match: EloStonk's (site/elostonk.mjs)
+    const sure = perSide.map(({ players: side }) => side.every((p) => p.matches >= CALIBRATION_MIN_MATCHES && p.rd <= UPSET_MAX_RD[DOUBLES.has(g.pool) ? "doubles" : "singles"]));
     // The deviation of a side's rating (in doubles, of the average of two)
     const teamRd = (side) => Math.sqrt(side.reduce((sum, p) => sum + p.rd ** 2, 0)) / side.length;
     const rdAfter = perSide.map(({ players: side, opponents }) =>
@@ -797,7 +799,7 @@ export function computeRatings(
       // club: the club the player played for at the time (their club history, as for the upsets)
       // id null for a player without a page (shown without a link)
       const ref = (p) => ({ id: anonymous(p.id) ? null : p.id, name: p.name, rating: Math.round(p.rating), club: p.clubs.at(-1)?.[1] ?? null });
-      for (const side of perSide) {
+      perSide.forEach((side, i) => {
         side.players.forEach((p, j) => {
           p.log.push({
             day: g.day, event: g.event, key: g.key,
@@ -808,9 +810,15 @@ export function computeRatings(
             // Only matches between players with settled ratings count as biggest wins and losses.
             settled,
             margin: R.pointMargin(side.sets),
+            // Won as an upset, by the weekly upsets' rule (decisive, settled and certain, under an even chance): for
+            // EloStonk's upset bonus (site/elostonk.mjs). Only in data/matches: the site's files leave it out (export.mjs)
+            ...(decisive && settled && certain && side.s === 1 && side.e < 0.5 ? { upset: true } : {}),
+            // Their side settled and certain before the match (the same rule, for their side only): for EloStonk's
+            // placement (site/elostonk.mjs). Only in data/matches, as `upset`
+            ...(sure[i] ? { sure: true } : {}),
           });
         });
-      }
+      });
     }
     for (const side of perSide) {
       side.players.forEach((p, j) => {

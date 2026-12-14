@@ -8,6 +8,16 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.8 (2026-12-14)
+
+- EloStonk scores differently from 1 January 2027, so the best players aren't the only good picks and underdogs are worth a place in the squad. How it works explains it all:
+  - Points are a tenth of what they were: 10 × (result − chance) a match.
+  - A tournament scores by how far each player gets in each class, compared with how far the draw said they'd go, not by how many matches they play. Players who withdrew before their first match are taken out first, so a walkover doesn't count as doing better than expected.
+  - Going 2 or more knockout rounds further than expected earns extra (+3 for two rounds, +9 for three), and an upset (a win with under an even chance between players with settled ratings, as in the weekly upsets) earns 10 × (0.5 − the chance) on top.
+  - A player whose rating is still uncertain (fewer than 10 matches in a discipline, or a long break) doesn't score their group places or the deep-run extra.
+  - Team matches still score match by match.
+- EloStonk's leaderboard runs by half-year seasons from 2027: spring (January to June) and fall (July to December), each starting from zero. The rounds so far stay on the leaderboard as fall 2026, and all time counts from spring 2027.
+
 ## v1.40.7 (2026-12-13)
 
 - Tournament pages have a search for a player or a club, as on the rankings. Type a name and the page shows only their matches in the whole tournament, class by class: group matches first, then the knockout, each with its result (or, before it's played, each side's chance) and an upset badge where there was one. Click a class to go back to its draw.

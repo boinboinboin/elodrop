@@ -17,11 +17,11 @@
     },
     "rounds": {
       "title": "Rounds",
-      "text": "A round runs from Friday to Thursday and locks at 14:00 on its Friday (Norwegian time): the squad you have then plays the whole round, that Friday's matches included. So a weekend's tournaments and the team matches the week after belong to the same round."
+      "text": "A round runs from Friday to Thursday and locks at 14:00 on its Friday (Norwegian time): the squad you have then plays the whole round, that Friday's matches included. So a weekend's tournaments and the team matches the week after belong to the same round.\n\nThe leaderboard runs by half-year seasons: spring (January to June) and fall (July to December), each starting from zero. Earlier seasons stay on the leaderboard. All time counts from spring 2027, when the points were scaled down to a tenth."
     },
     "points": {
       "title": "Points",
-      "text": "Every match one of your players plays in the round scores 100 × (the result − their chance of winning it, from Elodrop's ratings):\n- a win at a 20 % chance: +80\n- a win at a 90 % chance: +10\n- a loss at a 90 % chance: −90\n\nSo favourites gain less than underdogs who win, and the same scale counts at every level. Losses count too, so a stonk can fall. More matches mean more chances both ways."
+      "text": "From spring 2027 (the round of 1 January), every match one of your players plays in the round scores 10 × (the result − their chance of winning it, from Elodrop's ratings):\n- a win at a 20 % chance: +8\n- a win at a 90 % chance: +1\n- a loss at a 90 % chance: −9\n\nSo favourites gain less than underdogs who win, and the same scale counts at every level. Losses count too, so a stonk can fall.\n\nA tournament scores by how far your player gets in each class, not match by match:\n- <strong>Placement.</strong> Before the tournament, Elodrop plays each class's draw 20,000 times to see how far each player can be expected to go, as on the tournament pages. Your player scores for going further than that, and loses for falling short: 6 for each knockout round in a class with only a knockout; with groups, 6 for each place higher in the group and 3 for each knockout round; 7 for each place in a class that is one group. Players who withdrew before their first match are taken out first, so a walkover isn't counted as doing better than expected.\n- <strong>A deep run.</strong> Going 2 or more knockout rounds further than expected earns extra: +3 for two rounds, +9 for three.\n- <strong>Upsets.</strong> A win with under an even chance, between players with settled ratings, as in the weekly upsets, earns 10 × (0.5 − the chance) on top: +0.2 at 48 %, +3 at 20 %.\n- <strong>Settled ratings.</strong> With fewer than 10 matches in a discipline, or a long break from it, a player's rating there is uncertain, so their group places don't count (only their knockout rounds) and they get nothing extra for a deep run.\n\nTeam matches score match by match, and so does a tournament class until its results are in. In fall 2026, the first season, every match scored 100 × (the result − the chance), tournaments too."
     },
     "timing": {
       "title": "When points come",
@@ -128,7 +128,11 @@
     "best": "Best round",
     "updated": "The leaderboards are updated once a week, on Monday mornings, with the weekend's results.",
     "wins": "Wins",
-    "winsTitle": "Rounds won in the league"
+    "winsTitle": "Rounds won in the league",
+    "seasonName": {
+      "spring": "Spring {year}",
+      "fall": "Fall {year}"
+    }
   },
   "leagues": {
     "signIn": "<link>Sign in</link> to make or join a league. It's completely free :)",
