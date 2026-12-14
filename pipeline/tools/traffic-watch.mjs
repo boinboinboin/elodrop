@@ -18,12 +18,19 @@
 //     check real visitors pass and scrapers don't) and opens a GitHub issue for each (label scraper-network), with
 //     the numbers. The open issues are the list: closing one takes its network out of the rule on the next run;
 //     labelling it not-a-scraper as well keeps it from being flagged again.
+//   - flags sweeping networks too, the ones that run the script: a network whose page loads in the last SWEEP_HOURS
+//     were nearly all uncached (SWEEP_MIN_SHARE of at least SWEEP_MIN_MISSES) is going through the site's long tail
+//     page by page, as people don't (they land on the pages others read: 3–6% of the Norwegian ISPs' page loads are
+//     uncached). (Dec 2026: once GTT was denied, the same scraper went on from Datacamp, Web2Objects, M247, FDC and
+//     more, 92–97% of their page loads uncached, 50–260 a day each, sending beacons, so the beacon test missed it.)
 //   - denies the challenged networks that get past the challenge: one whose visitors solve it by the dozen (MIN_SOLVED
 //     in WINDOW_HOURS in a row) is a headless browser starting afresh for every page, not people, and is moved to a
 //     second rule, "auto: denied scraper networks" (Deny), with a comment on its issue (label denied). That rule is
 //     the list of denied networks, each kept while its issue is open: closing the issue lets the network in again.
 //     (AS3257 GTT, Dec 2026: from Dec 9 it solved the challenge 375–567 times a day, a page and a fresh browser each
 //     time, around the clock, and its visitors ran the script, so they sent beacons.)
+//     And a network still sweeping SWEEP_HOURS after it was challenged is denied too: the challenge isn't stopping
+//     it (a scraper that can't solve it stops sweeping, and stays challenged).
 //   - lets networks go again: one challenged or denied for 30 days without a single request since is taken out, its
 //     issue closed.
 //   - keeps a per-IP rate limit, "auto: page rate limit per IP": more than 60 full page loads a minute from one IP get
@@ -55,6 +62,11 @@ const MAX_HOURS = 24;
 const MIN_MISSES = 150;
 /** Beacons per page request below which a network's visitors don't run the script */
 const MAX_BEACON_RATIO = 0.01;
+/** A sweep: in the last SWEEP_HOURS, at least SWEEP_MIN_MISSES uncached page loads from one network, and at least
+ *  SWEEP_MIN_SHARE of its page loads */
+const SWEEP_HOURS = 24;
+const SWEEP_MIN_MISSES = 50;
+const SWEEP_MIN_SHARE = 0.8;
 /** Challenges solved from one challenged network in WINDOW_HOURS in a row before it's denied (people on it solve a few;
  *  GTT's headless browsers about 140) */
 const MIN_SOLVED = 50;
@@ -143,19 +155,20 @@ const addHour = (byHour, row) => {
 };
 
 /** Page requests, uncached ones (`misses`; `peak`: the most in WINDOW_HOURS in a row) and beacons per network over the
- *  last `hours`, not counting verified bots */
+ *  last `hours`, and page requests and uncached ones over the last SWEEP_HOURS (`day`), not counting verified bots */
 async function networks(hours) {
   const from = hoursAgo(hours);
+  const since = Date.now() - hours * 3600_000;
   const pages = await query("vercel.request.count", {
     filter: "bot_name eq '' and startswith(route, '/[lang]')",
     groupBy: ["asn_id", "asn", "cache_result"],
-    from,
+    from: hoursAgo(Math.max(hours, SWEEP_HOURS)),
     hourly: true,
   });
   const beacons = await query("vercel.request.count", { filter: "endswith(route, '/view')", groupBy: ["asn_id"], from });
   const byAsn = new Map();
   const get = (id, name = "") => {
-    if (!byAsn.has(id)) byAsn.set(id, { asn: id, name, pages: 0, misses: 0, beacons: 0, missesByHour: new Map() });
+    if (!byAsn.has(id)) byAsn.set(id, { asn: id, name, pages: 0, misses: 0, beacons: 0, day: { pages: 0, misses: 0 }, missesByHour: new Map() });
     const n = byAsn.get(id);
     if (name && !n.name) n.name = name;
     return n;
@@ -163,8 +176,16 @@ async function networks(hours) {
   for (const row of pages) {
     if (!row.asn_id) continue;
     const n = get(row.asn_id, row.asn_name);
+    const hour = Date.parse(row.timestamp);
+    const miss = row.cache_result === "MISS";
+    if (hour >= Date.now() - SWEEP_HOURS * 3600_000) {
+      n.day.pages += row.value;
+      if (miss) n.day.misses += row.value;
+    }
+    // From the hour the range starts in (its whole hour, as the query gives it)
+    if (hour < Math.floor(since / 3600_000) * 3600_000) continue;
     n.pages += row.value;
-    if (row.cache_result === "MISS") {
+    if (miss) {
       n.misses += row.value;
       addHour(n.missesByHour, row);
     }
@@ -172,6 +193,10 @@ async function networks(hours) {
   for (const row of beacons) if (row.asn_id) get(row.asn_id).beacons += row.value;
   return [...byAsn.values()].map(({ missesByHour, ...n }) => ({ ...n, peak: busiest(missesByHour).value })).sort((a, b) => b.misses - a.misses);
 }
+
+/** Going through the site page by page: nearly all of a day's page loads uncached (SWEEP_*) */
+const sweeping = ({ pages, misses }) => misses >= SWEEP_MIN_MISSES && misses >= pages * SWEEP_MIN_SHARE;
+const share = ({ pages, misses }) => `${Math.round((100 * misses) / Math.max(pages, 1))}%`;
 
 const describe = (n) =>
   `AS${n.asn} ${n.name || "(no name)"}: ${n.misses} uncached${n.peak < n.misses ? ` (${n.peak} in its busiest ${WINDOW_HOURS} hours)` : ""} of ${n.pages} page requests, ${n.beacons} beacons`;
@@ -292,10 +317,11 @@ const elsewhere = new Set(
 // New scraper networks
 const seen = await networks(HOURS);
 for (const n of seen.slice(0, 15)) console.log(describe(n));
+// Uncached pages by the hundred with no beacons (a scraper that doesn't run the script), or a sweep (one that does)
+const scraping = (n) => n.peak >= MIN_MISSES && n.beacons <= n.pages * MAX_BEACON_RATIO;
 const flagged = seen.filter(
   (n) =>
-    n.peak >= MIN_MISSES &&
-    n.beacons <= n.pages * MAX_BEACON_RATIO &&
+    (scraping(n) || sweeping(n.day)) &&
     !NEVER.has(n.asn) &&
     !allowed.has(n.asn) &&
     !challenged.has(n.asn) &&
@@ -304,7 +330,7 @@ const flagged = seen.filter(
 // By hand: --challenge <AS number> (e.g. to move a network from a rule of its own to this one)
 const byHand = option("--challenge")?.replace(/^AS/i, "");
 if (byHand && !challenged.has(byHand) && !flagged.some((n) => n.asn === byHand)) {
-  flagged.push({ ...(seen.find((n) => n.asn === byHand) ?? { asn: byHand, name: "", pages: 0, misses: 0, peak: 0, beacons: 0 }), byHand: true });
+  flagged.push({ ...(seen.find((n) => n.asn === byHand) ?? { asn: byHand, name: "", pages: 0, misses: 0, peak: 0, beacons: 0, day: { pages: 0, misses: 0 } }), byHand: true });
 }
 for (const n of flagged) {
   console.log(`Flagged: ${describe(n)}`);
@@ -314,8 +340,10 @@ for (const n of flagged) {
     [
       n.byHand
         ? `Added by hand (\`--challenge AS${n.asn}\`). In the last ${HOURS} hours it made ${n.pages} page requests, ${n.misses} of them uncached, and sent ${n.beacons} analytics beacons.`
+        : !scraping(n)
+        ? `In the last ${SWEEP_HOURS} hours, AS${n.asn} (${n.name || "no name"}) made **${n.day.pages}** page requests, **${n.day.misses}** of them uncached (**${share(n.day)}**; people land on the pages others read, so only 3–6% of the Norwegian ISPs' are): it's going through the site page by page, a scraper that runs the site's script (it sent ${n.beacons} beacons in the last ${HOURS} hours).`
         : `In the last ${HOURS} hours, AS${n.asn} (${n.name || "no name"}) made **${n.pages}** page requests, **${n.misses}** of them uncached (each an ISR write${n.peak < n.misses ? `; **${n.peak}** in its busiest ${WINDOW_HOURS} hours` : ""}), and sent **${n.beacons}** analytics beacons: its visitors don't run the site's script, so it's a scraper, not people.`,
-      `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge); if it keeps solving the challenge, it's moved to "${DENY_RULE}" (Deny). It's let in again after ${QUIET_DAYS} days without a request.`,
+      `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge); if it keeps solving the challenge, or goes on sweeping a day later, it's moved to "${DENY_RULE}" (Deny). It's let in again after ${QUIET_DAYS} days without a request.`,
       [
         `- **Not a scraper?** Add the label \`${LABEL.allowed}\` and close this issue: the next run takes it out of the rule and won't flag it again.`,
         `- Close it without the label to let it in now; it's flagged again if it comes back the same way.`,
@@ -364,6 +392,25 @@ if (ruleId) {
       [LABEL.denied],
     );
   }
+}
+
+// Challenged networks still sweeping a whole SWEEP_HOURS after their issue was opened: the challenge isn't stopping them
+// (their headless browsers solve it), so they're denied. One that can't solve it stops sweeping and stays challenged.
+for (const issue of open) {
+  const asn = asnOf(issue);
+  const n = asn && seen.find((s) => s.asn === asn);
+  if (!n || denied.has(asn) || NEVER.has(asn) || Date.now() - Date.parse(issue.created_at) < SWEEP_HOURS * 3600_000 || !sweeping(n.day)) continue;
+  console.log(`Denied: AS${asn} still sweeping while challenged (${n.day.misses} of ${n.day.pages} page requests uncached in ${SWEEP_HOURS} hours)`);
+  denied.add(asn);
+  await commentIssue(
+    issue,
+    [
+      `AS${asn} goes on through the site while challenged: in the last ${SWEEP_HOURS} hours it made ${n.day.pages} page requests, ${n.day.misses} of them uncached (${share(n.day)}). The challenge isn't stopping it, so it's now in the firewall rule "${DENY_RULE}" (Deny).`,
+      `Close this issue to let it in again; it's flagged and challenged again if it comes back the same way.`,
+      "_pipeline/tools/traffic-watch.mjs_",
+    ].join("\n\n"),
+    [LABEL.denied],
+  );
 }
 
 // Networks quiet for long enough. Only asked once an open issue is QUIET_DAYS old: the month of firewall hits is a heavy
