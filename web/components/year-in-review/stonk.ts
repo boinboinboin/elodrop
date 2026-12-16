@@ -97,13 +97,13 @@ export async function loadStonkSeason(client: SupabaseClient, year: number, nick
 }
 
 export async function loadStonkStock(client: SupabaseClient, year: number, playerId: number): Promise<StonkStock | null> {
-  const [from, to] = range(year);
-  const [own, count, best] = await Promise.all([
-    client.from("stonk_year_players").select("player_id, name, points, matches, rounds, best, picks, captains, rank").eq("year", year).eq("player_id", playerId).maybeSingle<StonkStockRow>(),
+  // The year's rounds with a squad only (the view leaves out those before the game opened), the best of them too
+  const [own, count] = await Promise.all([
+    client.from("stonk_year_players").select("player_id, name, points, matches, rounds, best, picks, captains, rank, best_round").eq("year", year).eq("player_id", playerId).maybeSingle<StonkStockRow & { best_round: string | null }>(),
     client.from("stonk_year_players").select("player_id", { count: "exact", head: true }).eq("year", year),
-    client.from("stonk_points").select("round, points").eq("player_id", playerId).gte("round", from).lte("round", to).gt("matches", 0).order("points", { ascending: false }).limit(1).maybeSingle<{ round: string; points: number }>(),
   ]);
   // Only a player who played in a round (the rest of the list is every pickable player, matches or not)
   if (!own.data || !own.data.matches) return null;
-  return { ...numbers(own.data), of: count.count ?? own.data.rank, bestRound: best.data ? { round: best.data.round, points: +best.data.points } : null };
+  const { best_round, ...row } = own.data;
+  return { ...numbers(row), of: count.count ?? row.rank, bestRound: best_round ? { round: best_round, points: +row.best } : null };
 }
