@@ -257,8 +257,8 @@ export const Clover = () => (
   </motion.svg>
 );
 
-/** A row of choices as small round chips, the picked one filled */
-export function Chips<T extends string>({ options, picked, onPick, label, d }: { options: { value: T; label: string }[]; picked: T; onPick: (value: T) => void; label: string; d: number }) {
+/** A row of choices as small round chips, the picked one filled: black on a light slide, white on a dark one (`light`, with the slide's own colour for the picked one's text) */
+export function Chips<T extends string>({ options, picked, onPick, label, d, light }: { options: { value: T; label: string }[]; picked: T; onPick: (value: T) => void; label: string; d: number; light?: string }) {
   return (
     <In d={d} className="flex flex-wrap gap-[1.4cqw]">
       <span className="sr-only">{label}</span>
@@ -268,7 +268,7 @@ export function Chips<T extends string>({ options, picked, onPick, label, d }: {
           type="button"
           onClick={() => onPick(o.value)}
           aria-pressed={o.value === picked}
-          className={`min-w-[9cqw] rounded-full border-2 border-black px-[2.4cqw] py-[0.8cqw] font-mono text-[max(13px,3.6cqw)] font-semibold transition-colors cursor-pointer ${o.value === picked ? "bg-black text-[#f5efe1]" : "hover:bg-black/10"}`}
+          className={`min-w-[9cqw] rounded-full border-2 px-[2.4cqw] py-[0.8cqw] font-mono text-[max(13px,3.6cqw)] font-semibold transition-colors cursor-pointer ${light ? `border-white ${o.value === picked ? `bg-white ${light}` : "hover:bg-white/15"}` : `border-black ${o.value === picked ? "bg-black text-[#f5efe1]" : "hover:bg-black/10"}`}`}
         >
           {o.label}
         </button>
@@ -328,3 +328,12 @@ export function StoryWait({ text, after }: { text: string; after?: ReactNode }) 
     </div>
   );
 }
+
+/** A stock chart climbing across the slide, behind the text (the EloStonk slides) */
+export const Ticker = () => (
+  <svg viewBox="0 0 200 100" className="pointer-events-none absolute inset-x-0 top-[22%] h-[40%] w-full opacity-25" preserveAspectRatio="none" aria-hidden="true">
+    <motion.path d="M0 85 L18 78 L30 82 L46 64 L58 70 L74 52 L88 58 L104 40 L118 46 L134 28 L150 34 L166 16 L182 20 L200 4" fill="none" stroke="#4ade80" strokeWidth={2} vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.2, ease: EASE, delay: 0.2 }} />
+  </svg>
+);
+/** The EloStonk slides' background: a trading screen's dark green */
+export const STONK = "bg-[radial-gradient(circle_at_80%_0%,#14532d,#06140c_60%)] text-white";

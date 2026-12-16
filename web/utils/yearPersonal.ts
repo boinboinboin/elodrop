@@ -4,7 +4,7 @@
 // before's numbers beside this year's. It's their own, so
 // it tells the whole year, falls and losses too, though it leads with the best of it.
 // app/api/players/[id]/year/[year] serves it; PersonalSlides.tsx plays it.
-import type { StoryPlayer } from "@/components/year-in-review/types";
+import { YEAR_METRICS, type StoryPlayer, type YearEveryone, type YearMetric } from "@/components/year-in-review/types";
 import type { Match, Player, Pool, Tournament } from "@/types";
 import type { BadgeView } from "@/utils/dashboard";
 import { type RatingClass, classOf } from "@/utils/classes";
@@ -41,8 +41,31 @@ export type PersonalBadge = BadgeView & {
 /** An event in a tournament: where they got to */
 export type PersonalPlacing = { tournament: string; className: string; pool: Pool };
 
-/** A year's matches in numbers */
-export type PersonalTotals = { matches: number; wins: number; tournaments: number; teamMatches: number; sets: number; points: number; opponents: number; days: number; threeSetters: number };
+/** A year's matches in numbers (`comebacks`: wins after losing the first set; `upsetWins`: wins with under an even chance) */
+export type PersonalTotals = { matches: number; wins: number; tournaments: number; teamMatches: number; sets: number; setsWon: number; points: number; pointsWon: number; opponents: number; days: number; threeSetters: number; comebacks: number; upsetWins: number };
+
+/** How they played a year, as shares: each discipline's wins, the three-setters', the tight sets' (won or lost by 2 points) and the points won */
+export type PersonalGame = {
+  pools: Partial<Record<Pool, { wins: number; matches: number }>>;
+  threeSetters: { wins: number; matches: number };
+  tightSets: { wins: number; sets: number };
+  points: { won: number; played: number };
+};
+
+/**
+ * Their rank in a count among all the year's players (any age, any club), and among those of their gender; the year
+ * before's too when they played then. 1 + the players with more, so a tie shares a rank.
+ */
+export type PersonalRank = {
+  metric: YearMetric;
+  value: number;
+  rank: number;
+  of: number;
+  gender: "M" | "K" | null;
+  genderRank: number | null;
+  genderOf: number | null;
+  last: { value: number; rank: number; of: number } | null;
+};
 
 export type PersonalStory = {
   year: number;
@@ -56,6 +79,10 @@ export type PersonalStory = {
   busiestDay: { day: string; matches: number; wins: number } | null;
   /** The share of the year's players who played fewer matches (0–1) */
   moreThan: number;
+  /** Their rank in each count among all the year's players (empty when the story has no one's counts) */
+  ranks: PersonalRank[];
+  /** How they played, this year and the year before (null: no match then) */
+  game: { now: PersonalGame; last: PersonalGame | null };
   /** Each discipline they played: its ratings at the year's start and end, its peak, ranks and the week-by-week line */
   pools: {
     pool: Pool;
@@ -95,7 +122,8 @@ export type PersonalStory = {
   badges: PersonalBadge[];
 };
 
-const parseScore = (s: string) => (s ? s.split(", ").map((x) => x.split("-").map(Number)).filter((x) => x.length === 2 && x.every(Number.isFinite)) : []);
+/** A score's sets, from their side; a set over 30 points is a typo and left out (as the pipeline's year story does) */
+const parseScore = (s: string) => (s ? s.split(", ").map((x) => x.split("-").map(Number)).filter((x) => x.length === 2 && x.every(Number.isFinite) && Math.max(...x) <= 30) : []);
 /** A tournament's name without the organiser twice ("Alta Alta Open") */
 const once = (name: string) => name.replace(/^(\S+) (?=\1( |$))/, "");
 /** An event's tournament: its name without the class in brackets, nor the organiser twice */
@@ -111,6 +139,33 @@ const mode = <T,>(values: T[]) => {
   return [...counts].sort((a, b) => b[1] - a[1])[0][0];
 };
 
+/** Their rank in every count, from everyone's counts (the year story's `everyone`); none when they're not in it */
+export function ranksOf(everyone: YearEveryone | null | undefined, id: number): PersonalRank[] {
+  const mine = everyone?.now[id];
+  if (!everyone || !mine) return [];
+  const gender = mine[0] === "M" || mine[0] === "K" ? mine[0] : null;
+  /** 1 + those with more, and how many there are (of one gender, if given) */
+  const place = (rows: Record<string, (string | number | null)[]>, i: number, value: number, only?: string) => {
+    let above = 0, of = 0;
+    for (const row of Object.values(rows)) {
+      if (only && row[0] !== only) continue;
+      of++;
+      if ((row[i] as number) > value) above++;
+    }
+    return { rank: above + 1, of };
+  };
+  const lastRow = everyone.last[id];
+  return YEAR_METRICS.flatMap((metric) => {
+    const i = everyone.metrics.indexOf(metric) + 1;
+    if (!i) return [];
+    const value = mine[i] as number;
+    const all = place(everyone.now, i, value);
+    const own = gender ? place(everyone.now, i, value, gender) : null;
+    const last = lastRow ? { value: lastRow[i] as number, ...place(everyone.last, i, lastRow[i] as number) } : null;
+    return [{ metric, value, ...all, gender, genderRank: own?.rank ?? null, genderOf: own?.of ?? null, last }];
+  });
+}
+
 export function personalStory(
   year: number,
   player: Player,
@@ -119,6 +174,7 @@ export function personalStory(
   matchCounts: number[],
   lastMatchCounts: number[] | null,
   badges: PersonalBadge[],
+  everyone?: YearEveryone | null,
 ): PersonalStory | null {
   const Y = String(year);
   const ofYear = (y: string) => {
@@ -143,26 +199,52 @@ export function personalStory(
   });
 
   // The numbers, this year's and the year before's
-  const numbers = (list: Match[]) => {
+  const numbers = (list: (Match & { pool: Pool })[]) => {
     const sets = list.map((m) => parseScore(m.score));
     const months = Array.from({ length: 12 }, () => 0);
     for (const m of list) months[+m.day.slice(5, 7) - 1]++;
+    const game: PersonalGame = { pools: {}, threeSetters: { wins: 0, matches: 0 }, tightSets: { wins: 0, sets: 0 }, points: { won: 0, played: 0 } };
+    let setsWon = 0, comebacks = 0;
+    list.forEach((m, i) => {
+      const s = sets[i];
+      const p = (game.pools[m.pool] ??= { wins: 0, matches: 0 });
+      p.matches++;
+      if (won(m)) p.wins++;
+      if (s.length === 3) {
+        game.threeSetters.matches++;
+        if (won(m)) game.threeSetters.wins++;
+      }
+      if (s.length > 1 && s[0][0] < s[0][1] && won(m)) comebacks++;
+      for (const [a, b] of s) {
+        if (a > b) setsWon++;
+        game.points.won += a;
+        game.points.played += a + b;
+        if (Math.abs(a - b) <= 2) {
+          game.tightSets.sets++;
+          if (a > b) game.tightSets.wins++;
+        }
+      }
+    });
     const totals: PersonalTotals = {
       matches: list.length,
       wins: list.filter(won).length,
       tournaments: new Set(list.map(tournamentId).filter(Boolean)).size,
       teamMatches: list.filter((m) => m.key?.startsWith("L")).length,
       sets: sets.reduce((a, s) => a + s.length, 0),
-      points: sets.reduce((a, s) => a + s.flat().reduce((x, y) => x + y, 0), 0),
+      setsWon,
+      points: game.points.played,
+      pointsWon: game.points.won,
       opponents: new Set(list.flatMap((m) => m.opponents.map((o) => o.id ?? o.name))).size,
       days: new Set(list.map((m) => m.day)).size,
       threeSetters: sets.filter((s) => s.length === 3).length,
+      comebacks,
+      upsetWins: list.filter((m) => won(m) && m.winChance < 0.5).length,
     };
-    return { totals, months, sets };
+    return { totals, months, sets, game };
   };
   /** The share of a year's players who played fewer matches */
   const share = (counts: number[], n: number) => (counts.length ? counts.filter((c) => c < n).length / counts.length : 0);
-  const { totals, months, sets } = numbers(all);
+  const { totals, months, sets, game } = numbers(all);
   const moreThan = share(matchCounts, totals.matches);
   const lastList = ofYear(String(year - 1));
   const lastNumbers = lastList.length ? numbers(lastList) : null;
@@ -293,6 +375,8 @@ export function personalStory(
     last,
     busiestDay: busiestDay ?? null,
     moreThan,
+    ranks: ranksOf(everyone, player.id),
+    game: { now: game, last: lastNumbers?.game ?? null },
     pools,
     upsets,
     bestWins,

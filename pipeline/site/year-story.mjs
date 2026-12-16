@@ -6,7 +6,9 @@
 // Usage: node site/year-story.mjs [--year 2026] [--force]   (after rate.mjs and upcoming.mjs)
 //   --year: that year, in or out of its window; --force: outside the window too
 //
-// data/year-story/<year>.json          the story (web/components/year-in-review/types.ts YearStory)
+// data/year-story/<year>.json          the story (web/components/year-in-review/types.ts YearStory); its `everyone`
+//                                      (every player's counts, for the personal story's ranks) is never served in
+//                                      the public story (web/app/api/year leaves it out)
 // data/year-story/<year>-waiting.json  the year's tournaments not over or without results on the site yet, by their
 //                                      last day: { tournaments: [{ name, startDate, endDate }] }. No time in it:
 //                                      the front page reads it, and is refreshed only when the list changes
@@ -41,10 +43,13 @@ const birth = J("birth-years.json");
 const players = new Map(J("players.json").map((p) => [p.id, p]));
 const clubs = J("clubs.json");
 const regionOfClub = new Map(clubs.map((c) => [c.name, c.region]));
-const age = (id) => (birth[id] ? +Y - birth[id] : null);
-// U13 and up: 11 or older this year (U11 and U9 left out); unknown birth year counts as adult
-const publicOk = (id) => age(id) === null || age(id) >= 11;
-const isJunior = (id) => age(id) !== null && age(id) < 19;
+const age = (id, year = Y) => (birth[id] ? +year - birth[id] : null);
+// U13 and up: 11 or older that year (U11 and U9 left out); unknown birth year counts as adult. publicOk and isJunior
+// are this year's (one argument, so they can be given to filter and every); *In for another year
+const publicOkIn = (id, year) => age(id, year) === null || age(id, year) >= 11;
+const isJuniorIn = (id, year) => age(id, year) !== null && age(id, year) < 19;
+const publicOk = (id) => publicOkIn(id, Y);
+const isJunior = (id) => isJuniorIn(id, Y);
 // The register has a few names with an escaped apostrophe ("Dell\\u0027Acqua"): decoded
 const name = (id) => (players.get(+id)?.name ?? `#${id}`).replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 const top = (arr, n, key, desc = true) => [...arr].sort((a, b) => (desc ? key(b) - key(a) : key(a) - key(b))).slice(0, n);
@@ -58,6 +63,7 @@ const LAST = String(+Y - 1);
 const unique = new Map(); // pool|key -> match (from the first player's side seen)
 const uniqueLast = new Map(); // the same, the year before (to compare with)
 const per = new Map(); // id -> { pools: { pool: [match, oldest first] }, last: { pool: matches the year before } }
+const perLast = new Map(); // id -> { pool: [match the year before, oldest first] }
 const firstEver = new Map();
 const years = new Map(); // id -> the years they played a match in
 const lastCount = new Map(); // id -> their matches the year before
@@ -77,7 +83,8 @@ for (const f of readdirSync(`${DATA}/matches`)) {
     const yr = all.filter((x) => x.day.startsWith(Y));
     const ly = all.filter((x) => x.day.startsWith(LAST));
     me.last[pool] = ly.length;
-    for (const x of ly) if (!uniqueLast.has(`${pool}|${x.key}`)) uniqueLast.set(`${pool}|${x.key}`, x);
+    if (ly.length) (perLast.get(id) ?? perLast.set(id, {}).get(id))[pool] = ly.slice().reverse();
+    for (const x of ly) if (!uniqueLast.has(`${pool}|${x.key}`)) uniqueLast.set(`${pool}|${x.key}`, { ...x, pool, me: id });
     if (!yr.length) continue;
     // The files list the newest first
     me.pools[pool] = yr.slice().reverse();
@@ -231,19 +238,60 @@ story.improved = POOLS.map((pool) => ({
 const allGain = POOLS.flatMap((p) => gains[p]).map((g) => g.gain).sort((a, b) => a - b);
 story.medianGain = allGain[Math.floor(allGain.length / 2)];
 
-// The busiest (U13+), seniors and juniors
-const busy = [...per]
-  .filter(([id]) => publicOk(id))
-  .map(([id, p]) => {
-    const all = Object.values(p.pools).flat();
-    return { id, matches: all.length, tournaments: new Set(all.map(tId).filter(Boolean)).size, days: new Set(all.map((m) => m.day)).size, opponents: new Set(all.flatMap((m) => m.opponents.map((o) => o.id))).size };
-  });
-story.busiest = Object.fromEntries(
-  [
-    ["seniors", busy.filter((b) => !isJunior(b.id))],
-    ["juniors", busy.filter((b) => isJunior(b.id))],
-  ].map(([k, list]) => [k, Object.fromEntries(["matches", "tournaments", "days", "opponents"].map((s) => [s, top(list, 5, (b) => b[s]).map((b) => ({ player: P(b.id), value: b[s] }))]))]),
+// Every player's counts in a year (their matches in every discipline): the busiest and the leaders of each (U13+),
+// seniors and juniors, this year and the year before's leaders; and everyone's (any age), for the personal story's
+// ranks among all the year's players (`everyone`, never served to the public story: web/app/api/year)
+const METRICS = ["matches", "wins", "sets", "setsWon", "pointsWon", "tournaments", "days", "opponents", "threeSetters", "comebacks", "points"];
+/** A player's counts from their matches (the scores from their side) */
+const counts = (all) => {
+  const c = Object.fromEntries(METRICS.map((k) => [k, 0]));
+  c.matches = all.length;
+  for (const m of all) {
+    const s = parseScore(m.score);
+    const won = m.result === 1;
+    if (won) c.wins++;
+    c.sets += s.length;
+    for (const [a, b] of s) {
+      if (a > b) c.setsWon++;
+      c.points += a + b;
+      c.pointsWon += a;
+    }
+    if (s.length === 3) c.threeSetters++;
+    if (won && s.length > 1 && s[0][0] < s[0][1]) c.comebacks++;
+  }
+  c.tournaments = new Set(all.map(tId).filter(Boolean)).size;
+  c.days = new Set(all.map((m) => m.day)).size;
+  c.opponents = new Set(all.flatMap((m) => m.opponents.map((o) => o.id))).size;
+  return c;
+};
+const countsNow = new Map([...per].map(([id, p]) => [id, counts(Object.values(p.pools).flat())]));
+const countsLast = new Map([...perLast].map(([id, pools]) => [id, counts(Object.values(pools).flat())]));
+const PUBLIC_METRICS = METRICS.filter((k) => k !== "points");
+const groups = (all, year) => {
+  const list = [...all].filter(([id]) => publicOkIn(id, year)).map(([id, c]) => ({ id, ...c }));
+  return [
+    ["seniors", list.filter((b) => !isJuniorIn(b.id, year))],
+    ["juniors", list.filter((b) => isJuniorIn(b.id, year))],
+  ];
+};
+story.busiest = Object.fromEntries(groups(countsNow, Y).map(([k, list]) => [k, Object.fromEntries(PUBLIC_METRICS.map((s) => [s, top(list, 5, (b) => b[s]).map((b) => ({ player: P(b.id), value: b[s] }))]))]));
+// The year before's leader of each, as they were then (their age that year)
+story.busiestLast = Object.fromEntries(
+  groups(countsLast, LAST).map(([k, list]) => [
+    k,
+    Object.fromEntries(
+      PUBLIC_METRICS.map((s) => {
+        const b = top(list, 1, (x) => x[s])[0];
+        return [s, b ? { player: { ...P(b.id), ...(isJuniorIn(b.id, LAST) ? { age: age(b.id, LAST) } : {}) }, value: b[s] } : null];
+      }),
+    ),
+  ]),
 );
+{
+  const gender = (id) => players.get(+id)?.gender ?? null;
+  const rows = (all) => Object.fromEntries([...all].map(([id, c]) => [id, [gender(id), ...METRICS.map((k) => c[k])]]));
+  story.everyone = { metrics: METRICS, now: rows(countsNow), last: rows(countsLast) };
+}
 {
   // Every player's matches this year, for the medians and the personal story's "more than X % of the players"
   // (percentiles, 0th to 100th)
@@ -545,6 +593,110 @@ const clubOf = (id) => players.get(id)?.club;
     if (r && scores.length >= 3) (clubsBy.get(r) ?? clubsBy.set(r, []).get(r)).push({ name: club, score: avg(scores) });
   }
   for (const r of story.regions.strongest) r.clubs = top(clubsBy.get(r.name) ?? [], 3, (c) => c.score).map((c) => c.name);
+}
+
+// ---------------------------------------------------------------- against the year before
+// Who played, what was played, and what grew: the players by gender and age, those back from the year before, the
+// Norwegian clubs with a player (by each player's club now), each discipline's matches and the share won as an upset
+// (under 25 %, as the tournaments' upsets count them); and the tournaments and clubs with the most players more than
+// the year before (only those that grew)
+{
+  const who = (ids, year) => {
+    const list = [...ids];
+    return {
+      men: list.filter((id) => players.get(id)?.gender === "M").length,
+      women: list.filter((id) => players.get(id)?.gender === "K").length,
+      juniors: list.filter((id) => isJuniorIn(id, year)).length,
+      seniors: list.filter((id) => !isJuniorIn(id, year)).length,
+      clubs: new Set(list.map(clubOf).filter((c) => c && !/\(/.test(c))).size,
+    };
+  };
+  const now = who(per.keys(), Y), last = who(perLast.keys(), LAST);
+  const lastList = [...uniqueLast.values()];
+  const upsetShare = (list) => {
+    const sc = list.filter((m) => parseScore(m.score).length && Number.isFinite(m.winChance));
+    return +(sc.filter((m) => (m.result === 1 ? m.winChance : 1 - m.winChance) < 0.25).length / sc.length).toFixed(3);
+  };
+  story.compare = {
+    pools: Object.fromEntries(POOLS.map((pool) => [pool, [matches.filter((m) => m.pool === pool).length, lastList.filter((m) => m.pool === pool).length]])),
+    players: Object.fromEntries(Object.keys(now).map((k) => [k, [now[k], last[k]]])),
+    returning: [...per.keys()].filter((id) => perLast.has(id)).length,
+    lastPlayers: perLast.size,
+    upsetShare: [upsetShare(matches), upsetShare(lastList)],
+  };
+  // A tournament's editions by its name without the year ("Alta Open 2026" and "Alta Open 2025"); a name held more
+  // than once a year is left out (which edition to compare with isn't known)
+  const editions = (byPlayer) => {
+    const t = new Map();
+    for (const [id, pools] of byPlayer)
+      for (const m of Object.values(pools).flat()) {
+        const k = tId(m) && eventName(m).toLowerCase().replace(/\b(19|20)\d{2}(\/\d{2,4})?\b/g, "").replace(/\s+/g, " ").trim();
+        if (!k) continue;
+        const e = t.get(k) ?? t.set(k, { name: eventName(m), ids: new Set(), players: new Set() }).get(k);
+        e.ids.add(tId(m));
+        e.players.add(id);
+      }
+    return new Map([...t].filter(([, e]) => e.ids.size === 1));
+  };
+  const tNow = editions([...per].map(([id, p]) => [id, p.pools])), tLast = editions(perLast);
+  const grew = [...tNow].filter(([k]) => tLast.has(k)).map(([k, e]) => ({ name: e.name, players: e.players.size, before: tLast.get(k).players.size }));
+  const clubCount = (ids) => {
+    const c = new Map();
+    for (const id of ids) {
+      const club = clubOf(id);
+      if (club && !/\(/.test(club)) c.set(club, (c.get(club) ?? 0) + 1);
+    }
+    return c;
+  };
+  const cNow = clubCount(per.keys()), cLast = clubCount(perLast.keys());
+  const clubsGrew = [...cNow].filter(([c]) => cLast.has(c)).map(([name, n]) => ({ name, players: n, before: cLast.get(name) }));
+  // The active players' demographics, each [this year, the year before]: by age group and gender (the register's;
+  // birth year known), the median age, the women's share and the ages from youngest to oldest (no names); and by
+  // region (their club's now): players, women and juniors
+  const AGES = [["u11", 0, 10], ["u13", 11, 12], ["u15", 13, 14], ["u17", 15, 16], ["u19", 17, 18], ["19", 19, 29], ["30", 30, 39], ["40", 40, 49], ["50", 50, 59], ["60", 60, 200]];
+  const demo = (ids, year) => {
+    const list = [...ids];
+    const ages = list.map((id) => age(id, year)).filter((a) => a !== null && a >= 4 && a <= 100).sort((x, y) => x - y);
+    const gendered = list.filter((id) => players.get(id)?.gender);
+    const regions = new Map();
+    for (const id of list) {
+      const r = regionOfClub.get(clubOf(id));
+      if (!r) continue;
+      const x = regions.get(r) ?? regions.set(r, { players: 0, women: 0, juniors: 0 }).get(r);
+      x.players++;
+      if (players.get(id)?.gender === "K") x.women++;
+      if (isJuniorIn(id, year)) x.juniors++;
+    }
+    return {
+      groups: AGES.map(([, lo, hi]) => ["M", "K"].map((g) => gendered.filter((id) => players.get(id).gender === g && age(id, year) !== null && age(id, year) >= lo && age(id, year) <= hi).length)),
+      median: ages[Math.floor(ages.length / 2)],
+      mean: +avg(ages).toFixed(1),
+      youngest: ages[0],
+      oldest: ages[ages.length - 1],
+      womenShare: +(gendered.filter((id) => players.get(id).gender === "K").length / gendered.length).toFixed(3),
+      regions,
+    };
+  };
+  const dNow = demo(per.keys(), Y), dLast = demo(perLast.keys(), LAST);
+  const pair = (k) => [dNow[k], dLast[k]];
+  story.demographics = {
+    ages: AGES.map(([key], i) => ({ key, men: [dNow.groups[i][0], dLast.groups[i][0]], women: [dNow.groups[i][1], dLast.groups[i][1]] })),
+    median: pair("median"),
+    mean: pair("mean"),
+    youngest: pair("youngest"),
+    oldest: pair("oldest"),
+    womenShare: pair("womenShare"),
+    regions: [...dNow.regions]
+      .map(([name, x]) => {
+        const l = dLast.regions.get(name) ?? { players: 0, women: 0, juniors: 0 };
+        return { name, players: [x.players, l.players], women: [x.women, l.women], juniors: [x.juniors, l.juniors] };
+      })
+      .sort((a, b) => b.players[0] - a.players[0]),
+  };
+  story.growth = {
+    tournaments: top(grew.filter((x) => x.players > x.before), 5, (x) => x.players - x.before),
+    clubs: top(clubsGrew.filter((x) => x.players > x.before), 5, (x) => x.players - x.before),
+  };
 }
 
 // Missed: the best of last year's combined rankings (men, women) who played no match this year (Norwegian club, U13+)

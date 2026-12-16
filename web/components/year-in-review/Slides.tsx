@@ -8,6 +8,7 @@
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
+import { ACCOUNTS } from "@/utils/account";
 import { SplitBar } from "@/components/head-to-head/SplitBar";
 import { Check, Share } from "@/components/SVG";
 import Link from "@/components/ui/Link";
@@ -17,9 +18,10 @@ import { useShare } from "@/components/ui/useShare";
 import { useI18n } from "@/messages/client";
 import type { Pool } from "@/types";
 import { ACCENT } from "@/utils/logo";
-import { BLUE, Body, Change, Chips, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
+import { BLUE, Body, Change, Chips, STONK, Ticker, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
 import Story, { type Slide } from "./Story";
-import type { Draw, LongMatch, Rivalry, StoryPlayer, StreakEnd, YearStory, YearWaiting } from "./types";
+import { atMost, loadStonkYear, type StonkStockRow, type StonkYear } from "./stonk";
+import { type Draw, type LongMatch, type Rivalry, type StoryPlayer, type StreakEnd, type YearMetric, type YearStory, type YearWaiting } from "./types";
 import YearGate from "./YearGate";
 
 // ---------------------------------------------------------------- the way to your own year
@@ -1189,21 +1191,414 @@ function Outro({ s, path }: { s: YearStory; path: string }) {
   );
 }
 
+
+/** The leaderboards' counts in three groups: what was played, what was won, and how widely */
+const BOARD_GROUPS: { key: "played" | "won" | "spread"; metrics: YearMetric[] }[] = [
+  { key: "played", metrics: ["matches", "sets", "threeSetters", "days"] },
+  { key: "won", metrics: ["wins", "setsWon", "pointsWon", "comebacks"] },
+  { key: "spread", metrics: ["tournaments", "opponents"] },
+];
+
+/**
+ * The year's leaderboards: seniors or juniors (the toggle by the title) and a count (the chips, in their groups), its
+ * leader in a card, the rest of the top 5 below (a tie shares its place), and who led it the year before
+ */
+function Leaderboards({ s }: { s: YearStory }) {
+  const { t, num } = useI18n();
+  const groups = BOARD_GROUPS.map((g) => ({ ...g, metrics: g.metrics.filter((m) => s.busiest.seniors[m]?.length) })).filter((g) => g.metrics.length);
+  const [metric, setMetric] = useState<YearMetric>(groups.some((g) => g.metrics.includes("wins")) ? "wins" : groups[0].metrics[0]);
+  const [group, setGroup] = useState<"seniors" | "juniors">("seniors");
+  const list = s.busiest[group][metric] ?? [];
+  const [hero, ...rest] = list;
+  // A tie shares its place: 1 + those with more
+  const place = (value: number) => list.filter((x) => x.value > value).length + 1;
+  const last = s.busiestLast?.[group]?.[metric];
+  return (
+    <Body>
+      <div className="flex items-center justify-between gap-3">
+        <In>
+          <Label>{t("year.leaderboards.kicker")}</Label>
+        </In>
+        <Chips light="text-[#00703f]" label={t("year.leaderboards.group")} d={0.1} picked={group} onPick={setGroup} options={(["seniors", "juniors"] as const).map((g) => ({ value: g, label: t(`year.busiest.${g}`) }))} />
+      </div>
+      <In d={0.05}>
+        <h2 className="mt-[2cqw] text-[8.5cqw] font-bold leading-[0.95]">{t("year.leaderboards.title")}</h2>
+      </In>
+      <div className="mt-[4cqw] flex flex-col gap-[2.5cqw]">
+        {groups.map((g, i) => (
+          <div key={g.key}>
+            <In d={0.2 + i * 0.08}>
+              <Label className="mb-[1cqw] text-lime-200">{t(`year.leaderboards.groups.${g.key}`)}</Label>
+            </In>
+            <Chips light="text-[#00703f]" label={t(`year.leaderboards.groups.${g.key}`)} d={0.25 + i * 0.08} picked={metric} onPick={setMetric} options={g.metrics.map((m) => ({ value: m, label: t(`year.leaderboards.chips.${m}`) }))} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto pt-[4cqw]" key={`${group}-${metric}`}>
+        {hero && (
+          <In d={0.5}>
+            <div className="rounded-2xl bg-white px-[4cqw] py-[3cqw] text-[#00703f]" aria-live="polite">
+              <p className="flex flex-wrap items-baseline gap-x-[3cqw]">
+                <span className="text-[14cqw] font-bold leading-[0.85] tabular-nums">{num(hero.value)}</span>
+                <span className={`${TEXT} italic`}>{t(`year.leaderboards.explain.${metric}`)}</span>
+              </p>
+              <p className="mt-[1.5cqw] text-[max(17px,5.4cqw)] leading-tight text-black">
+                <span className="mr-[2cqw] font-mono text-[0.8em] font-semibold">1.</span>
+                <Who p={hero.player} />
+              </p>
+            </div>
+          </In>
+        )}
+        <div className="mt-[2cqw]">
+          {rest.slice(0, 4).map((x, i) => (
+            <Row key={x.player.id} d={0.6 + i * 0.08} value={num(x.value)} className={i >= 2 ? TALL_ONLY : ""}>
+              <span className="mr-[2cqw] font-mono text-[0.85em] font-semibold">{place(x.value)}.</span>
+              <Who p={x.player} />
+            </Row>
+          ))}
+          {last && (
+            <Row d={1} label={t("year.leaderboards.lastLabel", { last: s.year - 1 })} value={num(last.value)} className="border-white/60">
+              <Who p={last.player} />
+            </Row>
+          )}
+        </div>
+      </div>
+    </Body>
+  );
+}
+
+/** Who played, against the year before: those back from it, then the players by gender and age, and the clubs */
+function WhoPlayed({ s, c, last }: { s: YearStory; c: NonNullable<YearStory["compare"]>; last: NonNullable<YearStory["lastYear"]> }) {
+  const { t, num, pct } = useI18n();
+  const whole = (x: number) => num(x);
+  const rows = (["men", "women", "juniors", "seniors", "clubs"] as const).map((k) => [k, ...c.players[k]] as const);
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.whoPlayed.kicker", { year: s.year, last: last.year })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.whoPlayed.title")}</h2>
+      </In>
+      <In d={0.3} className="mt-[5cqw]">
+        <p className="text-[22cqw] font-bold leading-[0.85] tabular-nums">{pct(c.returning / c.lastPlayers)}</p>
+        <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.whoPlayed.returning")}</p>
+        <p className={TEXT}>{t("year.whoPlayed.returningText", { count: num(c.returning), total: num(c.lastPlayers), last: last.year, year: s.year })}</p>
+      </In>
+      <div className="mt-auto pt-[4cqw]">
+        {rows.map(([key, now, before], i) => (
+          <VsRow key={key} d={0.8 + i * 0.1} label={t(`year.whoPlayed.${key}`)} now={now} before={before} show={whole} className={i >= 4 ? TALL_ONLY : ""} />
+        ))}
+      </div>
+    </Body>
+  );
+}
+
+/** What was played, against the year before: the sets, each discipline's matches, the share won as an upset */
+function WhatPlayed({ s, c, last }: { s: YearStory; c: NonNullable<YearStory["compare"]>; last: NonNullable<YearStory["lastYear"]> }) {
+  const { t, num, pct, pools, locale } = useI18n();
+  const whole = (x: number) => num(x);
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.whatPlayed.kicker", { year: s.year, last: last.year })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.whatPlayed.title")}</h2>
+      </In>
+      <In d={0.3} className="mt-[5cqw]">
+        <p className="flex flex-wrap items-baseline gap-x-[3cqw] text-[17cqw] font-bold leading-[0.85] tabular-nums">
+          <CountUp value={s.totals.sets} locale={locale} duration={1.6} />
+          <Change now={s.totals.sets} before={last.sets} className="text-[max(15px,5cqw)]" />
+        </p>
+        <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.whatPlayed.sets")}</p>
+        <p className={TEXT}>{t("year.lastYear.before", { last: last.year, value: num(last.sets) })}</p>
+      </In>
+      <div className="mt-auto pt-[4cqw]">
+        <In d={0.7}>
+          <Label>{t("year.whatPlayed.pools")}</Label>
+        </In>
+        {(Object.keys(c.pools) as Pool[]).map((pool, i) => (
+          <VsRow key={pool} d={0.8 + i * 0.1} label={pools[pool]} now={c.pools[pool][0]} before={c.pools[pool][1]} show={whole} />
+        ))}
+        <VsRow d={1.4} label={t("year.whatPlayed.upsets")} now={c.upsetShare[0]} before={c.upsetShare[1]} show={(x) => pct(x, 1)} change={false} className={TALL_ONLY} />
+      </div>
+    </Body>
+  );
+}
+
+/** The age pyramid's colours: men to the left, women to the right */
+const MEN = "#60a5fa";
+const WOMEN = "#f472b6";
+
+/**
+ * The active players' demographics against the year before: the median age, the women's share and the ages from
+ * youngest to oldest, then an age pyramid (men left, women right), the year before's as dashed outlines over it
+ */
+function Demographics({ s, d }: { s: YearStory; d: NonNullable<YearStory["demographics"]> }) {
+  const { t, num, pct } = useI18n();
+  const last = s.year - 1;
+  const most = Math.max(...d.ages.flatMap((g) => [...g.men, ...g.women]), 1);
+  const width = (n: number) => `${(n / most) * 100}%`;
+  const facts = [
+    [num(d.median[0]), t("year.demographics.median"), num(d.median[1])],
+    [pct(d.womenShare[0], 1), t("year.demographics.womenShare"), pct(d.womenShare[1], 1)],
+    [`${d.youngest[0]}–${d.oldest[0]}`, t("year.demographics.range"), `${d.youngest[1]}–${d.oldest[1]}`],
+  ] as const;
+  /** One side's bar: this year's filled, the year before's a dashed outline, growing out from the middle */
+  const bar = (now: number, before: number, color: string, side: "left" | "right", i: number) => (
+    <span className={`relative flex h-full flex-1 ${side === "left" ? "justify-end" : ""}`}>
+      <motion.span className="h-full rounded-[0.6cqw]" style={{ width: width(now), background: color, transformOrigin: side === "left" ? "right" : "left" }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, ease: EASE, delay: 0.8 + i * 0.05 }} />
+      <span className={`absolute inset-y-0 rounded-[0.6cqw] border-2 border-dashed border-white ${side === "left" ? "right-0" : "left-0"}`} style={{ width: width(before) }} />
+    </span>
+  );
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.demographics.kicker", { year: s.year, last })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.demographics.title")}</h2>
+      </In>
+      <div className="mt-[4cqw] grid grid-cols-3 gap-[3cqw]">
+        {facts.map(([value, label, before], i) => (
+          <In key={label} d={0.2 + i * 0.12}>
+            <p className="text-[9cqw] font-bold leading-[0.9] tabular-nums">{value}</p>
+            <p className="text-[max(13px,3.6cqw)] leading-tight italic">{label}</p>
+            <p className="font-mono text-[max(12px,3.2cqw)]">{t("year.demographics.before", { last, value: before })}</p>
+          </In>
+        ))}
+      </div>
+      {/* The pyramid takes the height that's left: the oldest on top */}
+      <In d={0.6} className="mt-[4cqw] flex min-h-[40cqw] flex-1 flex-col">
+        <div className={`mb-[1.5cqw] flex justify-between ${LABEL}`}>
+          <span style={{ color: MEN }}>← {t("year.demographics.men")}</span>
+          <span>{t("year.demographics.dashed", { last })}</span>
+          <span style={{ color: WOMEN }}>{t("year.demographics.women")} →</span>
+        </div>
+        <div className="flex flex-1 flex-col gap-[0.8cqw]" role="img" aria-label={t("year.demographics.title")}>
+          {[...d.ages].reverse().map((g, i) => (
+            <div key={g.key} className="flex min-h-0 flex-1 items-center gap-[1.5cqw]">
+              <span className="w-[9cqw] shrink-0 text-right font-mono text-[max(11px,3cqw)] tabular-nums">{num(g.men[0])}</span>
+              {bar(g.men[0], g.men[1], MEN, "left", i)}
+              <span className="w-[13cqw] shrink-0 text-center font-mono text-[max(11px,3cqw)] font-semibold leading-none whitespace-nowrap">{t(`year.demographics.groups.${g.key}`)}</span>
+              {bar(g.women[0], g.women[1], WOMEN, "right", i)}
+              <span className="w-[9cqw] shrink-0 font-mono text-[max(11px,3cqw)] tabular-nums">{num(g.women[0])}</span>
+            </div>
+          ))}
+        </div>
+      </In>
+      <In d={1.4} className={TALL_ONLY}>
+        <p className="mt-[3cqw] text-[max(13px,3.6cqw)] leading-snug">{t("year.demographics.note")}</p>
+      </In>
+    </Body>
+  );
+}
+
+/**
+ * Where the players play: a map of Norway, each region shaded by its players (the most lightest), its change since the
+ * year before on it; a tap on a region shows its players, women and juniors against the year before
+ */
+function WhereTheyPlay({ s, d }: { s: YearStory; d: NonNullable<YearStory["demographics"]> }) {
+  const { t, num } = useI18n();
+  const last = s.year - 1;
+  const list = d.regions;
+  const [picked, setPicked] = useState(list[0].name);
+  const region = list.find((r) => r.name === picked) ?? list[0];
+  /** The change in percent, rounded ("+7 %"), none for a region with no players the year before */
+  const change = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : null);
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.whereTheyPlay.kicker", { year: s.year, last })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.whereTheyPlay.title")}</h2>
+      </In>
+      <In d={0.2}>
+        <p className={`mt-[2cqw] ${LABEL}`}>{t("year.whereTheyPlay.legend", { last })}</p>
+      </In>
+      <In d={0.3} className="mt-[2cqw] min-h-[40cqw] flex-1">
+        <NorwayMap
+          regions={list.map((r, i) => ({ name: r.name, fill: RANK_SHADES[i] ?? RANK_SHADES[RANK_SHADES.length - 1] }))}
+          picked={region.name}
+          onPick={setPicked}
+          appear={0.4}
+          badge={(r, i, on) => {
+            const x = list[i];
+            const c = change(x.players[0], x.players[1]);
+            return (
+              <motion.button
+                type="button"
+                onClick={() => setPicked(r.name)}
+                aria-label={`${regionKey(r.name)}: ${num(x.players[0])}`}
+                className={`whitespace-nowrap rounded-full px-[1.6cqw] py-[0.4cqw] font-mono text-[max(11px,3cqw)] font-bold shadow-md cursor-pointer ${on ? "bg-black text-amber-300" : "bg-white text-black"}`}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 16, delay: 1.2 + i * 0.08 }}
+              >
+                {c === null ? num(x.players[0]) : `${c > 0 ? "+" : c < 0 ? "−" : "±"}${Math.abs(c)}`}
+              </motion.button>
+            );
+          }}
+        />
+      </In>
+      <In d={1} className="mt-[3cqw]">
+        <div className="rounded-2xl bg-white px-[4cqw] py-[3cqw] text-black" aria-live="polite">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="min-w-0 text-[max(17px,5.4cqw)] font-bold leading-tight">{regionKey(region.name)}</p>
+            <p className="shrink-0 font-mono text-[max(17px,5.4cqw)] font-bold tabular-nums">
+              {num(region.players[0])} <span className="text-[0.7em] font-normal">{t("year.whereTheyPlay.players")}</span>
+            </p>
+          </div>
+          <p className="text-[max(14px,3.8cqw)] leading-snug">
+            {t("year.whereTheyPlay.vs", { last, value: num(region.players[1]) })}
+            <Change now={region.players[0]} before={region.players[1]} className="ml-[2cqw] font-mono" />
+          </p>
+          <p className="text-[max(14px,3.8cqw)] leading-snug">
+            {t("year.whereTheyPlay.women")} {num(region.women[0])} ({t("year.whereTheyPlay.vs", { last, value: num(region.women[1]) })}) · {t("year.whereTheyPlay.juniors")} {num(region.juniors[0])} ({t("year.whereTheyPlay.vs", { last, value: num(region.juniors[1]) })})
+          </p>
+        </div>
+      </In>
+      <In d={1.3} className={TALL_ONLY}>
+        <p className="mt-[2cqw] text-[max(13px,3.6cqw)] leading-snug">{t("year.whereTheyPlay.note", { last })}</p>
+        <p className="mt-[1cqw] text-right font-mono text-[max(11px,3cqw)]">{t("year.regions.credit")}</p>
+      </In>
+    </Body>
+  );
+}
+
+/** The tournaments and clubs that grew the most since the year before */
+function Growth({ s, g }: { s: YearStory; g: NonNullable<YearStory["growth"]> }) {
+  const { t, num } = useI18n();
+  const rows = (list: { name: string; players: number; before: number }[]) => list.slice(0, 5).map((x) => ({ key: x.name, name: x.name, sub: t("year.growth.players", { before: num(x.before), count: num(x.players) }), value: `+${num(x.players - x.before)}` }));
+  return (
+    <FrontPage s={s} title={t("year.growth.title")} note={t("year.growth.note", { year: s.year, last: s.year - 1 })}>
+      {g.tournaments.length > 0 && <Headline title={t("year.growth.tournaments")} d={0.3} rows={rows(g.tournaments)} />}
+      {g.clubs.length > 0 && <Headline title={t("year.growth.clubs")} d={0.7} rows={rows(g.clubs)} />}
+    </FrontPage>
+  );
+}
+
+/** The year's EloStonk managers: the top of the year's table, how many played, the best single round */
+function StonkManagers({ x }: { x: StonkYear }) {
+  const { t, plural, num, date } = useI18n();
+  const [hero, ...rest] = x.managers;
+  return (
+    <>
+      <Ticker />
+      <Body>
+        <In>
+          <Label className="text-green-300">{t("year.stonk.kicker", { year: x.year })}</Label>
+          <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.stonk.managersTitle")}</h2>
+        </In>
+        <In d={0.4} className="mt-[6cqw]">
+          <p className="break-words text-[max(24px,10cqw)] font-bold leading-[0.95]">{hero.nickname}</p>
+          <p className="mt-[2cqw] flex items-baseline gap-[2cqw]">
+            <span className="text-[13cqw] font-bold leading-none text-green-300 tabular-nums">
+              <CountUp value={hero.points} format={(n) => num(n, 1)} duration={1.6} />
+            </span>
+            <span className={`${TEXT} italic`}>{t("year.stonk.points")}</span>
+          </p>
+        </In>
+        <div className="mt-auto pt-[4cqw]">
+          {rest.map((m, i) => (
+            <Row key={m.nickname} d={0.9 + i * 0.1} value={num(m.points, 1)} className={i >= 3 ? TALL_ONLY : ""}>
+              <span className="mr-[2cqw] font-mono text-[0.85em] font-semibold">{m.rank}.</span>
+              <span className="break-words font-semibold">{m.nickname}</span>
+            </Row>
+          ))}
+          <In d={1.4}>
+            <p className={`border-t-2 border-white/40 pt-[2cqw] ${TEXT}`}>
+              {plural("year.stonk.managers", x.count, { year: x.year })}
+              {x.bestRound && (
+                <>
+                  {" "}
+                  <span className="font-semibold">{t("year.stonk.bestRound")}:</span> {t("year.stonk.bestRoundText", { name: x.bestRound.nickname, points: num(x.bestRound.points, 1), day: date(x.bestRound.round, "dayMonthLong") })}
+                </>
+              )}
+            </p>
+            {x.year === 2026 && <p className={`mt-[1.5cqw] text-[max(14px,3.8cqw)] leading-snug ${TALL_ONLY}`}>{t("year.stonk.first")}</p>}
+          </In>
+        </div>
+      </Body>
+    </>
+  );
+}
+
+/** A stock as a player in the story (no club in the game's list) */
+const stock = (p: StonkStockRow): StoryPlayer => ({ id: p.player_id, name: p.name ?? `#${p.player_id}`, club: null });
+
+/** The year's best EloStonk stocks: the players who earned the most, then the most picked and the most captained */
+function StonkPlayers({ x }: { x: StonkYear }) {
+  const { t, plural, num } = useI18n();
+  const [hero, ...rest] = x.players;
+  return (
+    <>
+      <Ticker />
+      <Body>
+        <In>
+          <Label className="text-green-300">{t("year.stonk.kicker", { year: x.year })}</Label>
+          <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.stonk.playersTitle")}</h2>
+          <p className={`mt-[1.5cqw] ${TEXT} italic`}>{t("year.stonk.playersLead")}</p>
+        </In>
+        <In d={0.4} className="mt-[5cqw]">
+          <p className="text-[19cqw] font-bold leading-[0.85] text-green-300 tabular-nums">
+            +<CountUp value={hero.points} format={(n) => num(n, 1)} duration={1.6} />
+          </p>
+          <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.stonk.pointsUnit", { year: x.year })}</p>
+          <Who p={stock(hero)} className="mt-[2cqw] block text-[max(20px,7cqw)] leading-tight" />
+        </In>
+        <div className="mt-auto pt-[4cqw]">
+          {rest.map((p, i) => (
+            <Row key={p.player_id} d={0.9 + i * 0.1} value={`+${num(p.points, 1)}`} className={i >= 2 ? TALL_ONLY : ""}>
+              <span className="mr-[2cqw] font-mono text-[0.85em] font-semibold">{i + 2}.</span>
+              <Who p={stock(p)} />
+            </Row>
+          ))}
+          {(x.picked || x.captained) && (
+            <In d={1.4}>
+              <div className={`space-y-[1cqw] border-t-2 border-white/40 pt-[2cqw] ${TEXT}`}>
+                {x.picked && (
+                  <p>
+                    <span className="font-semibold">{t("year.stonk.picked")}:</span> {plural("year.stonk.pickedText", x.picked.picks, { name: stock(x.picked).name })}
+                  </p>
+                )}
+                {x.captained && (
+                  <p>
+                    <span className="font-semibold">{t("year.stonk.captained")}:</span> {plural("year.stonk.captainedText", x.captained.captains, { name: stock(x.captained).name })}
+                  </p>
+                )}
+              </div>
+            </In>
+          )}
+        </div>
+      </Body>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- the order
 
 
-/** The story's slides, in order; `path` is the story's own address (without the language) */
-export function yearSlides(s: YearStory, path: string): Slide[] {
+/** The story's slides, in order; `path` is the story's own address (without the language); `stonk` the year's EloStonk (none: its slides left out) */
+export function yearSlides(s: YearStory, path: string, stonk: StonkYear | null = null): Slide[] {
   return [
     { key: "intro", className: "bg-black text-white", content: <Intro s={s} /> },
     { key: "numbers", className: "bg-[#f97316] text-black", content: <Numbers s={s} /> },
     ...(s.lastYear ? [{ key: "last-year", className: "bg-[#fdba74] text-black", content: <LastYear s={s} last={s.lastYear} /> }] : []),
+    ...(s.lastYear && s.compare
+      ? [
+          { key: "who-played", className: "bg-[#fed7aa] text-black", content: <WhoPlayed s={s} c={s.compare} last={s.lastYear} /> },
+          { key: "what-played", className: "bg-[#fdba74] text-black", content: <WhatPlayed s={s} c={s.compare} last={s.lastYear} /> },
+        ]
+      : []),
+    ...(s.demographics
+      ? [
+          { key: "demographics", className: "bg-[radial-gradient(circle_at_20%_0%,#3730a3,#1e1b4b_60%)] text-white", content: <Demographics s={s} d={s.demographics} /> },
+          ...(s.demographics.regions.length ? [{ key: "where-they-play", className: OCEAN, content: <WhereTheyPlay s={s} d={s.demographics} /> }] : []),
+        ]
+      : []),
+    ...(s.growth && (s.growth.tournaments.length || s.growth.clubs.length) ? [{ key: "growth", className: "bg-[#f5efe1] text-black", content: <Growth s={s} g={s.growth} /> }] : []),
     { key: "missing", className: "bg-[#334155] text-white", content: <Missing s={s} /> },
     { key: "moments", className: BLUE, content: <Moments s={s} /> },
     { key: "longest", className: BLUE, content: <Longest s={s} part="spring" /> },
     { key: "longest-15", className: BLUE, content: <Longest s={s} part="autumn" /> },
     { key: "busiest", className: "bg-[#00703f] text-white", content: <Busiest s={s} metric="matches" /> },
     { key: "tournaments-played", className: "bg-[#00703f] text-white", content: <Busiest s={s} metric="tournaments" /> },
+    ...(s.busiest.seniors.wins ? [{ key: "leaderboards", className: "bg-[#00703f] text-white", content: <Leaderboards s={s} /> }] : []),
     { key: "improved-seniors", className: "bg-[#0a0a0a] text-white", content: <Improved s={s} group="seniors" /> },
     { key: "improved-juniors", className: "bg-[#a3e635] text-[#0a1a05]", content: <Improved s={s} group="juniors" /> },
     { key: "newcomers", className: PURPLE, content: <Newcomers s={s} /> },
@@ -1222,6 +1617,12 @@ export function yearSlides(s: YearStory, path: string): Slide[] {
     { key: "regions", className: OCEAN, content: <Regions s={s} /> },
     { key: "clubs-busiest", className: OCEAN, content: <ClubsBusiest s={s} /> },
     { key: "clubs-improved", className: OCEAN, content: <ClubsImproved s={s} /> },
+    ...(stonk
+      ? [
+          { key: "stonk-managers", className: STONK, content: <StonkManagers x={stonk} /> },
+          ...(stonk.players.length ? [{ key: "stonk-players", className: STONK, content: <StonkPlayers x={stonk} /> }] : []),
+        ]
+      : []),
     { key: "number-one", className: "bg-[#0a0a0a] text-white", content: <NumberOne s={s} /> },
     { key: "outro", className: "bg-linear-to-b from-[#f97316] to-[#ec4899] text-black", content: <Outro s={s} path={path} /> },
   ];
@@ -1231,20 +1632,25 @@ export function yearSlides(s: YearStory, path: string): Slide[] {
 /** The story, read from /api/year/<year> once it's open (not in the page, so it can't be read before) */
 function PublicYear({ year, path }: { year: number; path: string }) {
   const { t, href } = useI18n();
-  // undefined: being read; null: couldn't be (not open yet by the server's clock, or offline)
-  const [story, setStory] = useState<YearStory | null>();
+  const { load } = useAccount();
+  // undefined: being read; null: couldn't be (not open yet by the server's clock, or offline). The year's EloStonk is
+  // read with it, from the game's database (null: none, or it didn't answer in time; its slides are left out)
+  const [read, setRead] = useState<{ story: YearStory | null; stonk: StonkYear | null }>();
   useEffect(() => {
     let gone = false;
-    fetch(`/api/year/${year}`)
+    const story = fetch(`/api/year/${year}`)
       .then((r) => (r.ok ? (r.json() as Promise<YearStory>) : null))
-      .catch(() => null)
-      .then((s) => {
-        if (!gone) setStory(s);
-      });
+      .catch(() => null);
+    // Only once the story's there (not before it opens), and only where the site has accounts
+    const stonk = story.then((s) => (s && ACCOUNTS ? atMost(load().then((client) => loadStonkYear(client, year))) : null));
+    void Promise.all([story, stonk]).then(([s, x]) => {
+      if (!gone) setRead({ story: s, stonk: x });
+    });
     return () => {
       gone = true;
     };
-  }, [year]);
+  }, [year, load]);
+  const story = read?.story;
   if (story === undefined) return <StoryWait text={t("year.loading")} />;
   if (story === null)
     return (
@@ -1257,7 +1663,7 @@ function PublicYear({ year, path }: { year: number; path: string }) {
         }
       />
     );
-  return <Story slides={yearSlides(story, path)} closeHref={href("/")} label={t("year.name", { year })} />;
+  return <Story slides={yearSlides(story, path, read?.stonk ?? null)} closeHref={href("/")} label={t("year.name", { year })} />;
 }
 
 export default function YearInReview({ year, path, waiting }: { year: number; path: string; waiting: YearWaiting | null }) {

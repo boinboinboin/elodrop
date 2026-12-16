@@ -8,6 +8,18 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.11 (2026-12-16)
+
+- The Elodrop Recap has more to show:
+  - Leaderboards: pick a count (matches, wins, sets, sets won, points won, tournaments, days on court, opponents, three-setters or comebacks) and seniors or juniors to see the year's top 5, with who led it the year before.
+  - More against the year before: who played (the share of last year's players who came back, men, women, juniors, seniors and clubs), what was played (sets, each discipline's matches, the share won by the underdog), and the tournaments and clubs that grew the most.
+  - Who the players are: an age pyramid of the year's players, men and women, with the year before's dashed over it, the median age, the share of women and the youngest and oldest ages; and a map of where they play, each region's players and their change since the year before, with its women and juniors.
+  - EloStonk's year: the top managers, the year's best round, and the players who earned the managers the most, with the most picked and the most captained.
+- Your own Recap has more too:
+  - You vs Norway: your rank in each count among everyone who played that year, and among the men or the women, with your rank the year before.
+  - Your game against the year before: the share of points you won, your wins in each discipline, the three-setters and the tight sets. "You against you" also counts sets, sets won and points won.
+  - Your EloStonk year as a manager (your points, place, best round and best buy), and your year as a stock: the points you'd have earned a manager and how often you were picked.
+
 ## v1.40.10 (2026-12-16)
 
 - EloStonk: no Thursday reminder before a round without matches (no tournament and no team match that week, as at Christmas and New Year).

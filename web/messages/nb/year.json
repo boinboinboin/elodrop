@@ -225,6 +225,139 @@
     },
     "took": "Overtok etter {weeks} uker med {name} på toppen"
   },
+  "leaderboards": {
+    "kicker": "Topplistene",
+    "title": "Hvem gjorde mest?",
+    "metric": "Liste",
+    "group": "Gruppe",
+    "metrics": {
+      "matches": "Kamper",
+      "wins": "Seire",
+      "sets": "Sett",
+      "setsWon": "Sett vunnet",
+      "pointsWon": "Poeng vunnet",
+      "tournaments": "Turneringer",
+      "days": "Dager",
+      "opponents": "Motstandere",
+      "threeSetters": "Tresettere",
+      "comebacks": "Snuoperasjoner"
+    },
+    "explain": {
+      "matches": "kamper spilt, i alle grener",
+      "wins": "kamper vunnet",
+      "sets": "sett spilt",
+      "setsWon": "sett vunnet",
+      "pointsWon": "poeng vunnet, i alle settene",
+      "tournaments": "turneringer spilt",
+      "days": "dager med minst én kamp",
+      "opponents": "ulike motstandere",
+      "threeSetters": "kamper som gikk til tre sett",
+      "comebacks": "seire etter tapt første sett"
+    },
+    "groups": {
+      "played": "Spilt",
+      "won": "Vunnet",
+      "spread": "Bredde"
+    },
+    "chips": {
+      "matches": "Kamper",
+      "sets": "Sett",
+      "threeSetters": "3 sett",
+      "days": "Dager",
+      "wins": "Kamper",
+      "setsWon": "Sett",
+      "pointsWon": "Poeng",
+      "comebacks": "Snudd",
+      "tournaments": "Turneringer",
+      "opponents": "Motstandere"
+    },
+    "lastLabel": "Ledet i {last}"
+  },
+  "whoPlayed": {
+    "kicker": "{year} mot {last}",
+    "title": "Hvem spilte?",
+    "returning": "av fjorårets spillere kom tilbake",
+    "returningText": "{count} av {total} som spilte i {last}, spilte igjen i {year}.",
+    "men": "Menn",
+    "women": "Kvinner",
+    "juniors": "Juniorer (under 19)",
+    "seniors": "Seniorer",
+    "clubs": "Norske klubber med spillere"
+  },
+  "whatPlayed": {
+    "kicker": "{year} mot {last}",
+    "title": "Hva ble spilt?",
+    "sets": "sett spilt",
+    "pools": "Kamper i hver gren",
+    "upsets": "Vunnet av underdogen (under 25 %)"
+  },
+  "demographics": {
+    "kicker": "{year} mot {last}",
+    "title": "Hvem er spillerne?",
+    "median": "medianalder",
+    "womenShare": "kvinner",
+    "range": "år, yngst til eldst",
+    "before": "{last}: {value}",
+    "men": "Menn",
+    "women": "Kvinner",
+    "dashed": "stiplet: {last}",
+    "groups": {
+      "u11": "0–10",
+      "u13": "11–12",
+      "u15": "13–14",
+      "u17": "15–16",
+      "u19": "17–18",
+      "19": "19–29",
+      "30": "30–39",
+      "40": "40–49",
+      "50": "50–59",
+      "60": "60+"
+    },
+    "note": "Alle med minst én kamp, etter alderen det året. Uten kjent fødselsår eller kjønn er de ikke med i pyramiden."
+  },
+  "whereTheyPlay": {
+    "kicker": "{year} mot {last}",
+    "title": "Hvor spiller de?",
+    "legend": "Endring i spillere fra {last}, i %",
+    "players": "spillere",
+    "women": "Kvinner",
+    "juniors": "Juniorer",
+    "vs": "{last}: {value}",
+    "note": "Spillerne i hver krets etter klubben de har nå, med endringen fra {last}. Trykk på en krets."
+  },
+  "growth": {
+    "kicker": "Vekst",
+    "title": "Flere enn i fjor",
+    "tournaments": "Turneringene som vokste mest",
+    "clubs": "Klubbene som vokste mest",
+    "players": "{before} → {count} spillere",
+    "note": "Spillere i {year} mot {last}. Turneringene etter navnet uten årstall, klubbene etter klubben spillerne har nå."
+  },
+  "stonk": {
+    "kicker": "EloStonk {year}",
+    "managersTitle": "Årets managere",
+    "points": "poeng",
+    "managers": {
+      "one": "{count} manager spilte EloStonk i {year}.",
+      "other": "{count} managere spilte EloStonk i {year}."
+    },
+    "first": "EloStonk startet i november: dette var den aller første sesongen.",
+    "bestRound": "Årets beste runde",
+    "bestRoundText": "{name}: {points} poeng i runden fra {day}.",
+    "playersTitle": "Årets aksjer",
+    "playersLead": "Spillerne som ga managerne flest poeng",
+    "picked": "Oftest i troppen",
+    "pickedText": {
+      "one": "{name}, valgt {count} gang",
+      "other": "{name}, valgt {count} ganger"
+    },
+    "captained": "Oftest kaptein",
+    "captainedText": {
+      "one": "{name}, kaptein {count} gang",
+      "other": "{name}, kaptein {count} ganger"
+    },
+    "pointsUnit": "EloStonk-poeng i {year}"
+  },
   "outro": {
     "title": "Det var {year}.",
     "lead": "Vi ses på banen i {next}.",
@@ -270,7 +403,12 @@
       "opponents": "Ulike motstandere",
       "days": "Dager på banen",
       "threeSetters": "Kamper til tre sett",
-      "moreThan": "Andel spillere med færre kamper enn deg"
+      "moreThan": "Andel spillere med færre kamper enn deg",
+      "sets": "Sett",
+      "setsWon": "Sett vunnet",
+      "pointsWon": "Poeng vunnet",
+      "comebacks": "Snuoperasjoner",
+      "upsetWins": "Seire som underdog"
     },
     "numbers": {
       "kicker": "Året ditt i tall",
@@ -394,6 +532,58 @@
       "level": "Nivå {level}",
       "next": "Neste nivå: {title}, ved {level}",
       "top": "Høyeste nivå nådd!"
+    },
+    "ranks": {
+      "kicker": "Du mot Norge",
+      "rank": "nr. {rank}",
+      "of": "av {count} spillere i {year}",
+      "ofM": "nr. {rank} av {count} menn",
+      "ofK": "nr. {rank} av {count} kvinner",
+      "value": "{value} {what}",
+      "last": "{last}: nr. {rank} av {count}",
+      "pick": "Trykk på en liste for å se plassen din",
+      "top": "Topp {pct} i Norge"
+    },
+    "game": {
+      "kicker": "{year} mot {last}",
+      "title": "Spillet ditt",
+      "pointsShare": "av poengene vant du",
+      "winShare": "Andel vunnet",
+      "threeSetters": "Tresettere vunnet",
+      "tightSets": "Tette sett vunnet (avgjort med 2)"
+    },
+    "stonk": {
+      "seasonKicker": "Din EloStonk {year}",
+      "points": "poeng",
+      "rank": "nr. {rank} av {count} managere",
+      "rounds": {
+        "one": "{count} runde spilt",
+        "other": "{count} runder spilt"
+      },
+      "best": "Beste runde",
+      "bestText": "{points} poeng i runden fra {day}",
+      "bestRank": "nr. {rank} den runden",
+      "bestPick": "Beste kjøp",
+      "bestPickText": "{points} poeng til deg",
+      "captained": {
+        "one": "kaptein {count} gang",
+        "other": "kaptein {count} ganger"
+      },
+      "stockKicker": "Du som aksje",
+      "stockTitle": "Kursen din i {year}",
+      "stockPoints": "EloStonk-poeng",
+      "stockRank": "nr. {rank} av {count} spillere i EloStonk",
+      "picks": {
+        "one": "Valgt i en tropp {count} gang",
+        "other": "Valgt i en tropp {count} ganger"
+      },
+      "captains": {
+        "one": "kaptein {count} gang",
+        "other": "kaptein {count} ganger"
+      },
+      "noPicks": "Ingen hadde deg i troppen i år. Kanskje neste år?",
+      "stockBest": "Beste runde: {points} poeng, runden fra {day}",
+      "note": "Poengene du ville gitt en manager, runde for runde, med alle kampene dine."
     },
     "outro": {
       "title": "Det var ditt {year}.",
