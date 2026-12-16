@@ -25,7 +25,36 @@ export type YearStory = {
   /** `weeks`: the first's rating week by week through the year (from the last week of the year before) */
   improved: { pool: Pool; seniors: Ranked<{ before: number; after: number; weeks?: number[] }>; juniors: Ranked<{ before: number; after: number; weeks?: number[] }> }[];
   medianGain: number;
-  busiest: Record<"seniors" | "juniors", Record<"matches" | "tournaments" | "days" | "opponents", Ranked<{ value: number }>>>;
+  /** Each count's top 5, seniors and juniors (a story made before the other counts were added has only matches, tournaments, days and opponents) */
+  busiest: Record<"seniors" | "juniors", Record<"matches" | "tournaments" | "days" | "opponents", Ranked<{ value: number }>> & Partial<Record<YearMetric, Ranked<{ value: number }>>>>;
+  /** The year before's leader of each count (their age then) */
+  busiestLast?: Record<"seniors" | "juniors", Partial<Record<YearMetric, { player: StoryPlayer; value: number } | null>>>;
+  /** Against the year before, [this year, the year before]: each discipline's matches, the players (by gender, juniors and seniors, the Norwegian clubs with a player), those back from the year before (of `lastPlayers`), and the share of matches won as an upset (under 25 %) */
+  compare?: {
+    pools: Record<Pool, [number, number]>;
+    players: Record<"men" | "women" | "juniors" | "seniors" | "clubs", [number, number]>;
+    returning: number;
+    lastPlayers: number;
+    upsetShare: [number, number];
+  };
+  /**
+   * The active players, each [this year, the year before]: by age group (their age that year; "u11" under 11, "u13" 11–12
+   * … "u19" 17–18, "19" 19–29, "30", "40", "50", "60" and older) and gender, the median and mean age, the youngest's
+   * and oldest's ages, the women's share; and each region's players, women and juniors (by their club now), most players first
+   */
+  demographics?: {
+    ages: { key: AgeGroup; men: [number, number]; women: [number, number] }[];
+    median: [number, number];
+    mean: [number, number];
+    youngest: [number, number];
+    oldest: [number, number];
+    womenShare: [number, number];
+    regions: { name: string; players: [number, number]; women: [number, number]; juniors: [number, number] }[];
+  };
+  /** The tournaments (by their name without the year) and clubs with the most players more than the year before, top 5 */
+  growth?: Record<"tournaments" | "clubs", { name: string; players: number; before: number }[]>;
+  /** Every player's counts this year and the year before, for the personal story's ranks; never served by /api/year */
+  everyone?: YearEveryone;
   medianMatches: number;
   /** Matches per player, on average */
   meanMatches: number;
@@ -67,6 +96,14 @@ export type YearStory = {
     performance: { name: string; gain: number; players: number; matchesEach: number; newcomers: number }[];
   };
 };
+
+export type AgeGroup = "u11" | "u13" | "u15" | "u17" | "u19" | "19" | "30" | "40" | "50" | "60";
+
+/** A player's counts in a year, as the leaderboards list them */
+export const YEAR_METRICS = ["matches", "wins", "sets", "setsWon", "pointsWon", "tournaments", "days", "opponents", "threeSetters", "comebacks"] as const;
+export type YearMetric = (typeof YEAR_METRICS)[number];
+/** Every player's counts: `metrics` names the values after the gender ("M", "K" or null) in each player's row */
+export type YearEveryone = { metrics: string[]; now: Record<string, (string | number | null)[]>; last: Record<string, (string | number | null)[]> };
 
 /** A year's numbers; `pointsPerMatch` of the matches with a score, `gone`: played the year before, not this one */
 export type YearTotals = { matches: number; tournamentMatches: number; teamMatches: number; tournaments: number; players: number; newcomers: number; sets: number; points: number; threeSetShare: number; pointsPerMatch?: number; gone: number };

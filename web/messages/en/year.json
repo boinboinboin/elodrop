@@ -225,6 +225,139 @@
     },
     "took": "Took over after {weeks} weeks of {name} on top"
   },
+  "leaderboards": {
+    "kicker": "The leaderboards",
+    "title": "Who did the most?",
+    "metric": "List",
+    "group": "Group",
+    "metrics": {
+      "matches": "Matches",
+      "wins": "Wins",
+      "sets": "Sets",
+      "setsWon": "Sets won",
+      "pointsWon": "Points won",
+      "tournaments": "Tournaments",
+      "days": "Days",
+      "opponents": "Opponents",
+      "threeSetters": "Three-setters",
+      "comebacks": "Comebacks"
+    },
+    "explain": {
+      "matches": "matches played, in every discipline",
+      "wins": "matches won",
+      "sets": "sets played",
+      "setsWon": "sets won",
+      "pointsWon": "points won, in every set",
+      "tournaments": "tournaments played",
+      "days": "days with a match",
+      "opponents": "different opponents",
+      "threeSetters": "matches that went to three sets",
+      "comebacks": "wins after losing the first set"
+    },
+    "groups": {
+      "played": "Played",
+      "won": "Won",
+      "spread": "Spread"
+    },
+    "chips": {
+      "matches": "Matches",
+      "sets": "Sets",
+      "threeSetters": "3 sets",
+      "days": "Days",
+      "wins": "Matches",
+      "setsWon": "Sets",
+      "pointsWon": "Points",
+      "comebacks": "Comebacks",
+      "tournaments": "Tournaments",
+      "opponents": "Opponents"
+    },
+    "lastLabel": "Led in {last}"
+  },
+  "whoPlayed": {
+    "kicker": "{year} vs {last}",
+    "title": "Who played?",
+    "returning": "of last year's players came back",
+    "returningText": "{count} of the {total} who played in {last} played again in {year}.",
+    "men": "Men",
+    "women": "Women",
+    "juniors": "Juniors (under 19)",
+    "seniors": "Seniors",
+    "clubs": "Norwegian clubs with players"
+  },
+  "whatPlayed": {
+    "kicker": "{year} vs {last}",
+    "title": "What was played?",
+    "sets": "sets played",
+    "pools": "Matches in each discipline",
+    "upsets": "Won by the underdog (under 25 %)"
+  },
+  "demographics": {
+    "kicker": "{year} vs {last}",
+    "title": "Who are the players?",
+    "median": "median age",
+    "womenShare": "women",
+    "range": "years, youngest to oldest",
+    "before": "{last}: {value}",
+    "men": "Men",
+    "women": "Women",
+    "dashed": "dashed: {last}",
+    "groups": {
+      "u11": "0–10",
+      "u13": "11–12",
+      "u15": "13–14",
+      "u17": "15–16",
+      "u19": "17–18",
+      "19": "19–29",
+      "30": "30–39",
+      "40": "40–49",
+      "50": "50–59",
+      "60": "60+"
+    },
+    "note": "Everyone with at least one match, by their age that year. Those without a known birth year or gender aren't in the pyramid."
+  },
+  "whereTheyPlay": {
+    "kicker": "{year} vs {last}",
+    "title": "Where do they play?",
+    "legend": "Change in players since {last}, in %",
+    "players": "players",
+    "women": "Women",
+    "juniors": "Juniors",
+    "vs": "{last}: {value}",
+    "note": "The players in each region by the club they have now, with the change since {last}. Tap a region."
+  },
+  "growth": {
+    "kicker": "Growth",
+    "title": "More than last year",
+    "tournaments": "The tournaments that grew the most",
+    "clubs": "The clubs that grew the most",
+    "players": "{before} → {count} players",
+    "note": "Players in {year} against {last}. Tournaments by their name without the year, clubs by the club the players have now."
+  },
+  "stonk": {
+    "kicker": "EloStonk {year}",
+    "managersTitle": "The year's managers",
+    "points": "points",
+    "managers": {
+      "one": "{count} manager played EloStonk in {year}.",
+      "other": "{count} managers played EloStonk in {year}."
+    },
+    "first": "EloStonk started in November: this was its very first season.",
+    "bestRound": "The year's best round",
+    "bestRoundText": "{name}: {points} points in the round from {day}.",
+    "playersTitle": "The year's stocks",
+    "playersLead": "The players who earned the managers the most",
+    "picked": "Most often in a squad",
+    "pickedText": {
+      "one": "{name}, picked {count} time",
+      "other": "{name}, picked {count} times"
+    },
+    "captained": "Most often captain",
+    "captainedText": {
+      "one": "{name}, captain {count} time",
+      "other": "{name}, captain {count} times"
+    },
+    "pointsUnit": "EloStonk points in {year}"
+  },
   "outro": {
     "title": "That was {year}.",
     "lead": "See you on court in {next}.",
@@ -270,7 +403,12 @@
       "opponents": "Different opponents",
       "days": "Days on court",
       "threeSetters": "Three-set matches",
-      "moreThan": "Share of players with fewer matches than you"
+      "moreThan": "Share of players with fewer matches than you",
+      "sets": "Sets",
+      "setsWon": "Sets won",
+      "pointsWon": "Points won",
+      "comebacks": "Comebacks",
+      "upsetWins": "Wins as the underdog"
     },
     "numbers": {
       "kicker": "Your year in numbers",
@@ -394,6 +532,58 @@
       "level": "Level {level}",
       "next": "Next level: {title}, at {level}",
       "top": "Highest level reached!"
+    },
+    "ranks": {
+      "kicker": "You vs Norway",
+      "rank": "#{rank}",
+      "of": "of {count} players in {year}",
+      "ofM": "#{rank} of {count} men",
+      "ofK": "#{rank} of {count} women",
+      "value": "{value} {what}",
+      "last": "{last}: #{rank} of {count}",
+      "pick": "Tap a list to see your place",
+      "top": "Top {pct} in Norway"
+    },
+    "game": {
+      "kicker": "{year} vs {last}",
+      "title": "Your game",
+      "pointsShare": "of the points were yours",
+      "winShare": "Share won",
+      "threeSetters": "Three-setters won",
+      "tightSets": "Tight sets won (decided by 2)"
+    },
+    "stonk": {
+      "seasonKicker": "Your EloStonk {year}",
+      "points": "points",
+      "rank": "#{rank} of {count} managers",
+      "rounds": {
+        "one": "{count} round played",
+        "other": "{count} rounds played"
+      },
+      "best": "Best round",
+      "bestText": "{points} points in the round from {day}",
+      "bestRank": "#{rank} that round",
+      "bestPick": "Best buy",
+      "bestPickText": "{points} points for you",
+      "captained": {
+        "one": "captain {count} time",
+        "other": "captain {count} times"
+      },
+      "stockKicker": "You as a stock",
+      "stockTitle": "Your price in {year}",
+      "stockPoints": "EloStonk points",
+      "stockRank": "#{rank} of {count} players in EloStonk",
+      "picks": {
+        "one": "Picked in a squad {count} time",
+        "other": "Picked in a squad {count} times"
+      },
+      "captains": {
+        "one": "captain {count} time",
+        "other": "captain {count} times"
+      },
+      "noPicks": "No one had you in their squad this year. Next year, maybe?",
+      "stockBest": "Best round: {points} points, the round from {day}",
+      "note": "The points you'd have earned a manager, round by round, from all your matches."
     },
     "outro": {
       "title": "That was your {year}.",

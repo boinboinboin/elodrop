@@ -7,14 +7,16 @@
 // while the session and the story are read, the story's black; signed out, or with no player chosen, the way there
 // (PersonalPrompt); with no matches that year, the public story.
 import { motion } from "motion/react";
-import { parseAsInteger, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { type ReactNode, useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import Link from "@/components/ui/Link";
 import { CountUp, EASE } from "@/components/ui/Motion";
 import { useI18n } from "@/messages/client";
-import type { PersonalBadge, PersonalMatch, PersonalPlacing, PersonalStory } from "@/utils/yearPersonal";
-import { BLUE, Body, Change, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
+import { ACCOUNTS } from "@/utils/account";
+import type { PersonalBadge, PersonalGame, PersonalMatch, PersonalPlacing, PersonalStory } from "@/utils/yearPersonal";
+import { BLUE, Body, Change, Chips, Clover, Confetti, Court, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, PICKED_BLUE, PURPLE, Picker, RatingCurve, Row, Sparkles, STONK, StoryWait, STREAK, TALL_ONLY, TEXT, Ticker, VsRow, Who, withoutClass } from "./parts";
+import { atMost, loadStonkSeason, loadStonkStock, type StonkSeason, type StonkStock } from "./stonk";
 import { PersonalPrompt } from "./Slides";
 import Story, { type Slide } from "./Story";
 import type { StoryPlayer } from "./types";
@@ -144,15 +146,23 @@ function LastYear({ s, last }: Props & { last: NonNullable<PersonalStory["last"]
   const { t, num, pct } = useI18n();
   const { totals } = s;
   const whole = (x: number) => num(x);
-  const rows = [
-    ["matches", totals.matches, last.matches],
-    ["wins", totals.wins, last.wins],
-    ["tournaments", totals.tournaments, last.tournaments],
-    ["teamMatches", totals.teamMatches, last.teamMatches],
-    ["opponents", totals.opponents, last.opponents],
-    ["days", totals.days, last.days],
-    ["threeSetters", totals.threeSetters, last.threeSetters],
-  ].filter(([, now, before]) => now || before) as ["matches" | "wins" | "tournaments" | "teamMatches" | "opponents" | "days" | "threeSetters", number, number][];
+  // At most 8 (5 on a short frame); a story made before sets won and points won were counted has none of them
+  const rows = (
+    [
+      ["matches", totals.matches, last.matches],
+      ["wins", totals.wins, last.wins],
+      ["sets", totals.sets, last.sets],
+      ["setsWon", totals.setsWon, last.setsWon],
+      ["pointsWon", totals.pointsWon, last.pointsWon],
+      ["tournaments", totals.tournaments, last.tournaments],
+      ["teamMatches", totals.teamMatches, last.teamMatches],
+      ["opponents", totals.opponents, last.opponents],
+      ["days", totals.days, last.days],
+      ["threeSetters", totals.threeSetters, last.threeSetters],
+    ] as ["matches" | "wins" | "sets" | "setsWon" | "pointsWon" | "tournaments" | "teamMatches" | "opponents" | "days" | "threeSetters", number | undefined, number | undefined][]
+  )
+    .filter((row): row is [(typeof row)[0], number, number] => row[1] !== undefined && row[2] !== undefined && (row[1] > 0 || row[2] > 0))
+    .slice(0, 8);
   return (
     <Body>
       <In>
@@ -608,6 +618,157 @@ function Opponents({ s }: Props) {
   );
 }
 
+
+/** Their rank among all the year's players in a count, picked with the chips: the best placed first */
+function Ranks({ s }: Props) {
+  const { t, num, pct } = useI18n();
+  // The best placed first: by the share of the players ahead of them; a count of 0 (no comebacks…) left out
+  const ordered = s.ranks.filter((x) => x.value > 0).sort((a, b) => a.rank / a.of - b.rank / b.of);
+  const [metric, setMetric] = useState(ordered[0].metric);
+  const r = ordered.find((x) => x.metric === metric) ?? ordered[0];
+  // Up (positive) or down since the year before
+  const moved = r.last ? r.last.rank - r.rank : 0;
+  // The share of the players at their place or above: "top 4 %" (to a tenth under 1 %, at least 0.1 %)
+  const share = Math.max(r.rank / r.of, 0.001);
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.me.ranks.kicker")}</Label>
+      </In>
+      <In d={0.2} key={r.metric} className="mt-[4cqw]">
+        <Label className="text-sky-200">{t(`year.leaderboards.metrics.${r.metric}`)}</Label>
+        <p className="mt-[1cqw] flex flex-wrap items-baseline gap-x-[3cqw]">
+          <span className={`${r.rank >= 1000 ? "text-[17cqw]" : "text-[22cqw]"} font-bold leading-[0.8] tabular-nums`}>{t("year.me.ranks.rank", { rank: num(r.rank) })}</span>
+          {moved !== 0 && <span className={`font-mono text-[max(15px,5cqw)] font-bold ${moved > 0 ? "text-lime-300" : "text-rose-300"}`}>{moved > 0 ? `▲${num(moved)}` : `▼${num(-moved)}`}</span>}
+        </p>
+        <p className={`mt-[2cqw] ${TEXT} italic`}>{t("year.me.ranks.of", { count: num(r.of), year: s.year })}</p>
+        {r.genderRank !== null && r.genderOf !== null && <p className={`${TEXT} font-semibold`}>{t(r.gender === "K" ? "year.me.ranks.ofK" : "year.me.ranks.ofM", { rank: num(r.genderRank), count: num(r.genderOf) })}</p>}
+        <p className={`mt-[2cqw] ${TEXT}`}>{t("year.me.ranks.value", { value: num(r.value), what: t(`year.leaderboards.explain.${r.metric}`) })}</p>
+        {r.last && <p className={TEXT}>{t("year.me.ranks.last", { last: s.year - 1, rank: num(r.last.rank), count: num(r.last.of) })}</p>}
+      </In>
+      {share <= 0.5 && (
+        <In d={0.5} key={`top-${r.metric}`} className={`mt-[4cqw] ${TALL_ONLY}`}>
+          <p className="inline-block rounded-full bg-white px-[4cqw] py-[1.2cqw] text-[max(17px,5.4cqw)] font-bold text-[#101a5c]">{t("year.me.ranks.top", { pct: pct(share, share < 0.01 ? 1 : 0) })}</p>
+        </In>
+      )}
+      <div className="mt-auto pt-[4cqw]">
+        <In d={0.6}>
+          <p className={`mb-[1.5cqw] ${LABEL} text-sky-200`}>{t("year.me.ranks.pick")}</p>
+        </In>
+        <Chips light="text-[#101a5c]" label={t("year.leaderboards.metric")} d={0.7} picked={metric} onPick={setMetric} options={ordered.map((x) => ({ value: x.metric, label: t(`year.leaderboards.metrics.${x.metric}`) }))} />
+      </div>
+    </Body>
+  );
+}
+
+/** How they played against the year before, as shares: the points won, each discipline's wins, the three-setters and the tight sets */
+function Game({ s, last }: Props & { last: PersonalGame }) {
+  const { t, pct, pools } = useI18n();
+  const now = s.game.now;
+  const share = (a: number, b: number) => (b ? a / b : 0);
+  const show = (x: number) => pct(x);
+  // Only what they played enough of both years to compare
+  const rows: { key: string; label: string; now: number; before: number }[] = [];
+  for (const pool of Object.keys(now.pools) as (keyof typeof now.pools)[]) {
+    const a = now.pools[pool]!, b = last.pools[pool];
+    if (a.matches >= 3 && b && b.matches >= 3) rows.push({ key: pool, label: `${t("year.me.game.winShare")} · ${pools[pool]}`, now: share(a.wins, a.matches), before: share(b.wins, b.matches) });
+  }
+  if (now.threeSetters.matches >= 2 && last.threeSetters.matches >= 2) rows.push({ key: "three", label: t("year.me.game.threeSetters"), now: share(now.threeSetters.wins, now.threeSetters.matches), before: share(last.threeSetters.wins, last.threeSetters.matches) });
+  if (now.tightSets.sets >= 3 && last.tightSets.sets >= 3) rows.push({ key: "tight", label: t("year.me.game.tightSets"), now: share(now.tightSets.wins, now.tightSets.sets), before: share(last.tightSets.wins, last.tightSets.sets) });
+  return (
+    <Body>
+      <In>
+        <Label>{t("year.me.game.kicker", { year: s.year, last: s.year - 1 })}</Label>
+        <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.me.game.title")}</h2>
+      </In>
+      <In d={0.3} className="mt-[5cqw]">
+        <p className="text-[22cqw] font-bold leading-[0.85] tabular-nums">{pct(share(now.points.won, now.points.played), 1)}</p>
+        <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.me.game.pointsShare")}</p>
+        <p className={TEXT}>{t("year.lastYear.before", { last: s.year - 1, value: pct(share(last.points.won, last.points.played), 1) })}</p>
+      </In>
+      <div className="mt-auto pt-[4cqw]">
+        {rows.map((x, i) => (
+          <VsRow key={x.key} d={0.8 + i * 0.1} label={x.label} now={x.now} before={x.before} show={show} change={false} className={i >= 4 ? TALL_ONLY : ""} />
+        ))}
+      </div>
+    </Body>
+  );
+}
+
+/** The member's own EloStonk year: their points and place, their best round, their best buy */
+function StonkSeasonSlide({ x, year }: { x: StonkSeason; year: number }) {
+  const { t, plural, num, date } = useI18n();
+  return (
+    <>
+      <Ticker />
+      <Body>
+        <In>
+          <Label className="text-green-300">{t("year.me.stonk.seasonKicker", { year })}</Label>
+          <p className="mt-[2cqw] break-words text-[max(22px,9cqw)] font-bold leading-[0.95]">{x.nickname}</p>
+        </In>
+        <In d={0.3} className="mt-[5cqw]">
+          <p className="flex flex-wrap items-baseline gap-x-[3cqw]">
+            <span className="text-[19cqw] font-bold leading-[0.85] text-green-300 tabular-nums">
+              <CountUp value={x.points} format={(n) => num(n, 1)} duration={1.6} />
+            </span>
+            <span className={`${TEXT} italic`}>{t("year.me.stonk.points")}</span>
+          </p>
+          <p className={`mt-[2cqw] ${TEXT} font-semibold`}>{t("year.me.stonk.rank", { rank: num(x.rank), count: num(x.of) })}</p>
+          <p className={TEXT}>{plural("year.me.stonk.rounds", x.rounds)}</p>
+        </In>
+        <div className="mt-auto pt-[4cqw]">
+          {x.best && (
+            <Row d={0.8} label={t("year.me.stonk.best")} value={num(x.best.points, 1)} sub={x.best.rank !== null ? t("year.me.stonk.bestRank", { rank: num(x.best.rank) }) : undefined}>
+              {t("year.me.stonk.bestText", { points: num(x.best.points, 1), day: date(x.best.round, "dayMonthLong") })}
+            </Row>
+          )}
+          {x.bestPick && (
+            <Row d={1} label={t("year.me.stonk.bestPick")} value={`+${num(x.bestPick.points, 1)}`} sub={x.bestPick.captained ? plural("year.me.stonk.captained", x.bestPick.captained) : undefined}>
+              <span className="font-semibold">{x.bestPick.name}</span> <span>· {t("year.me.stonk.bestPickText", { points: num(x.bestPick.points, 1) })}</span>
+            </Row>
+          )}
+        </div>
+      </Body>
+    </>
+  );
+}
+
+/** Their player as an EloStonk stock: the points they'd have earned a manager, their place, how often they were picked */
+function StonkStockSlide({ x, year }: { x: StonkStock; year: number }) {
+  const { t, plural, num, signed, date } = useI18n();
+  const up = x.points >= 0;
+  return (
+    <>
+      <Ticker />
+      <Body>
+        <In>
+          <Label className="text-green-300">{t("year.me.stonk.stockKicker")}</Label>
+          <h2 className="mt-[2cqw] text-[10cqw] font-bold leading-[0.95]">{t("year.me.stonk.stockTitle", { year })}</h2>
+        </In>
+        <In d={0.3} className="mt-[5cqw]">
+          <p className={`text-[20cqw] font-bold leading-[0.85] tabular-nums ${up ? "text-green-300" : "text-rose-300"}`}>{signed(x.points, 1)}</p>
+          <p className={`mt-[1cqw] ${TEXT} italic`}>{t("year.me.stonk.stockPoints")}</p>
+          <p className={`mt-[2cqw] ${TEXT} font-semibold`}>{t("year.me.stonk.stockRank", { rank: num(x.rank), count: num(x.of) })}</p>
+          {x.bestRound && <p className={TEXT}>{t("year.me.stonk.stockBest", { points: signed(x.bestRound.points, 1), day: date(x.bestRound.round, "dayMonthLong") })}</p>}
+        </In>
+        <In d={0.8} className="mt-auto pt-[4cqw]">
+          <p className={`border-t-2 border-white/40 pt-[2cqw] ${TEXT} font-semibold`}>
+            {x.picks ? (
+              <>
+                {plural("year.me.stonk.picks", x.picks)}
+                {x.captains > 0 && `, ${plural("year.me.stonk.captains", x.captains)}`}
+              </>
+            ) : (
+              t("year.me.stonk.noPicks")
+            )}
+          </p>
+          <p className="mt-[1.5cqw] text-[max(14px,3.8cqw)] leading-snug">{t("year.me.stonk.note")}</p>
+        </In>
+      </Body>
+    </>
+  );
+}
+
 /** A badge earned: its art at the level reached, big; a milestone's levels beside it, those reached lit */
 function BadgeLine({ b, d, className = "" }: { b: PersonalBadge; d: number; className?: string }) {
   const { t, date, num } = useI18n();
@@ -685,14 +846,19 @@ function Outro({ s }: Props) {
   );
 }
 
+/** The member's EloStonk year (as a manager) and their player's (as a stock), each null when there's none */
+type PersonalStonk = { season: StonkSeason | null; stock: StonkStock | null };
+
 /** The story's slides, in order, those with nothing to show left out */
-export function personalSlides(s: PersonalStory): Slide[] {
+export function personalSlides(s: PersonalStory, stonk: PersonalStonk = { season: null, stock: null }): Slide[] {
   const { threeSetters, sets } = s.tight;
   const { won, finals, semis } = s.podiums;
   const slides: (Slide | false)[] = [
     { key: "intro", className: "bg-black text-white", content: <Intro s={s} /> },
     { key: "numbers", className: "bg-[#f97316] text-black", content: <Numbers s={s} /> },
     !!s.last && { key: "last-year", className: "bg-[#fdba74] text-black", content: <LastYear s={s} last={s.last} /> },
+    s.ranks?.some((x) => x.value > 0) && { key: "ranks", className: BLUE, content: <Ranks s={s} /> },
+    !!s.game?.last && { key: "game", className: "bg-[#fed7aa] text-black", content: <Game s={s} last={s.game.last} /> },
     s.pools.length > 0 && { key: "rating", className: "bg-[#0a0a0a] text-white", content: <Rating s={s} /> },
     s.upsets.length > 0 && { key: "upsets", className: "bg-[#facc15] text-black", content: <Upsets s={s} /> },
     s.bestWins.length > 0 && { key: "best-wins", className: PURPLE, content: <BestWins s={s} /> },
@@ -705,6 +871,8 @@ export function personalSlides(s: PersonalStory): Slide[] {
     s.partners.length > 0 && { key: "partners", className: "bg-[#0f5f59] text-white", content: <Partners s={s} /> },
     s.opponents.length > 0 && { key: "opponents", className: "bg-linear-to-b from-[#1d4ed8] to-[#b91c1c] text-white", content: <Opponents s={s} /> },
     s.badges.length > 0 && { key: "badges", className: PURPLE, content: <Badges s={s} /> },
+    !!stonk.season && { key: "stonk-season", className: STONK, content: <StonkSeasonSlide x={stonk.season} year={s.year} /> },
+    !!stonk.stock && { key: "stonk-stock", className: STONK, content: <StonkStockSlide x={stonk.stock} year={s.year} /> },
     { key: "outro", className: "bg-linear-to-b from-[#f97316] to-[#ec4899] text-black", content: <Outro s={s} /> },
   ];
   return slides.filter((x): x is Slide => !!x);
@@ -739,30 +907,40 @@ function Start({ year, state }: { year: number; state: "prompt" | "none" | "off"
 /** The member's own year: their player's story read once the session is, then played; closing it goes to the year's */
 export default function PersonalYear({ year }: { year: number }) {
   const { t, lang, href } = useI18n();
-  const { status: account, profile } = useAccount();
-  // In development, ?player=<id> previews anyone's year, signed in or not
+  const { status: account, profile, load } = useAccount();
+  // In development, ?player=<id> previews anyone's year, signed in or not, and ?nickname=<name> their EloStonk season
   const [preview] = useQueryState("player", parseAsInteger);
+  const [previewNickname] = useQueryState("nickname", parseAsString);
   const previewing = process.env.NODE_ENV === "development" && preview !== null;
   const status = previewing ? "ready" : account;
   const id = previewing ? preview : status === "ready" ? (profile?.player_id ?? null) : null;
-  // The story read, with the player it's for (another player chosen meanwhile reads theirs); null: none that year
-  const [read, setRead] = useState<{ id: number; story: PersonalStory | null } | null>(null);
+  const nickname = previewing ? previewNickname : status === "ready" ? (profile?.nickname ?? null) : null;
+  // The story read, with the player it's for (another player chosen meanwhile reads theirs); null: none that year. The
+  // EloStonk year with it, from the game's database (each null: none, or no answer in time; its slides left out)
+  const [read, setRead] = useState<{ id: number; story: PersonalStory | null; stonk: PersonalStonk } | null>(null);
   useEffect(() => {
     if (id === null) return;
     let gone = false;
-    fetch(`/api/players/${id}/year/${year}?lang=${lang}`)
+    const story = fetch(`/api/players/${id}/year/${year}?lang=${lang}`)
       .then((r) => (r.ok ? (r.json() as Promise<PersonalStory>) : null))
-      .catch(() => null)
-      .then((story) => {
-        if (!gone) setRead({ id, story });
-      });
+      .catch(() => null);
+    // Only once the story's there (not before it opens), and only where the site has accounts
+    const stonk = story.then(async (s): Promise<PersonalStonk> => {
+      if (!s || !ACCOUNTS) return { season: null, stock: null };
+      const client = await load();
+      const [season, stock] = await Promise.all([nickname ? atMost(loadStonkSeason(client, year, nickname)) : null, atMost(loadStonkStock(client, year, id))]);
+      return { season, stock };
+    });
+    void Promise.all([story, stonk.catch(() => ({ season: null, stock: null }))]).then(([s, x]) => {
+      if (!gone) setRead({ id, story: s, stonk: x });
+    });
     return () => {
       gone = true;
     };
-  }, [id, year, lang]);
+  }, [id, nickname, year, lang, load]);
   const story = read?.id === id ? read.story : undefined;
 
   if (status === "loading" || (id !== null && story === undefined)) return <StoryWait text={t("year.me.loading")} />;
-  const slides = story ? personalSlides(story) : [{ key: "start", className: "bg-black text-white", content: <Start year={year} state={status === "off" ? "off" : id === null ? "prompt" : "none"} /> }];
+  const slides = story ? personalSlides(story, read?.stonk) : [{ key: "start", className: "bg-black text-white", content: <Start year={year} state={status === "off" ? "off" : id === null ? "prompt" : "none"} /> }];
   return <Story slides={slides} closeHref={href(`/year/${year}`)} label={t("year.me.label", { year })} />;
 }
