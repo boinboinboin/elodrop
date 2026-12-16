@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.12 (2026-12-16)
+
+- Elodrop Recap: the year's EloStonk players count only the rounds since the game opened (20 November), not the six rounds of points imported before anyone could pick them.
+
 ## v1.40.11 (2026-12-16)
 
 - The Elodrop Recap has more to show:
