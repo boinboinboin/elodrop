@@ -1,6 +1,7 @@
 // push-stonk: EloStonk's reminder (README: "Notifications"). On Thursday at 17:00 in Norway, the day before the round
 // locks (Friday 14:00), a member with notifications on gets one if they haven't saved a squad for that round yet but
-// saved one for either of the two rounds before it, unless they've turned the reminder off. Called by the database's
+// saved one for either of the two rounds before it, unless they've turned the reminder off; not before a round without
+// play (no tournament or team match: *_stonk_quiet_rounds.sql). Called by the database's
 // cron job (push-stonk, in supabase/migrations/*_push_stonk_reminder.sql) at 15:00 and 16:00 UTC on Thursdays, and
 // sends only in the one that is 17:00 in Norway; open to anyone (verify_jwt = false), as a call at any other time does
 // nothing and a member is reminded once per round.

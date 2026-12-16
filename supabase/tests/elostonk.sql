@@ -2,7 +2,7 @@
 -- Run with `pnpm dlx supabase test db` (the local stack running).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(62);
 
 insert into auth.users (id, email, created_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@example.com', now() - interval '40 days', 'authenticated', 'authenticated'),
@@ -118,6 +118,18 @@ select is((select count(*)::integer from stonk_league_table where season = (sele
 select is((select wins from stonk_league_table where nickname = 'Alpha'), 2, 'with the rounds each won in the league');
 select is((select count(*)::integer from stonk_league_round_scores), 4, 'each round''s table in the league');
 select is((select picks from stonk_league_ownership where player_id = 2 and round = public.stonk_round_of(now()) - 7), 2, 'and who the league picked');
+-- A round without play (*_stonk_quiet_rounds.sql): Alpha's squad alone in it, everyone at 0, and no one wins it
+select pg_temp.as_owner();
+insert into public.stonk_rounds (round, final) values (public.stonk_round_of(now()) - 21, true);
+select public.stonk_refresh(true);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+select is((select wins from stonk_league_table where nickname = 'Alpha'), 2, 'a round without play wins no one the league round');
+select is((select bool_or(played) from stonk_round_scores where round = public.stonk_round_of(now()) - 21), false, 'nor is it a round with play');
+select is((select bool_and(played) from stonk_round_scores where round > public.stonk_round_of(now()) - 21), true, 'which those with matches are');
+select pg_temp.as_owner();
+delete from public.stonk_rounds where round = public.stonk_round_of(now()) - 21;
+select public.stonk_refresh(true);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c3');
 select is((select count(*)::integer from stonk_league_round_scores), 0, 'none of it for those not in the league');
 

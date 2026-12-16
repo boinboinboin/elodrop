@@ -133,7 +133,7 @@
     "best": "Beste runde",
     "updated": "Tabellene oppdateres én gang i uka, mandag morgen, med helgas resultater.",
     "wins": "Seire",
-    "winsTitle": "Runder vunnet i ligaen",
+    "winsTitle": "Runder vunnet i ligaen (runder med kamper)",
     "seasonName": {
       "spring": "Vår {year}",
       "fall": "Høst {year}"

@@ -295,7 +295,14 @@ if (existsSync(`${DATA}/year-story`))
 // The comparison with the official ranking, for How it works (tools/compare-ranking.mjs, weekly)
 if (existsSync(`${DATA}/ranking/comparison.json`)) write("ranking-comparison.json", read("ranking/comparison.json"));
 
-// EloStonk: the players who can be picked and their points per round (elostonk.mjs)
+// EloStonk: the players who can be picked and their points per round (elostonk.mjs); and the season plan's
+// tournaments not over yet (fetch-portalen.mjs: those not saved, by their cached days; a start not known yet is taken
+// as the end; not one cancelled, "AVLYST"), for the rounds without play
+const ends = optional("cache/tournament-ends.json");
+const starts = optional("cache/tournament-starts.json");
+const coming = (existsSync(`${DATA}/cache/unsaved-tournaments.json`) ? read("cache/unsaved-tournaments.json") : [])
+  .filter((t) => ends[t.id] && !/avlyst/i.test(t.title))
+  .map((t) => ({ start: starts[t.id] ?? ends[t.id], end: ends[t.id] }));
 for (const { path, value } of stonkFiles({
   byPlayer,
   matchesOf: (id) => optional(`matches/${id}.json`),
@@ -303,6 +310,7 @@ for (const { path, value } of stonkFiles({
   tournaments: tournaments.tournaments,
   entriesOf: (cup2000Id) => optional(`upcoming/${cup2000Id}.json`),
   fixtures: optional("team-fixtures.json"),
+  coming,
 }))
   write(path, value);
 
