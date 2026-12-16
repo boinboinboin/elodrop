@@ -8,7 +8,8 @@
 // tournaments are skipped, so it can be stopped and re-run. Failures go to data/portalen-errors.log.
 // The end dates of unfinished tournaments are kept in data/cache/tournament-ends.json, so a
 // tournament isn't asked about again until its end date has passed (or with --check-dates, weekly,
-// in case dates move). A tournament that ended in the last week without any results yet is asked
+// in case dates move), and their start dates in data/cache/tournament-starts.json (null if not
+// shown), for EloStonk's rounds without play (site/elostonk.mjs). A tournament that ended in the last week without any results yet is asked
 // about again each night, as badmintonportalen may get them later (until then its matches are rated
 // from its Cup2000 draw, cup2000-results.mjs); after a week it's saved as it is.
 // Results can also come late for some events only (a tournament's singles days after its doubles): a
@@ -26,6 +27,7 @@ import { PIPELINE as DIR } from "../paths.mjs";
 const OUT = `${DIR}data/portalen`;
 const ERRORS = `${DIR}data/portalen-errors.log`;
 const ENDS = `${DIR}data/cache/tournament-ends.json`;
+const STARTS = `${DIR}data/cache/tournament-starts.json`;
 const UNSAVED = `${DIR}data/cache/unsaved-tournaments.json`;
 const FIRST_SEASON = 2013; // earliest season on badmintonportalen (2013/2014)
 const CONCURRENCY = 2;
@@ -134,7 +136,7 @@ async function fetchTournament({ tournamentId, classId, title, season }) {
   const first = await events(classId);
   const info = parseInfo(first.Info ?? "");
   // Not over yet: report without fetching matches, so a later run gets the final results.
-  if (!info.endDate || info.endDate >= today) return { unfinished: true, endDate: info.endDate };
+  if (!info.endDate || info.endDate >= today) return { unfinished: true, startDate: info.startDate, endDate: info.endDate };
   // The class dropdown lists every class in the tournament: <option value="24993">SEN E</option>
   const classes = [...(first.Html.match(/<select[^]*?<\/select>/)?.[0] ?? "").matchAll(/<option value="(\d+)"[^>]*>(.*?)<\/option>/g)].map(
     ([, id, name]) => ({ id, name: text(name) })
@@ -156,7 +158,7 @@ async function fetchTournament({ tournamentId, classId, title, season }) {
     }
   }
   // No results yet: asked about again tomorrow, for a week
-  if (!matches.length && info.endDate >= weekAgo) return { unfinished: true, endDate: info.endDate, noResults: true };
+  if (!matches.length && info.endDate >= weekAgo) return { unfinished: true, startDate: info.startDate, endDate: info.endDate, noResults: true };
   return {
     tournamentId,
     name: info.name || title,
@@ -199,10 +201,12 @@ for (const year of seasons) {
   console.error(`${year}/${year + 1}: ${found.length} tournaments`);
   tournaments.push(...found);
 }
-// Unfinished tournaments' end dates (tournament id -> yyyy-mm-dd): no need to ask before then
+// Unfinished tournaments' end dates (tournament id -> yyyy-mm-dd): no need to ask before then; and their start dates
+// (one whose start isn't known yet, saved before they were kept, is asked about once)
 await mkdir(`${DIR}data/cache`, { recursive: true });
 const ends = JSON.parse(await readFile(ENDS, "utf8").catch(() => "{}"));
-const notOver = (t) => !process.argv.includes("--check-dates") && ends[t.tournamentId] >= today;
+const starts = JSON.parse(await readFile(STARTS, "utf8").catch(() => "{}"));
+const notOver = (t) => !process.argv.includes("--check-dates") && ends[t.tournamentId] >= today && t.tournamentId in starts;
 const unsaved = tournaments.filter((t) => !done.has(t.tournamentId));
 const waiting = unsaved.filter(notOver);
 const pending = unsaved.filter((t) => !notOver(t));
@@ -224,12 +228,14 @@ async function worker() {
       if (result.unfinished) {
         unfinished++;
         if (result.endDate) ends[t.tournamentId] = result.endDate;
+        starts[t.tournamentId] = result.startDate ?? null;
         console.error(`${label}: ${result.noResults ? "no results yet" : "not finished"} (${result.endDate ?? "no date"}), skipped`);
         continue;
       }
       await writeFile(`${OUT}/${t.tournamentId}.json`, JSON.stringify(result));
       savedNow.add(t.tournamentId);
       delete ends[t.tournamentId];
+      delete starts[t.tournamentId];
       console.error(`${label}: ${result.startDate}, ${result.matches.length} matches`);
     } catch (err) {
       failed++;
@@ -240,5 +246,6 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 await writeFile(ENDS, JSON.stringify(ends, null, 1));
+await writeFile(STARTS, JSON.stringify(starts, null, 1));
 await writeFile(UNSAVED, JSON.stringify(unsaved.filter((t) => !savedNow.has(t.tournamentId)).map((t) => ({ id: t.tournamentId, title: t.title })), null, 1));
 console.error(`Done. ${todo.length - failed - unfinished} saved, ${unfinished} not finished, ${failed} failed`);

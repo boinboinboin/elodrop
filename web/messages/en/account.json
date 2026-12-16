@@ -96,7 +96,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "intro": "Get a notification on this device when a tournament draw on Elodrop includes you, as soon as it's published, and on Thursday evening if you play EloStonk and haven't changed your squad for the next round.",
+    "intro": "Get a notification on this device when a tournament draw on Elodrop includes you, as soon as it's published, and on Thursday evening before a round with matches, if you play EloStonk and haven't changed your squad for the next round.",
     "noClaim": "Choose who you are under \"This is me\" first: the draws' notifications are about your player.",
     "install": "On iPhone, notifications come to the installed app only: add Elodrop to your home screen, open it from there, and turn them on here.",
     "unsupported": "This browser can't receive notifications.",

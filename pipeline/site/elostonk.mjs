@@ -33,9 +33,11 @@
 //                                  [name, startDate] } (drawn, not over), teamMatches: { Friday: [[division, home,
 //                                  away], …] } (the senior team matches of the weekends ahead, Friday to Sunday: the
 //                                  round under way's, if not over, and the next two; only those that have any),
-//                                  players: [[id, name, club, gender, { pool: rating }, [points in each of those
-//                                  rounds, to a tenth as in the round files, so a squad's players add up to its
-//                                  score], [cup2000Id, …]], …] }
+//                                  scheduled: { Friday: whether the round has a tournament or a senior team match on
+//                                  any of its days } (the next two rounds; the database skips the Thursday reminder
+//                                  before a round without), players: [[id, name, club, gender, { pool: rating },
+//                                  [points in each of those rounds, to a tenth as in the round files, so a squad's
+//                                  players add up to its score], [cup2000Id, …]], …] }
 //                                  Only what the game's page shows, each tournament named once: it's loaded by every
 //                                  visitor of the page, straight from the data bucket (free traffic, not Vercel's).
 //   elostonk/rounds/<Friday>.json { round, final, points: { id: [points, matches] } } for the last SCORED rounds: late
@@ -108,9 +110,10 @@ export const osloToday = () => new Date().toLocaleDateString("sv-SE", { timeZone
  * The game's files. `byPlayer`: id → { pool: rating entry } (ratings.json); `matchesOf(id)`: the player's match logs per
  * pool (data/matches/<id>.json); `birthYears`: id → year; `tournaments`: the drawn tournaments (upcoming.json's) with
  * `entriesOf(cup2000Id)` giving each one's analysis (its events): the entries of those not over yet, and the played
- * events' placements; `fixtures`: the senior team matches from today on (data/team-fixtures.json, team-matches.mjs).
+ * events' placements; `fixtures`: the senior team matches from today on (data/team-fixtures.json, team-matches.mjs);
+ * `coming`: the season plan's tournaments not over yet, [{ start, end }] (export.mjs, from fetch-portalen.mjs's caches).
  */
-export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entriesOf, fixtures = [], today = osloToday() }) {
+export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entriesOf, fixtures = [], coming = [], today = osloToday() }) {
   const youngest = +today.slice(0, 4) - MIN_AGE;
   const current = roundOf(today);
   const rounds = Array.from({ length: ROUNDS }, (_, i) => addDays(current, -7 * i));
@@ -201,7 +204,16 @@ export function stonkFiles({ byPlayer, matchesOf, birthYears, tournaments, entri
     if (weekend.length) teamMatches[friday] = weekend.map((f) => [f.division, f.home, f.away]);
   }
 
-  const files = [{ path: "elostonk/players.json", value: { minAge: MIN_AGE, rounds, tournaments: drawn, teamMatches, players } }];
+  // Whether the next two rounds have any play (a tournament on any of its days, or a team match), for the reminder
+  const scheduled = {};
+  for (const friday of [addDays(current, 7), addDays(current, 14)]) {
+    const thursday = addDays(friday, 6);
+    scheduled[friday] =
+      coming.some((t) => t.start <= thursday && t.end >= friday) ||
+      (Array.isArray(fixtures) ? fixtures : []).some((f) => f.time.slice(0, 10) >= friday && f.time.slice(0, 10) <= thursday);
+  }
+
+  const files = [{ path: "elostonk/players.json", value: { minAge: MIN_AGE, rounds, tournaments: drawn, teamMatches, scheduled, players } }];
   for (const round of rounds.slice(0, SCORED)) {
     const final = addDays(round, 6 + FINAL_DAYS) < today;
     files.push({ path: `elostonk/rounds/${round}.json`, value: { round, final, points: points.get(round) } });

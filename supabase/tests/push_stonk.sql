@@ -2,7 +2,7 @@
 -- `pnpm dlx supabase test db` (the local stack running).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 -- e1: saved for last round; e2: for the round before; e3: only three rounds ago; e4: already saved for the next round;
 -- e5: no device; e6: the reminder turned off
@@ -42,6 +42,12 @@ select ok(not '00000000-0000-0000-0000-0000000000e4' = any (pg_temp.reminded()),
 select ok(not '00000000-0000-0000-0000-0000000000e5' = any (pg_temp.reminded()), 'no device: not');
 select ok(not '00000000-0000-0000-0000-0000000000e6' = any (pg_temp.reminded()), 'the reminder turned off: not');
 select is((select round from public.stonk_reminder_users() limit 1), public.stonk_next_round(), 'about the round not yet locked');
+
+-- A round without play (*_stonk_quiet_rounds.sql): no one is reminded; one with play, or not known, as before
+insert into public.stonk_schedule (round, scheduled) values (public.stonk_next_round(), false);
+select is(cardinality(pg_temp.reminded()), 0, 'before a round without play: no one');
+update public.stonk_schedule set scheduled = true where round = public.stonk_next_round();
+select ok('00000000-0000-0000-0000-0000000000e1' = any (pg_temp.reminded()), 'before a round with play: as before');
 
 insert into public.push_stonk_sent (user_id, round) values ('00000000-0000-0000-0000-0000000000e1', public.stonk_next_round());
 select ok(not '00000000-0000-0000-0000-0000000000e1' = any (pg_temp.reminded()), 'once per round');

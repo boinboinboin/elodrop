@@ -98,3 +98,15 @@ test("players.json lists the weekends' team matches ahead by round (Friday to Su
   const { teamMatches } = files.find((f) => f.path === "elostonk/players.json").value;
   assert.deepEqual(teamMatches, { "2027-01-22": [["1. divisjon", "Saturday", "Saturday B"], ["1. divisjon", "Sunday", "Sunday B"]] });
 });
+
+test("players.json says which of the next two rounds have play: a tournament on any of its days, or a team match", () => {
+  const scheduled = (coming, fixtures = []) =>
+    stonkFiles({ byPlayer: new Map(), matchesOf: () => ({}), birthYears: {}, tournaments: [], entriesOf: () => null, fixtures, coming, today: "2026-12-16" })
+      .find((f) => f.path === "elostonk/players.json").value.scheduled;
+  // Wednesday 16 December: the round under way is 11 December's, the next two 18 and 25 December's
+  assert.deepEqual(scheduled([{ start: "2026-12-27", end: "2026-12-28" }]), { "2026-12-18": false, "2026-12-25": true });
+  // A tournament from a Thursday into the weekend is in both rounds; one that ended before isn't in either
+  assert.deepEqual(scheduled([{ start: "2026-12-24", end: "2026-12-26" }, { start: "2026-12-12", end: "2026-12-13" }]), { "2026-12-18": true, "2026-12-25": true });
+  // A team match on a Tuesday counts for its round
+  assert.deepEqual(scheduled([], [{ time: "2026-12-22T18:00", home: "A", away: "B", division: "1. divisjon" }]), { "2026-12-18": true, "2026-12-25": false });
+});

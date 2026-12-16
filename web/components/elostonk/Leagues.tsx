@@ -65,7 +65,8 @@ async function readLeagues(client: SupabaseClient, current: string, me: string):
   const [l, p, newest, o, m, pub] = await Promise.all([
     client.from("stonk_leagues").select("id, name, invite_code, owner, is_public").order("created_at"),
     client.from("stonk_league_people").select("league_id, nickname, owner").order("joined_at"),
-    client.from("stonk_round_scores").select("round").order("round", { ascending: false }).limit(1).maybeSingle<{ round: string }>(),
+    // The last round with play (one without has no winners: everyone has 0)
+    client.from("stonk_round_scores").select("round").eq("played", true).order("round", { ascending: false }).limit(1).maybeSingle<{ round: string }>(),
     client.from("stonk_league_ownership").select("league_id, player_id, name, picks, captains").eq("round", current).order("picks", { ascending: false }),
     client.from("stonk_league_table").select("league_id, rank, points").eq("season", seasonOfRound(current)).eq("nickname", me),
     client.from("stonk_public_leagues").select("id, name, members").limit(50),

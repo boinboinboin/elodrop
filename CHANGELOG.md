@@ -8,6 +8,11 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.10 (2026-12-16)
+
+- EloStonk: no Thursday reminder before a round without matches (no tournament and no team match that week, as at Christmas and New Year).
+- EloStonk: a round without matches wins no one a round in a league's table, and a league's "last round" winners are from the last round with matches.
+
 ## v1.40.9 (2026-12-14)
 
 - The traffic watch also catches scrapers that run the site's script: a network whose page loads in a day are nearly all uncached (at least 50, and 80% of them) is challenged, and denied if it's still at it a day later. Over the weekend's traffic it would have challenged Datacamp, Web2Objects, M247 and FDC on Friday and denied them on Saturday, while no Norwegian ISP came near (their worst day was 18% uncached).

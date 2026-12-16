@@ -133,7 +133,7 @@
     "best": "Best round",
     "updated": "The leaderboards are updated once a week, on Monday mornings, with the weekend's results.",
     "wins": "Wins",
-    "winsTitle": "Rounds won in the league",
+    "winsTitle": "Rounds won in the league (rounds with matches)",
     "seasonName": {
       "spring": "Spring {year}",
       "fall": "Fall {year}"
