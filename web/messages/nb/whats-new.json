@@ -18,5 +18,16 @@
   "beforeLaunchIntro": "Hvordan Elodrop ble bygget, fra henting av de første resultatene til nettsiden, i {count} versjoner, {dates}.",
   "versions": "Versjoner",
   "legendFeature": "en ny side eller funksjon",
-  "legendImprovement": "mindre forbedringer og rettelser"
+  "legendImprovement": "mindre forbedringer og rettelser",
+  "activity": {
+    "title": "Oppdateringer per dag",
+    "total": {
+      "one": "{count} oppdatering siden lanseringen",
+      "other": "{count} oppdateringer siden lanseringen"
+    },
+    "none": "Ingen oppdateringer",
+    "label": "Oppdateringer per dag siden lanseringen",
+    "less": "Færre",
+    "more": "Flere"
+  }
 }
