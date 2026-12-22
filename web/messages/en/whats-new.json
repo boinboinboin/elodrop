@@ -18,5 +18,16 @@
   "beforeLaunchIntro": "How Elodrop was built, from fetching the first results to the website, in {count} versions, {dates}.",
   "versions": "Versions",
   "legendFeature": "a new page or feature",
-  "legendImprovement": "smaller improvements and fixes"
+  "legendImprovement": "smaller improvements and fixes",
+  "activity": {
+    "title": "Updates by day",
+    "total": {
+      "one": "{count} update since the launch",
+      "other": "{count} updates since the launch"
+    },
+    "none": "No updates",
+    "label": "Updates per day since the launch",
+    "less": "Fewer",
+    "more": "More"
+  }
 }

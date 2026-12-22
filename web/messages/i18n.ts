@@ -55,8 +55,8 @@ const POOL_KEYS: Pool[] = ["men", "women", "mensDoubles", "womensDoubles", "mixe
 // midnight and formatted back the same, so no time zone shifts them. Times (ISO with a time) are
 // shown in the time zone they're rendered in.
 const DATE_FORMATS = {
-  nb: { day: "d. MMM yyyy", long: "d. MMMM yyyy", dayMonth: "d. MMM", dayMonthLong: "d. MMMM", monthYear: "MMMM yyyy", month: "MMMM", monthShort: "MMM", dayOnly: "d." },
-  en: { day: "d MMM yyyy", long: "d MMMM yyyy", dayMonth: "d MMM", dayMonthLong: "d MMMM", monthYear: "MMMM yyyy", month: "MMMM", monthShort: "MMM", dayOnly: "d" },
+  nb: { day: "d. MMM yyyy", long: "d. MMMM yyyy", dayMonth: "d. MMM", dayMonthLong: "d. MMMM", monthYear: "MMMM yyyy", month: "MMMM", monthShort: "MMM", dayOnly: "d.", weekdayShort: "EEE" },
+  en: { day: "d MMM yyyy", long: "d MMMM yyyy", dayMonth: "d MMM", dayMonthLong: "d MMMM", monthYear: "MMMM yyyy", month: "MMMM", monthShort: "MMM", dayOnly: "d", weekdayShort: "EEE" },
 } as const;
 export type DateFormat = keyof (typeof DATE_FORMATS)["en"];
 

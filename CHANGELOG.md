@@ -8,6 +8,10 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.14 (2026-12-23)
+
+- What's new: a grid of the days since the launch at the top, as on GitHub and GitLab: a square a day, darker the more updates reached the site that day. A day with updates leads to them further down the page.
+
 ## v1.40.13 (2026-12-23)
 
 - For those running the site: the traffic watch no longer denies a network whose issue is labelled `challenge-only`: it stays challenged, so people on a big consumer provider (Comcast, AT&T, Verizon, Deutsche Telekom, BT) aren't shut out along with a scraper on home IPs. A network now counts as going through the site page by page from 75 uncached page loads a day (was 50).

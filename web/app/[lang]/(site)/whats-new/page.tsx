@@ -6,6 +6,7 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import Disclosure from "@/components/ui/Disclosure";
 import { Lead, MotionPage, Reveal, Title } from "@/components/ui/Motion";
 import Section from "@/components/ui/Section";
+import ActivityGrid from "@/components/whats-new/ActivityGrid";
 import Release, { KindBadge, Markdown, releaseId } from "@/components/whats-new/Release";
 import { getI18n } from "@/messages/server";
 import { type Release as ReleaseData, getReleases, isFeature } from "@/utils/changelog";
@@ -59,6 +60,7 @@ export default async function WhatsNewPage() {
             <li className="flex items-center gap-1.5"><KindBadge feature={false} /> {t("whatsNew.legendImprovement")}</li>
           </ul>
         </div>
+        <ActivityGrid releases={launched} />
       </Section>
 
       <Section>
