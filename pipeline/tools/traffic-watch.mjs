@@ -31,6 +31,9 @@
 //     time, around the clock, and its visitors ran the script, so they sent beacons.)
 //     And a network still sweeping SWEEP_HOURS after it was challenged is denied too: the challenge isn't stopping
 //     it (a scraper that can't solve it stops sweeping, and stays challenged).
+//     Except one whose issue is labelled challenge-only: a big consumer provider, whose people would be shut out with
+//     the scraper, stays challenged whatever it does. (Dec 2026: a scraper on home IPs swept from Comcast, AT&T,
+//     Verizon and Deutsche Telekom, 55–135 uncached pages a day each, and the four were denied.)
 //   - lets networks go again: one challenged or denied for 30 days without a single request since is taken out, its
 //     issue closed.
 //   - keeps a per-IP rate limit, "auto: page rate limit per IP": more than 60 full page loads a minute from one IP get
@@ -65,7 +68,7 @@ const MAX_BEACON_RATIO = 0.01;
 /** A sweep: in the last SWEEP_HOURS, at least SWEEP_MIN_MISSES uncached page loads from one network, and at least
  *  SWEEP_MIN_SHARE of its page loads */
 const SWEEP_HOURS = 24;
-const SWEEP_MIN_MISSES = 50;
+const SWEEP_MIN_MISSES = 75;
 const SWEEP_MIN_SHARE = 0.8;
 /** Challenges solved from one challenged network in WINDOW_HOURS in a row before it's denied (people on it solve a few;
  *  GTT's headless browsers about 140) */
@@ -96,7 +99,7 @@ const RATE_RULE_VALUE = {
   ],
   action: { mitigate: { action: "rate_limit", rateLimit: { algo: "fixed_window", window: 60, limit: 60, keys: ["ip"], action: "rate_limit" } } },
 };
-const LABEL = { scraper: "scraper-network", allowed: "not-a-scraper", denied: "denied", spike: "isr-spike" };
+const LABEL = { scraper: "scraper-network", allowed: "not-a-scraper", challengeOnly: "challenge-only", denied: "denied", spike: "isr-spike" };
 
 // ---- Vercel ----
 
@@ -302,9 +305,11 @@ const all = await issues(LABEL.scraper);
 const open = all.filter((i) => i.state === "open");
 const challenged = new Set(open.map(asnOf).filter(Boolean));
 const allowed = new Set(all.filter((i) => hasLabel(i, LABEL.allowed)).map(asnOf).filter(Boolean));
+// Never denied, only challenged: big consumer providers, where people share the network with the scraper
+const challengeOnly = new Set(open.filter((i) => hasLabel(i, LABEL.challengeOnly)).map(asnOf).filter(Boolean));
 // Denied: the networks in the deny rule whose issue is still open
 const denyRule = rules.find((r) => r.name === DENY_RULE);
-const denied = new Set(ruleAsns(denyRule).filter((asn) => challenged.has(asn)));
+const denied = new Set(ruleAsns(denyRule).filter((asn) => challenged.has(asn) && !challengeOnly.has(asn)));
 // Networks other rules already stop (the scraper and deny rules are rebuilt from the issues, so they don't count)
 const elsewhere = new Set(
   rules
@@ -346,6 +351,7 @@ for (const n of flagged) {
       `It's now in the firewall rule "${SCRAPER_RULE}" (Challenge); if it keeps solving the challenge, or goes on sweeping a day later, it's moved to "${DENY_RULE}" (Deny). It's let in again after ${QUIET_DAYS} days without a request.`,
       [
         `- **Not a scraper?** Add the label \`${LABEL.allowed}\` and close this issue: the next run takes it out of the rule and won't flag it again.`,
+        `- **A big consumer provider**, with people on it as well? Add the label \`${LABEL.challengeOnly}\`: it stays challenged and is never denied.`,
         `- Close it without the label to let it in now; it's flagged again if it comes back the same way.`,
       ].join("\n"),
       "_Opened by pipeline/traffic-watch.mjs._",
@@ -378,7 +384,7 @@ if (ruleId) {
   for (const [asn, byHour] of solvedByAsn) {
     const peak = busiest(byHour);
     const issue = open.find((i) => asnOf(i) === asn);
-    if (peak.value < MIN_SOLVED || !issue || denied.has(asn) || NEVER.has(asn)) continue;
+    if (peak.value < MIN_SOLVED || !issue || denied.has(asn) || challengeOnly.has(asn) || NEVER.has(asn)) continue;
     const n = seen.find((s) => s.asn === asn);
     console.log(`Denied: AS${asn} solved ${peak.value} challenges in ${WINDOW_HOURS} hours`);
     denied.add(asn);
@@ -399,7 +405,7 @@ if (ruleId) {
 for (const issue of open) {
   const asn = asnOf(issue);
   const n = asn && seen.find((s) => s.asn === asn);
-  if (!n || denied.has(asn) || NEVER.has(asn) || Date.now() - Date.parse(issue.created_at) < SWEEP_HOURS * 3600_000 || !sweeping(n.day)) continue;
+  if (!n || denied.has(asn) || challengeOnly.has(asn) || NEVER.has(asn) || Date.now() - Date.parse(issue.created_at) < SWEEP_HOURS * 3600_000 || !sweeping(n.day)) continue;
   console.log(`Denied: AS${asn} still sweeping while challenged (${n.day.misses} of ${n.day.pages} page requests uncached in ${SWEEP_HOURS} hours)`);
   denied.add(asn);
   await commentIssue(

@@ -12,6 +12,10 @@ Every change merged into `main` gets an entry here, newest first.
 
 - What's new: a grid of the days since the launch at the top, as on GitHub and GitLab: a square a day, darker the more updates reached the site that day. A day with updates leads to them further down the page.
 
+## v1.40.13 (2026-12-23)
+
+- For those running the site: the traffic watch no longer denies a network whose issue is labelled `challenge-only`: it stays challenged, so people on a big consumer provider (Comcast, AT&T, Verizon, Deutsche Telekom, BT) aren't shut out along with a scraper on home IPs. A network now counts as going through the site page by page from 75 uncached page loads a day (was 50).
+
 ## v1.40.12 (2026-12-16)
 
 - Elodrop Recap: the year's EloStonk players count only the rounds since the game opened (20 November), not the six rounds of points imported before anyone could pick them.
