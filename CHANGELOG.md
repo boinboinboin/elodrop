@@ -8,6 +8,12 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.15 (2026-12-29)
+
+- Elodrop Recap: swipe sideways on a phone to turn to the next or previous slide, like the sides of a cube. Taps work as before.
+- Elodrop Recap: the tournaments and the clubs that grew the most have a slide each, as together they were cut off on phones.
+- Elodrop Recap: the slides with last year's missing players, the longest matches and the most tournaments aren't cut off at the bottom on short phone screens any more.
+
 ## v1.40.14 (2026-12-23)
 
 - What's new: a grid of the days since the launch at the top, as on GitHub and GitLab: a square a day, darker the more updates reached the site that day. A day with updates leads to them further down the page.

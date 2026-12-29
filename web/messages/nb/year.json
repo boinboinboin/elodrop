@@ -331,7 +331,10 @@
     "tournaments": "Turneringene som vokste mest",
     "clubs": "Klubbene som vokste mest",
     "players": "{before} → {count} spillere",
-    "note": "Spillere i {year} mot {last}. Turneringene etter navnet uten årstall, klubbene etter klubben spillerne har nå."
+    "note": {
+      "tournaments": "Spillere i {year} mot {last}. Turneringene er sammenlignet etter navnet uten årstall.",
+      "clubs": "Spillere i {year} mot {last}, etter klubben de har nå."
+    }
   },
   "stonk": {
     "kicker": "EloStonk {year}",
