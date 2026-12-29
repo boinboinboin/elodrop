@@ -3,13 +3,13 @@
 // A story (the year in review): full-screen slides, one after another, as on a phone's stories. On a phone it fills
 // the screen; wider, it's a phone-sized frame over a blurred copy of the slide's colours, with arrows beside it. A
 // slide stays until it's moved on (no timer: there's time to read): a tap on the right two thirds goes on, on the left
-// third back; the arrow keys and space step, Escape closes. A finger swiping sideways turns the slides as the faces of a
-// cube, following it: let go past a third (or with a flick) it turns on, otherwise back. The bars at the top show where in the story it is. The
+// third back; the arrow keys and space step, Escape closes. A finger pulling it down takes the story with it, rounding
+// into a blob: let go far enough down (or with a flick) it shrinks away and closes, otherwise it springs back. The bars at the top show where in the story it is. The
 // slide is in the address (?s=3, from 1), so a slide can be linked to and survives a reload.
-import { AnimatePresence, animate, motion, MotionConfig, type MotionValue, type PanInfo, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { AnimatePresence, animate, motion, MotionConfig, type PanInfo, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Cross } from "@/components/SVG";
 import { EASE } from "@/components/ui/Motion";
 import { useI18n } from "@/messages/client";
@@ -27,26 +27,11 @@ const GRAIN =
 
 const ROUND_BUTTON = "relative z-10 hidden sm:inline-flex size-12 items-center justify-center rounded-full bg-white/20 text-white text-xl backdrop-blur transition hover:bg-white/35 disabled:opacity-0 cursor-pointer";
 
-/** Letting go turns to the next slide past this share of the width, or at this speed (pixels a second) */
-const TURN_SHARE = 0.33;
-const TURN_SPEED = 400;
-
-/**
- * A slide's place on the cube: `place` its number in the story, `at` where the story is turned to (between two slides
- * while turning). One slide off is a quarter turn, around the edge the two share. Flat when it isn't `turning`.
- */
-function Face({ place, at, turning, children }: { place: number; at: MotionValue<number>; turning: boolean; children: ReactNode }) {
-  const off = (v: number) => Math.min(Math.max(place - v, -1), 1);
-  const transform = useTransform(at, (v) => `translateX(${off(v) * 100}%) rotateY(${off(v) * 90}deg)`);
-  const transformOrigin = useTransform(at, (v) => (off(v) < 0 ? "100% 50%" : "0% 50%"));
-  const shade = useTransform(at, (v) => Math.abs(off(v)) * 0.6);
-  return (
-    <motion.div className="absolute inset-0" style={turning ? { transform, transformOrigin } : { transform: "none" }}>
-      {children}
-      {turning && <motion.div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: shade }} aria-hidden="true" />}
-    </motion.div>
-  );
-}
+/** Letting go closes the story past this many pixels down, or at this speed (pixels a second) */
+const CLOSE_DISTANCE = 100;
+const CLOSE_SPEED = 300;
+/** The spring back when it's let go too early: a little wobble */
+const BACK = { type: "spring", stiffness: 420, damping: 26 } as const;
 
 export default function Story({ slides, closeHref, label }: { slides: Slide[]; closeHref: string; label: string }) {
   const { t } = useI18n();
@@ -54,30 +39,46 @@ export default function Story({ slides, closeHref, label }: { slides: Slide[]; c
   const [param, setParam] = useQueryState("s", parseAsInteger.withDefault(1).withOptions({ history: "replace", scroll: false }));
   const index = Math.min(Math.max(param, 1), slides.length) - 1;
   const slide = slides[index];
-  // The way the last step went, for its transition; 0 for a swipe, where the cube is the transition
   const [direction, setDirection] = useState(1);
-  // A swipe: the slide it began on and the one it's turning to (the same at the story's ends), until it has settled
-  const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
-  const at = useMotionValue(0);
+
+  // Pulling the story down: where the finger has taken it, how much of a blob it is (0 the full frame, 1 a circle) and
+  // its size on the way out. Motion values only, so nothing renders while it's pulled; at rest they change nothing
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const blob = useMotionValue(0);
+  const size = useMotionValue(1);
   const frame = useRef<HTMLDivElement>(null);
-  /** The swipe under the finger: the slide it began on */
-  const swipe = useRef<number | null>(null);
-  const swipedAt = useRef(0);
+  const pulling = useRef(false);
+  const pulledAt = useRef(0);
+  const closing = useRef(false);
   const reduced = useReducedMotion();
+  const scale = useTransform(() => size.get() * (1 - 0.4 * Math.max(blob.get(), 0)));
+  const clipPath = useTransform(blob, (b) => {
+    const el = frame.current;
+    if (!el || b <= 0) return "none";
+    // Rounds quickly at first, then draws in to a circle as wide as the frame
+    return `inset(${(b * Math.max(el.offsetHeight - el.offsetWidth, 0)) / 2}px 0px round ${Math.min(b * 2.5, 1) * (el.offsetWidth / 2)}px)`;
+  });
+  const around = useTransform(() => Math.min(size.get(), 1) * (1 - 0.6 * Math.min(Math.max(blob.get(), 0), 1)));
 
   const go = useCallback(
     (step: number) => {
       const next = index + step;
-      if (next < 0 || next >= slides.length) return;
-      at.stop();
-      setTurn(null);
+      if (closing.current || next < 0 || next >= slides.length) return;
       setDirection(step);
       void setParam(next + 1);
     },
-    [index, slides.length, setParam, at],
+    [index, slides.length, setParam],
   );
   const close = useCallback(() => router.push(closeHref), [router, closeHref]);
 
+  // Next keeps a page that's been left, hidden, and shows the same one when it's come back to (its effects run again):
+  // the story's then whole again, not the blob it closed as
+  useLayoutEffect(() => {
+    closing.current = pulling.current = false;
+    for (const value of [x, y, blob]) value.jump(0);
+    size.jump(1);
+  }, [x, y, blob, size]);
   // The page behind doesn't scroll while the story is open, and the phone's browser bar is black above it, whatever the
   // theme (the story's colours are its own: .fixed-palette in globals.css)
   useEffect(() => {
@@ -104,53 +105,42 @@ export default function Story({ slides, closeHref, label }: { slides: Slide[]; c
     return () => window.removeEventListener("keydown", onKey);
   }, [go, close]);
 
-  // A swipe (touch and pen; a mouse has the arrows). It may begin while the last one still turns: that one's then done
+  // Touch and pen only (a mouse has the close button), and only a pull that starts downwards
   const onPan = (e: PointerEvent, { offset }: PanInfo) => {
-    if (e.pointerType === "mouse") return;
-    if (swipe.current === null) {
-      if (Math.abs(offset.x) < 6 || Math.abs(offset.x) <= Math.abs(offset.y)) return;
-      swipe.current = index;
-      at.stop();
-      at.set(index);
-      if (!reduced) setDirection(0);
+    if (e.pointerType === "mouse" || closing.current) return;
+    if (!pulling.current) {
+      if (offset.y < 8 || offset.y <= Math.abs(offset.x)) return;
+      pulling.current = true;
+      router.prefetch(closeHref);
     }
     if (reduced) return;
-    const from = swipe.current;
-    const share = Math.min(Math.max(-offset.x / (frame.current?.offsetWidth || 1), -1), 1);
-    const next = from + Math.sign(share);
-    const to = next < 0 || next >= slides.length ? from : next;
-    if (turn?.from !== from || turn.to !== to) setTurn({ from, to });
-    // At the story's ends it only gives a little
-    at.set(from + (to === from ? share * 0.15 : share));
+    const down = Math.max(offset.y, 0);
+    x.set(offset.x);
+    y.set(down);
+    blob.set(Math.min(down / ((frame.current?.offsetHeight || 1) * 0.55), 1));
   };
   const onPanEnd = (e: PointerEvent, { offset, velocity }: PanInfo) => {
-    const from = swipe.current;
-    if (from === null) return;
-    swipe.current = null;
-    swipedAt.current = e.timeStamp;
-    const way = -Math.sign(offset.x);
-    const far = Math.abs(offset.x) > (frame.current?.offsetWidth ?? 0) * TURN_SHARE;
-    // A flick back towards the start calls it off, however far it had gone
-    const speed = -velocity.x * way;
-    const on = e.type !== "pointercancel" && speed > -TURN_SPEED && (far || speed > TURN_SPEED);
-    if (reduced) {
-      if (on) go(way);
+    if (!pulling.current) return;
+    pulling.current = false;
+    pulledAt.current = e.timeStamp;
+    // Pushed back up at the end: it stays open, however far down it was
+    const out = e.type !== "pointercancel" && velocity.y > -CLOSE_SPEED && (offset.y > CLOSE_DISTANCE || velocity.y > CLOSE_SPEED);
+    if (!out) {
+      for (const value of [x, y, blob]) void animate(value, 0, BACK);
       return;
     }
-    const next = from + way;
-    const to = on && next >= 0 && next < slides.length ? next : from;
-    if (to !== from) void setParam(to + 1);
-    void animate(at, to, { duration: 0.35, ease: EASE, onComplete: () => setTurn(null) });
+    closing.current = true;
+    if (reduced) return close();
+    // The rest of the way into a circle, a small swell, and gone
+    void animate(blob, 1, { duration: 0.22, ease: EASE });
+    void animate(size, [1, 1.06, 0], { duration: 0.42, times: [0, 0.35, 1], ease: ["easeOut", "easeIn"], onComplete: close });
   };
-  // The click a swipe may end in presses nothing
+  // The click a pull may end in presses nothing
   const onClickCapture = (e: React.MouseEvent) => {
-    if (e.timeStamp - swipedAt.current > 100 || !swipedAt.current) return;
+    if (!closing.current && (!pulledAt.current || e.timeStamp - pulledAt.current > 100)) return;
     e.stopPropagation();
     e.preventDefault();
   };
-
-  // The slides on screen: the one it's at, and while turning both faces of the cube
-  const shown = turn ? [...new Set([turn.from, turn.to, index])] : [index];
 
   // A tap steps by where it landed; buttons and links in a slide (anything with a button's role too, such as a map's
   // regions) are their own
@@ -162,9 +152,12 @@ export default function Story({ slides, closeHref, label }: { slides: Slide[]; c
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="fixed-palette fixed inset-0 z-[100] flex items-center justify-center bg-black" role="dialog" aria-modal="true" aria-label={label}>
-        {/* Wide screens: the slide's colours, blurred, around the frame */}
-        <div className={`absolute inset-0 hidden sm:block scale-125 blur-3xl opacity-60 transition-colors duration-700 ${slide.className}`} aria-hidden="true" />
+      <div className="fixed-palette fixed inset-0 z-[100] flex items-center justify-center" role="dialog" aria-modal="true" aria-label={label}>
+        {/* Black behind the frame, which lets the page through as the story's pulled down; on wide screens the slide's
+            colours over it, blurred */}
+        <motion.div className="absolute inset-0 overflow-hidden bg-black" style={{ opacity: around }} aria-hidden="true">
+          <div className={`absolute inset-0 hidden sm:block scale-125 blur-3xl opacity-60 transition-colors duration-700 ${slide.className}`} />
+        </motion.div>
         <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label={t("year.controls.previous")} className={`${ROUND_BUTTON} mr-6`}>
           <ArrowLeft />
         </button>
@@ -174,33 +167,28 @@ export default function Story({ slides, closeHref, label }: { slides: Slide[]; c
           onPanEnd={onPanEnd}
           onClickCapture={onClickCapture}
           onClick={onClick}
-          className="relative h-dvh w-full [container-type:size] overflow-hidden bg-black select-none [touch-action:pan-y_pinch-zoom] sm:h-[min(92dvh,880px)] sm:w-auto sm:aspect-[9/16] sm:rounded-[2rem] sm:shadow-2xl"
+          style={{ x, y, scale, clipPath }}
+          className="relative h-dvh w-full [container-type:size] overflow-hidden select-none [touch-action:pinch-zoom] sm:h-[min(92dvh,880px)] sm:w-auto sm:aspect-[9/16] sm:rounded-[2rem] sm:shadow-2xl"
         >
-          <div className="absolute inset-0 [perspective:1000px]">
-            <AnimatePresence initial={false} custom={direction}>
-              {shown.map((i) => (
-                <Face key={slides[i].key} place={i} at={at} turning={!!turn}>
-                  <motion.section
-                    custom={direction}
-                    className={`absolute inset-0 overflow-hidden ${slides[i].className}`}
-                    variants={{
-                      enter: (d: number) => (d ? { opacity: 0, scale: 1.08, x: d > 0 ? "8%" : "-8%" } : { opacity: 1, scale: 1, x: 0 }),
-                      center: { opacity: 1, scale: 1, x: 0 },
-                      exit: (d: number) => (d ? { opacity: 0, scale: 0.94, x: d > 0 ? "-6%" : "6%" } : { opacity: 0, transition: { duration: 0 } }),
-                    }}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    transition={{ duration: 0.55, ease: EASE }}
-                    aria-label={t("year.controls.slide", { n: i + 1, count: slides.length })}
-                    aria-hidden={i !== index || undefined}
-                  >
-                    {slides[i].content}
-                  </motion.section>
-                </Face>
-              ))}
-            </AnimatePresence>
-          </div>
+          <AnimatePresence initial={false} custom={direction}>
+            <motion.section
+              key={slide.key}
+              custom={direction}
+              className={`absolute inset-0 overflow-hidden ${slide.className}`}
+              variants={{
+                enter: (d: number) => ({ opacity: 0, scale: 1.08, x: d > 0 ? "8%" : "-8%" }),
+                center: { opacity: 1, scale: 1, x: 0 },
+                exit: (d: number) => ({ opacity: 0, scale: 0.94, x: d > 0 ? "-6%" : "6%" }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.55, ease: EASE }}
+              aria-label={t("year.controls.slide", { n: index + 1, count: slides.length })}
+            >
+              {slide.content}
+            </motion.section>
+          </AnimatePresence>
           <div className="pointer-events-none absolute inset-0 opacity-[0.08] mix-blend-overlay" style={{ backgroundImage: GRAIN }} aria-hidden="true" />
           {/* Where in the story (one bar per slide, the ones seen filled) and the close button, on a shade for contrast */}
           <div className="absolute inset-x-0 top-0 z-20 bg-linear-to-b from-black/50 to-transparent px-3 pt-3 pb-6">

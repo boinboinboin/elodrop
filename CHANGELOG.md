@@ -8,6 +8,11 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.16 (2026-12-29)
+
+- Elodrop Recap: pull a slide down on a phone to close the Recap, as with a story on Instagram: it follows your finger, rounds into a blob and shrinks away. Let go early and it springs back.
+- Elodrop Recap: swiping sideways no longer turns the slides like a cube, as it made the Recap unstable. Tap to go on or back, as before.
+
 ## v1.40.15 (2026-12-29)
 
 - Elodrop Recap: swipe sideways on a phone to turn to the next or previous slide, like the sides of a cube. Taps work as before.
