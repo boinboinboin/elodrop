@@ -18,7 +18,7 @@ import { useShare } from "@/components/ui/useShare";
 import { useI18n } from "@/messages/client";
 import type { Pool } from "@/types";
 import { ACCENT } from "@/utils/logo";
-import { BLUE, Body, Change, Chips, STONK, Ticker, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
+import { BLUE, Body, Change, Chips, STONK, Ticker, Clover, Confetti, Court, Crown, DropLine, GREEN, IDLE_BLUE, In, LABEL, NOT_SHORT, Label, OCEAN, PICKED_BLUE, Picker, PURPLE, RatingCurve, Row, Sparkles, StoryWait, STREAK, TALL_ONLY, TEXT, VsRow, Who, withoutClass } from "./parts";
 import Story, { type Slide } from "./Story";
 import { atMost, loadStonkYear, type StonkStockRow, type StonkYear } from "./stonk";
 import { type Draw, type LongMatch, type Rivalry, type StoryPlayer, type StreakEnd, type YearMetric, type YearStory, type YearWaiting } from "./types";
@@ -209,7 +209,7 @@ function Missing({ s }: { s: YearStory }) {
           </div>
         ))}
       </div>
-      <In d={1.6} className="mt-auto">
+      <In d={1.6} className={`mt-auto ${NOT_SHORT}`}>
         <p className="border-t-2 border-current/25 pt-[2cqw] text-[max(14px,3.8cqw)] leading-snug">{t("year.missing.note", { last, year: s.year })}</p>
       </In>
     </Body>
@@ -301,7 +301,7 @@ function Longest({ s, part }: { s: YearStory; part: "spring" | "autumn" }) {
             right: t("year.longest.points", { points: x.points }),
           }))}
         />
-        <In d={1.9}>
+        <In d={1.9} className={NOT_SHORT}>
           <p className="mt-[2.5cqw] text-[max(14px,4cqw)] italic leading-snug">{t(part === "spring" ? "year.longest.pity" : "year.longest.autumnLead")}</p>
         </In>
       </div>
@@ -347,7 +347,7 @@ function Busiest({ s, metric }: { s: YearStory; metric: "matches" | "tournaments
             </div>
           ))}
         </div>
-        <In d={1.8} className="mt-auto">
+        <In d={1.8} className={`mt-auto ${NOT_SHORT}`}>
           <p className={`${TEXT} italic`}>{metric === "matches" ? t("year.busiest.matches.note", { count: num(Math.round(s.meanMatches)), year: s.year }) : t("year.busiest.tournaments.note", { year: s.year })}</p>
         </In>
       </Body>
@@ -852,13 +852,13 @@ function LuckYear({ s }: { s: YearStory }) {
   );
 }
 
-/** The tournaments' slides: a front page, a masthead (the year, or `title` in italics) and then the headlines */
-function FrontPage({ s, children, note, title }: { s: YearStory; children: ReactNode; note?: ReactNode; title?: string }) {
+/** The tournaments' slides: a front page, a masthead (the year, or `title` in italics under `kicker`) and then the headlines */
+function FrontPage({ s, children, note, title, kicker }: { s: YearStory; children: ReactNode; note?: ReactNode; title?: string; kicker?: string }) {
   const { t } = useI18n();
   return (
     <Body>
       <In className="border-b-4 border-double border-black pb-[2cqw] text-center">
-        <Label>{title ? `${t("year.tournaments.kicker")} ${s.year}` : t("year.tournaments.kicker")}</Label>
+        <Label>{title ? `${kicker ?? t("year.tournaments.kicker")} ${s.year}` : t("year.tournaments.kicker")}</Label>
         <p className={`mt-[1cqw] text-[10cqw] font-bold leading-none tracking-tight ${title ? "italic" : ""}`}>{title ?? s.year}</p>
       </In>
       <div className="mt-[4cqw] flex flex-col gap-[4cqw]">{children}</div>
@@ -1460,14 +1460,13 @@ function WhereTheyPlay({ s, d }: { s: YearStory; d: NonNullable<YearStory["demog
   );
 }
 
-/** The tournaments and clubs that grew the most since the year before */
-function Growth({ s, g }: { s: YearStory; g: NonNullable<YearStory["growth"]> }) {
+/** The tournaments or the clubs that grew the most since the year before, top 5 */
+function Growth({ s, g, part }: { s: YearStory; g: NonNullable<YearStory["growth"]>; part: "tournaments" | "clubs" }) {
   const { t, num } = useI18n();
-  const rows = (list: { name: string; players: number; before: number }[]) => list.slice(0, 5).map((x) => ({ key: x.name, name: x.name, sub: t("year.growth.players", { before: num(x.before), count: num(x.players) }), value: `+${num(x.players - x.before)}` }));
+  const rows = g[part].slice(0, 5).map((x) => ({ key: x.name, name: x.name, sub: t("year.growth.players", { before: num(x.before), count: num(x.players) }), value: `+${num(x.players - x.before)}` }));
   return (
-    <FrontPage s={s} title={t("year.growth.title")} note={t("year.growth.note", { year: s.year, last: s.year - 1 })}>
-      {g.tournaments.length > 0 && <Headline title={t("year.growth.tournaments")} d={0.3} rows={rows(g.tournaments)} />}
-      {g.clubs.length > 0 && <Headline title={t("year.growth.clubs")} d={0.7} rows={rows(g.clubs)} />}
+    <FrontPage s={s} title={t("year.growth.title")} kicker={t("year.growth.kicker")} note={t(`year.growth.note.${part}`, { year: s.year, last: s.year - 1 })}>
+      <Headline title={t(`year.growth.${part}`)} d={0.3} short={5} rows={rows} />
     </FrontPage>
   );
 }
@@ -1591,7 +1590,8 @@ export function yearSlides(s: YearStory, path: string, stonk: StonkYear | null =
           ...(s.demographics.regions.length ? [{ key: "where-they-play", className: OCEAN, content: <WhereTheyPlay s={s} d={s.demographics} /> }] : []),
         ]
       : []),
-    ...(s.growth && (s.growth.tournaments.length || s.growth.clubs.length) ? [{ key: "growth", className: "bg-[#f5efe1] text-black", content: <Growth s={s} g={s.growth} /> }] : []),
+    ...(s.growth?.tournaments.length ? [{ key: "growth-tournaments", className: "bg-[#f5efe1] text-black", content: <Growth s={s} g={s.growth} part="tournaments" /> }] : []),
+    ...(s.growth?.clubs.length ? [{ key: "growth-clubs", className: "bg-[#f5efe1] text-black", content: <Growth s={s} g={s.growth} part="clubs" /> }] : []),
     { key: "missing", className: "bg-[#334155] text-white", content: <Missing s={s} /> },
     { key: "moments", className: BLUE, content: <Moments s={s} /> },
     { key: "longest", className: BLUE, content: <Longest s={s} part="spring" /> },

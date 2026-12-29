@@ -30,6 +30,8 @@ export const TEXT = "text-[max(15px,4.6cqw)] leading-snug";
  * rows of a long list, so the rest fits. Shown in a frame over twice as tall as it's wide, as on most phones.
  */
 export const TALL_ONLY = "[@container_(min-aspect-ratio:1/2)]:hidden";
+/** Left out only on a phone's short screen (with the browser's bars showing): a slide's closing remark, when the rest just fits */
+export const NOT_SHORT = "[@container_(min-aspect-ratio:1/2)_and_(max-height:665px)]:hidden";
 
 // Backgrounds shared by the slides of one topic, which flow on from one to the next
 export const BLUE = "bg-[radial-gradient(circle_at_20%_10%,#2a44b8,#18257a_55%,#0b1140)] text-white";

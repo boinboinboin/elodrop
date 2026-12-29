@@ -331,7 +331,10 @@
     "tournaments": "The tournaments that grew the most",
     "clubs": "The clubs that grew the most",
     "players": "{before} → {count} players",
-    "note": "Players in {year} against {last}. Tournaments by their name without the year, clubs by the club the players have now."
+    "note": {
+      "tournaments": "Players in {year} against {last}. Tournaments are compared by their name without the year.",
+      "clubs": "Players in {year} against {last}, by the club they have now."
+    }
   },
   "stonk": {
     "kicker": "EloStonk {year}",
