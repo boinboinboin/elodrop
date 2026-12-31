@@ -8,6 +8,11 @@ Every change merged into `main` gets an entry here, newest first.
 - **x**: big features: new pages, new components, new capabilities.
 - **y**: smaller features, improvements, bug and issue fixes.
 
+## v1.40.17 (2026-12-31)
+
+- Players can ask to be hidden: they then have no page and aren't in the search, the rankings or the badges, and are shown as "Anonym" in others' matches, team matches and draws. Their results still count, so nobody's rating changes.
+- For those running the site: the ids of hidden players are in the GitHub secret `HIDDEN_PLAYERS` (`none` if there are none), which the nightly run now needs.
+
 ## v1.40.16 (2026-12-29)
 
 - Elodrop Recap: pull a slide down on a phone to close the Recap, as with a story on Instagram: it follows your finger, rounds into a blob and shrinks away. Let go early and it springs back.

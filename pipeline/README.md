@@ -88,6 +88,19 @@ Some players have more than one id on badmintonportalen: registered again, often
 
 `node tools/find-duplicates.mjs` (after `rate.mjs`) lists the candidates in `data/possible-duplicates.txt`, for checking by hand: two ids with rated matches and similar names (the same; one word spelled differently, by one letter in words of up to 4 letters and two in longer ones; one with all the other's words; or the same first and last name), with the same birth year, or a club in common (`data/club-history`) and a birth year missing or one year apart (registered wrong), those that never played at the same time first. Genders aren't compared: the register has players under the wrong one. Pairs merged already or marked different are left out, and a person can show up in several pairs (each of their ids with each other): checked pairs are joined into one line per person. Two ids that played each other, or as partners, or in the same event of a tournament are two people (twins, Melker and Helmer Steen); the same name at the same club with birth years far apart is most often a parent and child. In November 2026 the first run listed 272 pairs, 203 of them never at the same time; the wider run on 29 November 88 more, mostly the same name in Profixio's tournaments and since.
 
+### Players who have asked to be hidden
+
+A player can ask not to be shown. They then have no page, search entry, rankings, badges or EloStonk entry, and are "Anonym", without a link or a club, in others' matches, team matches, club histories, upsets and draws. Their matches are rated as before, so nobody's rating changes; a hidden player who was ranked leaves their number out of the list (…, 11, 13, …).
+
+`site/export.mjs` takes them out of every file it writes (`site/hidden-players.mjs`), as the data bucket is public. This repo is too, so **never write who they are in it** (code, lists, changelog, commits, pull requests): their ids are only in the GitHub secret `HIDDEN_PLAYERS`, separated by spaces, or `none`. An id merged with others (above) hides them all. Without the secret the nightly export stops, so that losing it doesn't publish them again.
+
+To hide a player (once the request is known to come from them), or to show one again:
+
+1. Set the secret to the **whole** list: GitHub doesn't show the old value, and a player left out of the new one is shown again. Keep a private copy.
+2. Actions → Pipeline → Run workflow. The secret alone doesn't cause a rebuild on a night with nothing new; a run by hand is always a full one.
+
+The Eliteserien files list players by bare ids, which aren't handled: the export stops, before anything is uploaded, if a hidden player is in one. Locally nobody is hidden unless `HIDDEN_PLAYERS` is set.
+
 ## Rating formula
 
 The ratings follow the [standard Elo rating system](https://en.wikipedia.org/wiki/Elo_rating_system#Theory).

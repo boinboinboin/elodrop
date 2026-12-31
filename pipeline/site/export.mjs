@@ -43,10 +43,13 @@
 //                                 left out of the manifest: storyPath) and the tournaments it still waits for
 //                                 (year-story.mjs; kept in data/year-story)
 //   manifest.json                 every file with its size and hash (written last)
+//
+// Players who have asked to be hidden (the HIDDEN_PLAYERS secret: hidden-players.mjs) are in none of them.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { achievements, achievementStats } from "./achievements.mjs";
 import { osloToday, stonkFiles } from "./elostonk.mjs";
+import { hiddenPlayers, redactClubHistory, redactor } from "./hidden-players.mjs";
 import { DRAW_PAGES_FROM } from "../draws/cup2000-results.mjs";
 import { rankedIn } from "../rating/rules.mjs";
 import { fillFromMerged, mergedIds } from "../rating/same-players.mjs";
@@ -71,15 +74,27 @@ const POOL_ORDER = {
 
 const read = (file) => JSON.parse(readFileSync(`${DATA}/${file}`, "utf8"));
 const manifest = [];
-/** `hidden`: left out of the manifest (which is public), for a file whose name must stay unknown */
-function write(path, value, { hidden = false } = {}) {
-  const body = JSON.stringify(value);
+// Players who have asked to be hidden: out of the ratings here, before any list or page is made of them, and out of
+// everything else as it's written (hidden-players.mjs)
+const hidden = hiddenPlayers();
+const ratings = read("ratings.json");
+const hiddenNames = new Set();
+for (const [pool, players] of Object.entries(ratings.pools)) {
+  for (const p of players) if (hidden.has(p.id)) hiddenNames.add(p.name);
+  ratings.pools[pool] = players.filter((p) => !hidden.has(p.id));
+}
+const { redact, leftover } = redactor(hidden, hiddenNames);
+/** `unlisted`: left out of the manifest (which is public), for a file whose name must stay unknown */
+function write(path, value, { unlisted = false } = {}) {
+  const cleaned = hidden.size ? redact(value) : value;
+  if (hidden.size && leftover(cleaned)) throw new Error(`${path} still has a hidden player, in a shape hidden-players.mjs doesn't know`);
+  const body = JSON.stringify(cleaned);
   const bytes = Buffer.byteLength(body);
   if (bytes > MAX_BYTES) throw new Error(`${path} is ${(bytes / 1e6).toFixed(2)} MB, over the 2 MB limit`);
   const file = `${OUT}/${path}`;
   mkdirSync(file.slice(0, file.lastIndexOf("/")), { recursive: true });
   writeFileSync(file, body);
-  if (!hidden) manifest.push({ path, bytes, hash: createHash("sha1").update(body).digest("hex").slice(0, 16) });
+  if (!unlisted) manifest.push({ path, bytes, hash: createHash("sha1").update(body).digest("hex").slice(0, 16) });
 }
 
 /**
@@ -97,7 +112,6 @@ function storyPath(year) {
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-const ratings = read("ratings.json");
 const generatedAt = ratings.generatedAt;
 
 const optional = (file) => (existsSync(`${DATA}/${file}`) ? read(file) : {});
@@ -120,9 +134,9 @@ write("clubs.json", { generatedAt, clubs: ratings.clubs, clubStrength: ratings.c
 const combined = existsSync(`${DATA}/combined.json`) ? read("combined.json") : null;
 for (const [gender, name] of [["M", "men"], ["K", "women"]]) {
   if (!combined) break;
-  write(`rankings/combined-${name}.json`, { generatedAt, gender, bornFrom, players: markU19(combined.senior[gender]) });
+  write(`rankings/combined-${name}.json`, { generatedAt, gender, bornFrom, players: markU19(combined.senior[gender].filter((p) => !hidden.has(p.id))) });
 }
-for (const f of readdirSync(`${DATA}/club-history`)) write(`club-history/${f}`, read(`club-history/${f}`));
+for (const f of readdirSync(`${DATA}/club-history`)) write(`club-history/${f}`, redactClubHistory(read(`club-history/${f}`), hidden));
 
 // Players: each pool's rating with its history (and the number ranked each week) and match log
 const rankCounts = read("rank-counts.json");
@@ -152,6 +166,7 @@ const tooYoung = (id) => birthYears[id] != null && thisYear - birthYears[id] <= 
 const RECENT_MATCHES = 20;
 // The badges each player has earned, newest first (achievements.mjs)
 const awards = achievements();
+for (const id of hidden) awards.delete(id);
 // Tournaments with a draw, and their pages: badmintonportalen tournament id -> Cup2000 id. Earlier seasons' draws
 // before DRAW_PAGES_FROM are kept for analysis only (data/upcoming), without pages or links
 const drawsIndex = optional("upcoming.json");
@@ -177,6 +192,8 @@ function playerTournamentLinks(matches, playerAwards) {
 const withoutStonkMarks = (lists) =>
   Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, Array.isArray(list) ? list.map(({ upset: _, sure: __, ...m }) => m) : list]));
 
+const shownRivals = (rivals) => (rivals ?? []).filter((r) => !hidden.has(r.opponent.id));
+
 for (const [id, entries] of byPlayer) {
   const history = optional(`history/${id}.json`);
   const logs = optional(`matches/${id}.json`);
@@ -193,7 +210,7 @@ for (const [id, entries] of byPlayer) {
   const first = Object.values(pools)[0];
   // No generatedAt here: a file whose content hasn't changed isn't uploaded again (R2 counts writes)
   const playerAwards = awards.get(id) ?? [];
-  write(`players/${id}.json`, { id, name: first.name, club: first.club, birthYear: birthYears[id] ?? null, ...(tooYoung(id) ? { noindex: true } : {}), rivals: matches.rivals ?? [], singlesRivals: matches.singlesRivals ?? [], doublesRivals: matches.doublesRivals ?? [], achievements: playerAwards, tournamentLinks: playerTournamentLinks(matches, playerAwards), pools });
+  write(`players/${id}.json`, { id, name: first.name, club: first.club, birthYear: birthYears[id] ?? null, ...(tooYoung(id) ? { noindex: true } : {}), rivals: shownRivals(matches.rivals), singlesRivals: shownRivals(matches.singlesRivals), doublesRivals: shownRivals(matches.doublesRivals), achievements: playerAwards, tournamentLinks: playerTournamentLinks(matches, playerAwards), pools });
   write(`matches/${id}.json`, { id, pools: Object.fromEntries(Object.keys(pools).map((pool) => [pool, matches[pool]?.all ?? []])) });
 }
 
@@ -290,7 +307,7 @@ if (existsSync(`${DATA}/year-story`))
   for (const f of readdirSync(`${DATA}/year-story`).filter((f) => f.endsWith(".json"))) {
     const story = f.match(/^(\d{4})\.json$/);
     if (!story) write(`year/${f}`, read(`year-story/${f}`));
-    else if (storyPath(story[1])) write(storyPath(story[1]), read(`year-story/${f}`), { hidden: true });
+    else if (storyPath(story[1])) write(storyPath(story[1]), read(`year-story/${f}`), { unlisted: true });
   }
 // The comparison with the official ranking, for How it works (tools/compare-ranking.mjs, weekly)
 if (existsSync(`${DATA}/ranking/comparison.json`)) write("ranking-comparison.json", read("ranking/comparison.json"));

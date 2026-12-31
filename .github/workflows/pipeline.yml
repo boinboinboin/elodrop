@@ -277,6 +277,8 @@ jobs:
         env:
           # The year in review's story is uploaded under a name hashed with it (export.mjs storyPath)
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          # The players who have asked to be hidden (site/hidden-players.mjs): the export stops if it isn't set
+          HIDDEN_PLAYERS: ${{ secrets.HIDDEN_PLAYERS }}
 
       - name: Upload raw data
         if: steps.build.outputs.mode != 'none'
